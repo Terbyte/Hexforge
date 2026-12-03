@@ -67,7 +67,7 @@ async function wallet(page) {
   await page.click('#createBtn');
   await page.waitForTimeout(400);
   check('second character can be created', await page.locator('.rost:not(.add)').count() === 2, await page.locator('.rost:not(.add)').count());
-  check('slots full hides the add tile', await page.locator('.rost.add').count() === 0, 'no add tile');
+  check('slots remain while under the cap', await page.locator('.rost.add').count() === 1, 'add tile present (4 slots)');
   await page.locator('.rost').nth(0).click();   // back to Maeve for the loop tests
   await page.waitForTimeout(300);
   check('share card is declared', await page.locator('meta[property="og:image"]').count() === 1, 'og:image present');
@@ -553,6 +553,59 @@ async function wallet(page) {
   await p11.waitForTimeout(400);
   check('patrol action exists for knights', /Patrol Road/.test(await p11.textContent('#panelDelve')), 'patrol row present');
   await ctx11.close();
+
+  // ---------- v0.10.0: crew ----------
+  const ctx12 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p12 = await ctx12.newPage();
+  p12.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p12.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p12.addInitScript(() => {
+    if (localStorage.getItem('hexforge-v1')) return;
+    const mk = (n, cls) => ({ name: n, cls: cls, clsKey: 'beginner', icon: '🧭', seenAt: Date.now(),
+      skills: { forage: { lvl: 5, xp: 0 }, alch: { lvl: 2, xp: 0 }, delve: { lvl: 2, xp: 0 } },
+      act: null, crew: null, crewBuf: {}, crewAt: Date.now(), queue: [] });
+    localStorage.setItem('hexforge-v1', JSON.stringify({
+      v: 1, t: Date.now(), lastSeen: Date.now(), active: 0, rig: 0, speed: 50,
+      account: { name: 'Tester', created: Date.now() },
+      chars: [mk('Maeve', 'Beginner'), mk('Rook', 'Beginner'), mk('Wren', 'Beginner')],
+      inv: { herb: 0, potion: 0, key: 0 }, gold: 0, sigils: 0, rig: 0, run: null,
+      tasks: { list: [], next: Date.now() + 3600000 }, tab: 'crew'
+    }));
+  });
+  await p12.goto(BASE + '/?crew=' + Date.now());
+  await p12.waitForSelector('#panelCrew .row');
+  check('crew tab lists idle characters', await p12.locator('#panelCrew .crewsel').count() === 2, await p12.locator('#panelCrew .crewsel').count());
+
+  // assign both to the same task
+  await p12.selectOption('#panelCrew .crewsel >> nth=0', 'pick');
+  await p12.waitForTimeout(400);
+  const h0 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
+  await p12.waitForTimeout(1500);
+  const h1 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
+  check('an assigned character produces while you play', h1 > h0, h0 + ' -> ' + h1);
+
+  await p12.selectOption('#panelCrew .crewsel >> nth=1', 'pick');
+  await p12.waitForTimeout(400);
+  const crewTxt = (await p12.textContent('#panelCrew')).replace(/\s+/g, ' ');
+  check('two workers show a shared task line', /2 of 2 assigned/.test(crewTxt), (crewTxt.match(/\d of \d assigned[^·]*/) || ['none'])[0]);
+
+  // second worker earns 70%
+  const rates = await p12.evaluate(() => {
+    const rows = [...document.querySelectorAll('#panelCrew .rmeta')].map(e => e.textContent);
+    return rows.join(' | ');
+  });
+  check('per-hour rate is shown per worker', /hr/.test(rates), rates.slice(0, 80));
+
+  // unassign both: production must stop
+  await p12.selectOption('#panelCrew .crewsel >> nth=0', '');
+  await p12.waitForTimeout(300);
+  await p12.selectOption('#panelCrew .crewsel >> nth=1', '');
+  await p12.waitForTimeout(300);
+  const h2 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
+  await p12.waitForTimeout(1200);
+  const h3 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
+  check('unassigning stops that worker', h3 - h2 <= 2, h2 + ' -> ' + h3);
+  await ctx12.close();
 
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');
   await browser.close();

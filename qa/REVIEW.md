@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 84/84 checks · https://hexforge.luministudio.my
-run 2026-12-03 11:08 UTC
+**PASS** · 89/89 checks · https://hexforge.luministudio.my
+run 2026-12-03 11:16 UTC
 
 ## What was proven by playing it
 
@@ -13,12 +13,12 @@ run 2026-12-03 11:08 UTC
 - ✅ **class tree offered (beginner + 4)** — 5
 - ✅ **beginner is selected by default** — beginner on
 - ✅ **tier 1 locked at creation** — witch disabled
-- ✅ **random name button fills the field** — Fenn
+- ✅ **random name button fills the field** — Willa
 - ✅ **creating a character fills the roster** — 1
 - ✅ **the created class is applied** — 🧭 MaeveBeginneridle · no action
 - ✅ **a second slot is offered** — add tile present
 - ✅ **second character can be created** — 2
-- ✅ **slots full hides the add tile** — no add tile
+- ✅ **slots remain while under the cap** — add tile present (4 slots)
 - ✅ **share card is declared** — og:image present
 - ✅ **service worker registers (installable)** — registered
 - ✅ **roster holds the created characters** — 2
@@ -76,7 +76,7 @@ run 2026-12-03 11:08 UTC
 - ✅ **BANK ends the run** — run cleared
 - ✅ **winning climbs the floor** — floor 4 after retries
 - ✅ **loot piles up unbanked** — +60 gold 
-- ✅ **a wipe keeps half the pile** — gold=50 expected 50
+- ✅ **a wipe keeps half the pile** — gold=510 expected 510
 - ✅ **a wipe ends the run** — run cleared
 - ✅ **character tab is the default** — Character
 - ✅ **character tab shows name and class** — 🧭MaeveBeginner · starting classTotal level10Best atEverythi
@@ -88,6 +88,11 @@ run 2026-12-03 11:08 UTC
 - ✅ **buying a key costs 45 gold** — 200 -> 155
 - ✅ **snare action exists for rangers** — snare row present
 - ✅ **patrol action exists for knights** — patrol row present
+- ✅ **crew tab lists idle characters** — 2
+- ✅ **an assigned character produces while you play** — 1 -> 8
+- ✅ **two workers show a shared task line** — 2 of 2 assigned 
+- ✅ **per-hour rate is shown per worker** — 2 of 2 assigned · second worker on a task earns 70% | 🌿 Pick Herbs · 17486 herb
+- ✅ **unassigning stops that worker** — 12 -> 12
 - ✅ **no console or page errors** — none
 
 ## Look at these

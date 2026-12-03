@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T11:08:52.202Z",
+  "when": "2026-12-03T11:16:58.336Z",
   "pass": true,
   "checks": [
     {
@@ -46,7 +46,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Fenn"
+      "detail": "Willa"
     },
     {
       "name": "creating a character fills the roster",
@@ -69,9 +69,9 @@
       "detail": "2"
     },
     {
-      "name": "slots full hides the add tile",
+      "name": "slots remain while under the cap",
       "ok": true,
-      "detail": "no add tile"
+      "detail": "add tile present (4 slots)"
     },
     {
       "name": "share card is declared",
@@ -361,7 +361,7 @@
     {
       "name": "a wipe keeps half the pile",
       "ok": true,
-      "detail": "gold=50 expected 50"
+      "detail": "gold=510 expected 510"
     },
     {
       "name": "a wipe ends the run",
@@ -417,6 +417,31 @@
       "name": "patrol action exists for knights",
       "ok": true,
       "detail": "patrol row present"
+    },
+    {
+      "name": "crew tab lists idle characters",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "an assigned character produces while you play",
+      "ok": true,
+      "detail": "1 -> 8"
+    },
+    {
+      "name": "two workers show a shared task line",
+      "ok": true,
+      "detail": "2 of 2 assigned "
+    },
+    {
+      "name": "per-hour rate is shown per worker",
+      "ok": true,
+      "detail": "2 of 2 assigned · second worker on a task earns 70% | 🌿 Pick Herbs · 17486 herb"
+    },
+    {
+      "name": "unassigning stops that worker",
+      "ok": true,
+      "detail": "12 -> 12"
     },
     {
       "name": "no console or page errors",

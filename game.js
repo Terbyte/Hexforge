@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = '0.9.4';
+  var BUILD = '0.10.0';
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -60,7 +60,10 @@
     { name: 'Archmage',  from: 'mage',   note: 'casts between skill checks' }
   ];
   var SPEC_LEVEL = 10;
-  var SLOT_FREE = 2;
+  var SLOT_FREE = 4;
+  var CREW_MULT = [1.0, 0.7, 0.45];   // 1st, 2nd, 3rd worker on the same task
+  var CREW_MAX = 3;
+  var CREW_XP = 0.35;                 // crew earn a third of the xp a hero would
 
   var RANDOM_NAMES = [
     'Maeve', 'Rook', 'Sable', 'Corvin', 'Wren', 'Ashe', 'Dorian', 'Lys',
@@ -102,7 +105,7 @@
     { id: 'patrol',  skill: 'delve',  name: 'Patrol Road',   icon: '🚩', sec: 15, lvl: 3, give: { gold: 14 } }
   ];
 
-  var TABS = ['forage', 'alch', 'sell', 'tasks', 'rig', 'delve'];
+  var TABS = ['forage', 'alch', 'sell', 'tasks', 'rig', 'delve', 'crew'];
 
   // ---- helpers ----
   var $ = function (id) { return document.getElementById(id); };
@@ -127,6 +130,9 @@
       name: name, cls: c.name, clsKey: (CLASSES[clsKey] ? clsKey : 'beginner'), icon: icon || c.icon,
       skills: { forage: { lvl: 1, xp: 0 }, alch: { lvl: 1, xp: 0 }, delve: { lvl: 1, xp: 0 } },
       act: null,          // { id, started, repeat }
+      crew: null,         // action id this character works as crew
+      crewBuf: {},        // fractional yield buffer
+      crewAt: Date.now(),
       seenAt: Date.now(), // last moment this character was the active one
       queue: []
     };
@@ -189,6 +195,9 @@
       c.queue = c.queue.map(function (q) { return typeof q === 'string' ? { id: q, n: 1 } : q; });
       if (c.act === undefined) c.act = null;
       if (typeof c.seenAt !== 'number') c.seenAt = S.lastSeen || Date.now();
+      if (c.crew === undefined) c.crew = null;
+      if (!c.crewBuf) c.crewBuf = {};
+      if (typeof c.crewAt !== 'number') c.crewAt = Date.now();
       if (!c.clsKey) {
         var match = Object.keys(CLASSES).filter(function (k) { return CLASSES[k].name === c.cls; })[0];
         c.clsKey = match || 'witch';
@@ -362,6 +371,71 @@
     save(); render();
   }
 
+  // ---- crew: idle characters working a task ----
+  function crewTasks() {
+    return ACTIONS.filter(function (a) { return !a.cost && a.give && Object.keys(a.give).length; });
+  }
+  function crewSlotIndex(ch, a) {
+    var n = 0;
+    for (var i = 0; i < S.chars.length; i++) {
+      var o = S.chars[i];
+      if (o === ch) break;
+      if (o.crew === a.id) n++;
+    }
+    return Math.min(n, CREW_MULT.length - 1);
+  }
+  function crewMult(ch, a) {
+    var lvl = (ch.skills[a.skill] && ch.skills[a.skill].lvl) || 1;
+    var levelFactor = 0.6 + 0.05 * lvl;
+    var classFactor = 1 + (classBonus(ch, a.skill) - 1);
+    return CREW_MULT[crewSlotIndex(ch, a)] * levelFactor * classFactor;
+  }
+  function crewRate(ch) {
+    var a = ch.crew ? actionById(ch.crew) : null;
+    if (!a) return null;
+    var m = crewMult(ch, a);
+    var perSec = (1 / secOf(a)) * m;
+    return { action: a, mult: m, perSec: perSec };
+  }
+
+  function settleCrew(ch, now, silent) {
+    if (!ch.crew) return null;
+    var a = actionById(ch.crew);
+    if (!a) { ch.crew = null; return null; }
+    var tier = OFFLINE_LADDER[S.rig] || OFFLINE_LADDER[0];
+    var from = ch.crewAt || now;
+    var elapsed = Math.min(now - from, tier.h * 3600 * 1000);
+    if (elapsed <= 0) { ch.crewAt = now; return null; }
+
+    var m = crewMult(ch, a);
+    var cycles = (elapsed / 1000) / secOf(a) * m;
+    var gained = {};
+    for (var k in a.give) {
+      var add = a.give[k] * cycles;
+      ch.crewBuf[k] = (ch.crewBuf[k] || 0) + add;
+      var whole = Math.floor(ch.crewBuf[k]);
+      if (whole > 0) {
+        ch.crewBuf[k] -= whole;
+        add_internal(k, whole);
+        gained[k] = whole;
+      }
+    }
+    addXp(ch, a.skill, xpGainFor(a) * cycles * CREW_XP);
+    ch.crewAt = now;
+    if (!silent && gained && Object.keys(gained).length) {
+      var bits = [];
+      for (var k2 in gained) bits.push('+' + fmt(gained[k2]) + ' ' + label(k2, gained[k2]));
+      flashHint(ch.name + ': ' + bits.join(', '));
+    }
+    return gained;
+  }
+
+  function add_internal(k, n) {
+    if (k === 'sigil') { S.sigils += n; return; }
+    if (k === 'gold') { S.gold += n; return; }
+    S.inv[k] = have(k) + n;
+  }
+
   // ---- completing one cycle ----
   function completeOne(ch, a) {
     if (!a) return false;
@@ -450,6 +524,12 @@
         }
       }
     }
+    for (var ci = 0; ci < S.chars.length; ci++) {
+      var cc = S.chars[ci];
+      if (ci === S.active || !cc.crew) continue;
+      settleCrew(cc, now, true);
+    }
+
     if (S.tasks && now >= S.tasks.next) {
       S.tasks.next = now + TASK_REFRESH_MS;
       if (S.tasks.list.length < TASK_SLOTS) S.tasks.list.push(makeTask(ch));
@@ -572,6 +652,10 @@
   }
 
   function rosterActivity(c, i) {
+    if (c.crew && i !== S.active) {
+      var ca = actionById(c.crew);
+      if (ca) return '👥 ' + ca.icon + ' ' + ca.name;
+    }
     var a = c.act ? actionById(c.act.id) : null;
     if (!a) return i === S.active ? 'idle · no action' : 'parked · not working';
     var txt = a.icon + ' ' + SKILLS[a.skill].name;
@@ -932,6 +1016,59 @@
     });
   }
 
+  function renderCrew() {
+    var panel = $('panelCrew');
+    if (!panel) return;
+    var idle = [];
+    S.chars.forEach(function (c, i) { if (i !== S.active) idle.push({ c: c, i: i }); });
+
+    var sig = idle.map(function (o) { return o.c.name + (o.c.crew || '-') + o.c.crewAt; }).join('|') +
+              '|' + S.rig + '|' + (S.speed || 1);
+    if (panel.dataset.sig === sig) return;
+    panel.dataset.sig = sig;
+
+    var tasks = crewTasks();
+    var opts = tasks.map(function (a) {
+      return '<option value="' + a.id + '">' + a.name + ' · ' + a.skill + '</option>';
+    }).join('');
+
+    var html = '<div class="row"><div class="ticon">👥</div><div class="rbody">' +
+      '<div class="rname">Crew</div>' +
+      '<div class="rmeta">' + (idle.length
+        ? idle.filter(function (o) { return o.c.crew; }).length + ' of ' + idle.length + ' assigned · second worker on a task earns 70%'
+        : 'Create a second character to put someone on a task') + '</div></div></div>';
+
+    idle.forEach(function (o) {
+      var c = o.c;
+      var a = c.crew ? actionById(c.crew) : null;
+      var rate = crewRate(c);
+      var perHr = '';
+      if (rate) {
+        var bits = [];
+        for (var k in rate.action.give) {
+          var v = rate.action.give[k] * rate.perSec * 3600;
+          bits.push(Math.round(v) + ' ' + label(k, v));
+        }
+        perHr = bits.join(' · ') + '/hr';
+      }
+      html += '<div class="row">' +
+        '<div class="ticon">' + c.icon + '</div>' +
+        '<div class="rbody"><div class="rname">' + c.name + ' <em class="rimem">' + c.cls + '</em></div>' +
+        '<div class="rmeta">' + (a ? a.icon + ' ' + a.name + ' · ' + perHr : 'not assigned') + '</div>' +
+        '<select class="crewsel" data-i="' + o.i + '">' +
+          '<option value="">— rest —</option>' + opts +
+        '</select>' +
+        '</div></div>';
+    });
+
+    panel.innerHTML = html;
+    Array.prototype.forEach.call(panel.querySelectorAll('.crewsel'), function (sel) {
+      var i = Number(sel.dataset.i);
+      sel.value = S.chars[i].crew || '';
+      sel.onchange = function () { assignCrew(i, sel.value || null); };
+    });
+  }
+
   function renderDelve() {
     var panel = $('panelDelve');
     if (!panel) return;
@@ -1209,6 +1346,7 @@
     renderTasks();
     renderRig();
     renderDelve();
+    renderCrew();
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
       b.classList.toggle('active', b.dataset.tab === S.tab);
     });
@@ -1388,6 +1526,17 @@
     });
   }
 
+  function assignCrew(i, id) {
+    var ch = S.chars[i];
+    if (!ch || i === S.active) return;
+    ch.crew = id || null;
+    ch.crewBuf = {};
+    ch.crewAt = Date.now();
+    if (id) { ch.act = null; ch.queue = []; }
+    save(); render();
+    flashHint(ch.name + (id ? ' joins the ' + actionById(id).name + ' crew' : ' leaves the crew'));
+  }
+
   function openCharSheet(i) {
     var panel = $('charPanel');
     if (!panel) return;
@@ -1464,6 +1613,7 @@
     if (S.run) bankRun(true);
     var now = Date.now();
     var target = S.chars[i];
+    if (target.crew) { target.crew = null; target.crewBuf = {}; target.crewAt = Date.now(); }
     var wait = lockLeft(target);
     if (wait > 0) {
       openCharSheet(i);
@@ -1514,6 +1664,8 @@
   function boot() {
     var had = load();
     if (!had) S = blankState();
+    S.chars.forEach(function (c) { if (c.crew) settleCrew(c, Date.now(), true); });
+
     // a run survives a reload, but no fight replays while you were away
     var bootCh = cm();
     if (bootCh && bootCh.act && bootCh.act.id === 'delve') bootCh.act.started = Date.now();

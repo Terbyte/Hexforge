@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
 **PASS** · 91/91 checks · https://hexforge.luministudio.my
-run 2026-12-03 12:42 UTC
+run 2026-12-03 12:45 UTC
 
 ## What was proven by playing it
 
@@ -13,7 +13,7 @@ run 2026-12-03 12:42 UTC
 - ✅ **class tree offered (beginner + 4)** — 5
 - ✅ **beginner is selected by default** — beginner on
 - ✅ **tier 1 locked at creation** — witch disabled
-- ✅ **random name button fills the field** — Willa
+- ✅ **random name button fills the field** — Corvin
 - ✅ **creating a character fills the roster** — 1
 - ✅ **the created class is applied** — MaeveHEROBeginneridle · no action
 - ✅ **a second slot is offered** — add tile present
@@ -63,7 +63,7 @@ run 2026-12-03 12:42 UTC
 - ✅ **progress is a straight bar** — bars=1
 - ✅ **tab badges a claimable contract** — 1
 - ✅ **developer panel opens** — open
-- ✅ **speed x10 really accelerates the loop** — +2 herbs in 1.3s (x1 would be 0)
+- ✅ **speed x10 really accelerates the loop** — +4 herbs in 1.3s (x1 would be 0)
 - ✅ **card is minimal (no stat grid)** — 0 stats
 - ✅ **action card is visible after creating a character** — visible=true
 - ✅ **tapping a queued action deletes it** — 2 -> 1
@@ -88,13 +88,13 @@ run 2026-12-03 12:42 UTC
 - ✅ **crew tab lists idle characters** — 2
 - ✅ **crew tab shows the hero row** — hero row
 - ✅ **roster marks the hero** — HERO tag
-- ✅ **an assigned character produces while you play** — 1 -> 9
+- ✅ **an assigned character produces while you play** — 1 -> 8
 - ✅ **two workers show a shared task line** — 2 of 2 working 
 - ✅ **assigned characters are tagged CREW** — 2
 - ✅ **crew cannot work a skill the hero has not levelled** — alchemy locked (hero LV 2)
 - ✅ **crew class can be changed** — Rook Witch
-- ✅ **per-hour rate is shown per worker** — plays the action card · +15% xp · unlocks skills for the crew | 2 of 2 working ·
-- ✅ **unassigning stops that worker** — 16 -> 16
+- ✅ **per-hour rate is shown per worker** — plays the action card · +15% xp · forage 5 · alch 2 · combat 2 | 2 of 2 working 
+- ✅ **unassigning stops that worker** — 17 -> 17
 - ✅ **no console or page errors** — none
 
 ## Look at these

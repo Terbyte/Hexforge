@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = '0.12.0';
+  var BUILD = '0.12.1';
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -1100,13 +1100,18 @@
     if (hero) {
       html += '<div class="row herotag"><div class="ticon">' + artImg(hero.clsKey, hero.icon) + '</div>' +
         '<div class="rbody"><div class="rname">' + hero.name + ' <em class="rimem">HERO</em></div>' +
-        '<div class="rmeta">plays the action card · +15% xp · unlocks skills for the crew</div></div></div>';
+        '<div class="rmeta">plays the action card · +15% xp · ' +
+        'forage ' + hero.skills.forage.lvl + ' · alch ' + hero.skills.alch.lvl +
+        ' · combat ' + hero.skills.delve.lvl + '</div></div></div>';
     }
     html += '<div class="row"><div class="ticon">👥</div><div class="rbody">' +
       '<div class="rname">Crew</div>' +
-      '<div class="rmeta">' + (idle.length
-        ? idle.filter(function (o) { return o.c.crew; }).length + ' of ' + idle.length + ' working · second worker on a skill earns 70%'
-        : 'Create a character to put someone on a skill') + '</div></div></div>';
+      '<div class="rmeta">' + (!idle.length
+        ? 'Create a character to put someone on a skill'
+        : !skills.some(crewUnlocked)
+          ? 'Train Foraging, Alchemy or Combat to LV ' + CREW_UNLOCK_LV + ' on your hero to unlock crew work'
+          : idle.filter(function (o) { return o.c.crew; }).length + ' of ' + idle.length +
+            ' working · second worker on a skill earns 70%') + '</div></div></div>';
 
     idle.forEach(function (o) {
       var c = o.c;

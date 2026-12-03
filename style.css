@@ -481,6 +481,9 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
   .side-chars{flex-direction:row;overflow-x:auto;gap:5px;scrollbar-width:none}
   .side-chars::-webkit-scrollbar{display:none}
   .side-chars .rost{flex:0 0 150px;width:150px}
+  .side-chars .rost.add{flex:0 0 48px;width:48px;height:48px;min-height:48px}
+  .side-chars .rost.add .addword{display:none}
+  .side-chars .rost.add .plus{font-size:18px;line-height:1}
   .side-inv{display:none}
   .who{display:none}
   .topact{padding:0 4px}

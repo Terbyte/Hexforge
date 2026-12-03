@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
 **PASS** · 81/81 checks · https://hexforge.luministudio.my
-run 2026-12-03 11:00 UTC
+run 2026-12-03 11:02 UTC
 
 ## What was proven by playing it
 
@@ -13,7 +13,7 @@ run 2026-12-03 11:00 UTC
 - ✅ **class tree offered (beginner + 4)** — 5
 - ✅ **beginner is selected by default** — beginner on
 - ✅ **tier 1 locked at creation** — witch disabled
-- ✅ **random name button fills the field** — Corvin
+- ✅ **random name button fills the field** — Wren
 - ✅ **creating a character fills the roster** — 1
 - ✅ **the created class is applied** — 🧭 MaeveBeginneridle · no action
 - ✅ **a second slot is offered** — add tile present
@@ -73,7 +73,7 @@ run 2026-12-03 11:00 UTC
 - ✅ **BANK ends the run** — run cleared
 - ✅ **winning climbs the floor** — floor 4 after retries
 - ✅ **loot piles up unbanked** — +60 gold 
-- ✅ **a wipe keeps half the pile** — gold=510 expected 510
+- ✅ **a wipe keeps half the pile** — gold=50 expected 50
 - ✅ **a wipe ends the run** — run cleared
 - ✅ **character tab is the default** — Character
 - ✅ **character tab shows name and class** — 🧭MaeveBeginner · starting classTotal level10Best atEverythi

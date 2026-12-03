@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T11:00:48.867Z",
+  "when": "2026-12-03T11:02:48.110Z",
   "pass": true,
   "checks": [
     {
@@ -46,7 +46,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Corvin"
+      "detail": "Wren"
     },
     {
       "name": "creating a character fills the roster",
@@ -346,7 +346,7 @@
     {
       "name": "a wipe keeps half the pile",
       "ok": true,
-      "detail": "gold=510 expected 510"
+      "detail": "gold=50 expected 50"
     },
     {
       "name": "a wipe ends the run",

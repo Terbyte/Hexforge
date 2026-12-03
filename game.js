@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = '0.9.2';
+  var BUILD = '0.9.3';
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -601,7 +601,8 @@
       if (S.chars.length < SLOT_FREE) {
         var add = document.createElement('button');
         add.className = 'rost add';
-        add.innerHTML = '<b>+ New character</b><small>' + (SLOT_FREE - S.chars.length) + ' slot left</small>';
+        add.innerHTML = '<b><span class="plus">+</span><span class="addword">New character</span></b>' +
+                        '<small>' + (SLOT_FREE - S.chars.length) + ' slot left</small>';
         add.onclick = function () { showCreate(); };
         box.appendChild(add);
       }

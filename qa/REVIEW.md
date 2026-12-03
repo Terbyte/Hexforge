@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
 **PASS** · 96/96 checks · https://hexforge.luministudio.my
-run 2026-12-03 13:30 UTC
+run 2026-12-03 13:36 UTC
 
 ## What was proven by playing it
 
@@ -12,12 +12,12 @@ run 2026-12-03 13:30 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Dorian
+- ✅ **random name button fills the field** — Orin
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner
 - ✅ **roster is empty until crew are hired** — 0 crew
 - ✅ **crew slots start at 15** — 0 / 15 crew
-- ✅ **hire generates a random crew name** — Dorian
+- ✅ **hire generates a random crew name** — Fenn
 - ✅ **hired crew appears in the roster** — 1
 - ✅ **crew tile names its class** — RookBeginnerresting
 - ✅ **crew count updates** — 1 / 15 crew
@@ -74,8 +74,8 @@ run 2026-12-03 13:30 UTC
 - ✅ **carried loot is shown before banking** — +100 gold 
 - ✅ **BANK moves the pile into the wallet** — gold=100
 - ✅ **BANK ends the run** — run cleared
-- ✅ **winning climbs the floor** — floor 5 after retries
-- ✅ **loot piles up unbanked** — +92 gold 
+- ✅ **winning climbs the floor** — floor 4 after retries
+- ✅ **loot piles up unbanked** — +60 gold 
 - ✅ **a wipe keeps half the pile** — gold=50 expected 50
 - ✅ **a wipe ends the run** — run cleared
 - ✅ **character tab is the default** — Character
@@ -93,7 +93,7 @@ run 2026-12-03 13:30 UTC
 - ✅ **crew tab shows the hero row** — hero row
 - ✅ **hero box names the hero** — Maeve
 - ✅ **hero is not listed among the crew** — 2
-- ✅ **an assigned character produces while you play** — 1 -> 9
+- ✅ **an assigned character produces while you play** — 1 -> 8
 - ✅ **two workers show a shared task line** — 2 of 2 working 
 - ✅ **working crew are marked in the list** — 2
 - ✅ **crew cannot work a skill the hero has not levelled** — alchemy locked (hero LV 1)

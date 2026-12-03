@@ -403,7 +403,7 @@ async function wallet(page) {
   const mkSave9 = (over) => `(() => {
     if (localStorage.getItem('hexforge-v1')) return;
     const base = {
-      v: 1, t: Date.now(), lastSeen: Date.now(), active: 0, rig: 0, speed: 50,
+      v: 1, t: Date.now(), lastSeen: Date.now(), active: 0, rig: 0, speed: ${over.speed || 50},
       chars: [
         { name: 'Maeve', cls: 'Witch', icon: 'W', seenAt: Date.now(),
           skills: { forage: { lvl: 6, xp: 0 }, alch: { lvl: 3, xp: 0 }, delve: { lvl: ${over.delve || 12}, xp: 0 } },
@@ -462,7 +462,7 @@ async function wallet(page) {
   const p10 = await ctx10.newPage();
   p10.on('pageerror', e => errors.push('pageerror: ' + e.message));
   p10.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  await p10.addInitScript(mkSave9({ keys: 40, delve: 1, run: { floor: 60, unbanked: { gold: 100 } } }));
+  await p10.addInitScript(mkSave9({ keys: 40, delve: 1, speed: 4, run: { floor: 60, unbanked: { gold: 100 } } }));
   await p10.goto(BASE + '/?wipe=' + Date.now());
   await p10.waitForSelector('#panelDelve .row');
 
@@ -475,7 +475,7 @@ async function wallet(page) {
     const btn = p10.locator('#delveBtn');
     if (!(await btn.isEnabled())) break;
     await btn.click();
-    await p10.waitForTimeout(450);
+    await p10.waitForTimeout(5200);   // 18s / speed 4 = one fight per window
     const after = (await p10.textContent('#panelDelve')).replace(/\s+/g, ' ');
     if (/nothing carried/.test(after)) {
       wiped = true;

@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 67/67 checks · http://127.0.0.1:5230
-run 2026-12-03 10:41 UTC
+**PASS** · 67/67 checks · https://hexforge.luministudio.my
+run 2026-12-03 10:44 UTC
 
 ## What was proven by playing it
 

@@ -56,6 +56,13 @@ rate with diminishing returns (100% / 70% / 45% for the 1st/2nd/3rd worker on th
 Crew accrue into the shared bank, earn 35% of the hero's xp, and are capped by the rig hours.
 Taking a character back into play removes them from the crew. Do not rebuild or bypass this.
 
+**Art pipeline (v0.11.2):** `art/art.py` generates icons via OpenRouter
+(`google/gemini-3.1-flash-image`, ~RM 0.27 per image) using `art/anchor.png` as the style
+reference, then crops 1408×768 → 256px WebP. 19 icons ship in `art/t_*.webp` and are wired
+through `artImg(key, fallback)` in game.js. If M2/M3 need gear icons, add ids to
+`art/items.json`, run `art.py batch`, `art.py crop .`, and register them in the `ART` map —
+do not hand-draw emoji.
+
 Do not rebuild any of that — extend it.
 
 ## M1 · 00:05 — Character sheet with real stats

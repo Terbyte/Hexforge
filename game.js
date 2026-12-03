@@ -1,0 +1,1328 @@
+/* HEXFORGE — v0.1.0 playtest build
+   Single-action queue idle RPG. Two characters, two skills, offline claim.
+   No dependencies. Saves to localStorage under hexforge-v1. */
+(function () {
+  'use strict';
+
+  var SAVE_KEY = 'hexforge-v1';
+  var BUILD = '0.8.0';
+
+  // ---- balance knobs ----
+  var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
+  var OFFLINE_BASE_H = 8;     // hours
+  var OFFLINE_MAX_CYCLES = 20000;   // hard ceiling for one claim
+  var OFFLINE_LADDER = [
+    { h: 8,  eff: 0.60, cost: 0 },
+    { h: 10, eff: 0.70, cost: 60 },
+    { h: 12, eff: 0.80, cost: 120 },
+    { h: 14, eff: 0.90, cost: 240 },
+    { h: 16, eff: 0.95, cost: 480 },
+    { h: 24, eff: 1.00, cost: 960 }
+  ];
+  var TASK_SLOTS = 5;
+  var TASK_REFRESH_MS = 6 * 3600 * 1000;
+  var OFFLINE_EFF = 0.60;     // base efficiency
+  var QUEUE_MAX = 3;
+  var SPEED_FLOOR = 0.35;     // seconds
+  var TICK_MS = 200;
+  var MAX_CATCHUP = 300;
+
+  // ---- skills ----
+  var SKILLS = {
+    forage: { name: 'Foraging', colour: 'var(--leaf)' },
+    alch:   { name: 'Alchemy',  colour: 'var(--brew)' },
+    delve:  { name: 'Delving',  colour: 'var(--danger)' }
+  };
+
+  // ---- classes ----
+  var CLASSES = {
+    witch:  { name: 'Witch',  icon: '🧙', blurb: 'Brews faster, richer potions.',
+              xp: { alch: 1.25, forage: 1.0, delve: 1.0 }, key: 1.0, power: 1.0 },
+    knight: { name: 'Knight', icon: '🛡', blurb: 'Hits harder, survives deeper.',
+              xp: { alch: 1.0, forage: 1.0, delve: 1.25 }, key: 1.0, power: 1.18 },
+    ranger: { name: 'Ranger', icon: '🏹', blurb: 'Finds more keys while foraging.',
+              xp: { alch: 1.0, forage: 1.2, delve: 1.0 }, key: 1.9, power: 1.0 },
+    mage:   { name: 'Mage',   icon: '🔮', blurb: 'Balanced, stronger with every skill.',
+              xp: { alch: 1.12, forage: 1.12, delve: 1.12 }, key: 1.0, power: 1.08 }
+  };
+  var SLOT_FREE = 2;
+
+  // ---- dungeon ----
+  var DUNGEON = {
+    name: 'Wispwood',
+    sec: 18,
+    baseHp: 14,
+    growth: 1.35,
+    bossEvery: 5,
+    bossHp: 1.8,
+    bossLoot: 2.5,
+    keyCost: 1
+  };
+
+  // ---- actions ----
+  var ACTIONS = [
+    // foraging
+    { id: 'pick',    skill: 'forage', name: 'Pick Herbs',    icon: '🌿', sec: 6,  lvl: 1,  give: { herb: 2 } },
+    { id: 'root',    skill: 'forage', name: 'Root Patch',    icon: '🌱', sec: 15, lvl: 4,  give: { herb: 6 } },
+    { id: 'moon',    skill: 'forage', name: 'Harvest Moonbloom', icon: '🌸', sec: 30, lvl: 9, give: { herb: 14 } },
+    { id: 'thicket', skill: 'forage', name: 'Search Thicket', icon: '🍃', sec: 45, lvl: 16, give: { herb: 26, sigil: 0.2 } },
+    // alchemy
+    { id: 'tonic',   skill: 'alch',   name: 'Brew Tonic',    icon: '🧪', sec: 10, lvl: 1,  cost: { herb: 4 },  give: { potion: 1 } },
+    { id: 'elixir',  skill: 'alch',   name: 'Distil Elixir', icon: '⚗️', sec: 25, lvl: 6,  cost: { herb: 10 }, give: { potion: 2 } },
+    { id: 'philtre', skill: 'alch',   name: 'Decant Philtre', icon: '🔮', sec: 40, lvl: 13, cost: { herb: 22 }, give: { potion: 5, sigil: 0.35 } },
+    // dungeon
+    { id: 'delve',   skill: 'delve',  name: 'Descend',       icon: '⚔️', sec: 18, lvl: 1, cost: { key: 1 }, give: {} }
+  ];
+
+  var TABS = ['forage', 'alch', 'sell', 'tasks', 'rig', 'delve'];
+
+  // ---- helpers ----
+  var $ = function (id) { return document.getElementById(id); };
+  function fmt(n) {
+    n = Math.floor(n);
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e4) return (n / 1e3).toFixed(1) + 'k';
+    return String(n);
+  }
+  function xpNeed(lvl) { return Math.floor(45 * Math.pow(lvl, XP_EXP)); }
+  function actionById(id) {
+    for (var i = 0; i < ACTIONS.length; i++) if (ACTIONS[i].id === id) return ACTIONS[i];
+    return null;
+  }
+  function cm() { return S.chars[S.active] || null; }
+
+  // ---- state ----
+  function blankChar(name, clsKey, icon) {
+    var c = CLASSES[clsKey] || CLASSES.witch;
+    return {
+      name: name, cls: c.name, clsKey: (CLASSES[clsKey] ? clsKey : 'witch'), icon: icon || c.icon,
+      skills: { forage: { lvl: 1, xp: 0 }, alch: { lvl: 1, xp: 0 }, delve: { lvl: 1, xp: 0 } },
+      act: null,          // { id, started, repeat }
+      seenAt: Date.now(), // last moment this character was the active one
+      queue: []
+    };
+  }
+  function blankState() {
+    return {
+      v: 1,
+      t: Date.now(),
+      lastSeen: Date.now(),
+      active: 0,
+      account: { name: 'Wanderer', created: Date.now() },
+      chars: [],
+      inv: { herb: 0, potion: 0 },
+      gold: 0,
+      keys: 0,
+      sigils: 0,
+      run: null,          // { floor, unbanked:{gold,herb,sigil} }
+      rig: 0,
+      speed: 1,
+      tasks: { list: [], next: Date.now() + TASK_REFRESH_MS },
+      tab: 'forage'
+    };
+  }
+  var S = blankState();
+  var QTY = {};          // per-action quantity for the ADD button (not saved)
+  var hardReset = false; // blocks the autosave during a reset reload
+  var lastSave = 0;
+  var offlineOpen = false;   // ticks must not replay the gap while the report is on screen
+
+  // ---- persistence ----
+  function save() {
+    if (hardReset) return;
+    S.t = Date.now();
+    S.lastSeen = Date.now();
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* private mode */ }
+  }
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    var d;
+    try { d = JSON.parse(raw); } catch (e) { return false; }
+    if (!d || d.v !== 1 || !Array.isArray(d.chars) || !d.chars.length) return false;
+    S = d;
+    // defensive defaults for older partial saves
+    if (!S.inv) S.inv = { herb: 0, potion: 0 };
+    if (typeof S.gold !== 'number') S.gold = 0;
+    if (typeof S.sigils !== 'number') S.sigils = 0;
+    if (S.run === undefined) S.run = null;
+    if (!S.account) S.account = { name: 'Wanderer', created: S.t || Date.now() };
+    if (S.active == null || !S.chars[S.active]) S.active = 0;
+    if (typeof S.rig !== 'number' || !OFFLINE_LADDER[S.rig]) S.rig = 0;
+    if (!S.speed) S.speed = 1;
+    if (!S.tasks || !Array.isArray(S.tasks.list)) S.tasks = { list: [], next: Date.now() + TASK_REFRESH_MS };
+    while (S.tasks.list.length < TASK_SLOTS) S.tasks.list.push(makeTask(S.chars[S.active]));
+    S.chars.forEach(function (c) {
+      if (!c.skills) c.skills = { forage: { lvl: 1, xp: 0 }, alch: { lvl: 1, xp: 0 }, delve: { lvl: 1, xp: 0 } };
+      if (!c.skills.delve) c.skills.delve = { lvl: 1, xp: 0 };
+      if (!Array.isArray(c.queue)) c.queue = [];
+      c.queue = c.queue.map(function (q) { return typeof q === 'string' ? { id: q, n: 1 } : q; });
+      if (c.act === undefined) c.act = null;
+      if (typeof c.seenAt !== 'number') c.seenAt = S.lastSeen || Date.now();
+      if (!c.clsKey) {
+        var match = Object.keys(CLASSES).filter(function (k) { return CLASSES[k].name === c.cls; })[0];
+        c.clsKey = match || 'witch';
+      }
+    });
+    return true;
+  }
+
+  // ---- inventory ----
+  function have(k) { return S.inv[k] || 0; }
+  function add(k, n) {
+    if (!k) return;
+    if (k === 'sigil') { S.sigils += n; return; }
+    if (k === 'gold') { S.gold += n; return; }
+    S.inv[k] = have(k) + n;
+  }
+  function canPay(cost) {
+    if (!cost) return true;
+    for (var k in cost) if (have(k) < cost[k]) return false;
+    return true;
+  }
+  function pay(cost) {
+    if (!cost) return;
+    for (var k in cost) S.inv[k] = have(k) - cost[k];
+  }
+  function shortOf(cost) {
+    var out = [];
+    for (var k in cost) if (have(k) < cost[k]) out.push(k);
+    return out;
+  }
+
+  // ---- tasks ----
+  function topLevel(ch) {
+    return Math.max(ch.skills.forage.lvl || 1, ch.skills.alch.lvl || 1);
+  }
+  function round10(n) { return Math.max(10, Math.round(n / 10) * 10); }
+  function makeTask(ch) {
+    var lvl = ch ? topLevel(ch) : 1;
+    var roll = Math.random();
+    if (roll < 0.42) {
+      return { id: 'g' + Math.random().toString(36).slice(2, 7), kind: 'gather',
+               label: 'Harvest herbs', need: round10(20 + lvl * 14), prog: 0,
+               reward: 5 + Math.floor(Math.random() * 5) };
+    }
+    if (roll < 0.74) {
+      return { id: 'b' + Math.random().toString(36).slice(2, 7), kind: 'brew',
+               label: 'Brew potions', need: Math.max(3, Math.floor(3 + lvl / 3)), prog: 0,
+               reward: 6 + Math.floor(Math.random() * 4) };
+    }
+    return { id: 'a' + Math.random().toString(36).slice(2, 7), kind: 'actions',
+             label: 'Complete actions', need: round10(30 + lvl * 9), prog: 0,
+             reward: 5 + Math.floor(Math.random() * 4) };
+  }
+  function bumpTasks(a) {
+    if (!S.tasks) return;
+    S.tasks.list.forEach(function (t) {
+      if (t.claimed) return;
+      if (t.kind === 'gather' && a.give && a.give.herb) t.prog += a.give.herb;
+      else if (t.kind === 'brew' && a.give && a.give.potion) t.prog += a.give.potion;
+      else if (t.kind === 'actions') t.prog += 1;
+    });
+  }
+  function claimTask(id) {
+    var i = -1;
+    for (var j = 0; j < S.tasks.list.length; j++) if (S.tasks.list[j].id === id) i = j;
+    if (i < 0) return;
+    var t = S.tasks.list[i];
+    if (t.prog < t.need) return;
+    S.sigils += t.reward;
+    S.tasks.list.splice(i, 1);
+    S.tasks.list.push(makeTask(cm()));
+    save(); render();
+    flashHint('Contract paid: +' + t.reward + ' Sigils');
+  }
+  function buyRig() {
+    var next = S.rig + 1;
+    if (next >= OFFLINE_LADDER.length) return;
+    var cost = OFFLINE_LADDER[next].cost;
+    if (S.sigils < cost) { flashHint('Need ' + cost + ' Sigils — you have ' + S.sigils); return; }
+    S.sigils -= cost;
+    S.rig = next;
+    save(); render();
+    flashHint('Rig upgraded: ' + OFFLINE_LADDER[next].h + 'h at ' + Math.round(OFFLINE_LADDER[next].eff * 100) + '%');
+  }
+
+  // ---- xp ----
+  function classBonus(ch, kind) {
+    var c = CLASSES[ch && ch.clsKey] || CLASSES.witch;
+    if (kind === 'key') return c.key;
+    if (kind === 'power') return c.power;
+    return (c.xp && c.xp[kind]) || 1;
+  }
+
+  function addXp(ch, skill, amount) {
+    var st = ch.skills[skill];
+    if (!st) return;
+    st.xp += amount * classBonus(ch, skill);
+    var guard = 0;
+    while (st.xp >= xpNeed(st.lvl) && guard++ < 50) {
+      st.xp -= xpNeed(st.lvl);
+      st.lvl += 1;
+    }
+  }
+  function xpGainFor(a) {
+    return Math.round(6 + a.sec * 0.55 + (a.lvl || 1));
+  }
+
+  // ---- dungeon ----
+  function power(ch) {
+    var base = 6 + (ch.skills.forage.lvl || 1) * 2 + (ch.skills.alch.lvl || 1) * 1.5 + (ch.skills.delve.lvl || 1) * 3;
+    return base * classBonus(ch, 'power');
+  }
+  function floorHp(floor) {
+    var boss = floor % DUNGEON.bossEvery === 0;
+    return DUNGEON.baseHp * Math.pow(DUNGEON.growth, floor - 1) * (boss ? DUNGEON.bossHp : 1);
+  }
+  function winChance(ch) {
+    var floor = S.run ? S.run.floor : 1;
+    var pwr = power(ch);
+    var hp = floorHp(floor);
+    return Math.max(0.12, Math.min(0.95, pwr / (pwr + hp * 0.55)));
+  }
+  function isBossFloor(floor) { return floor % DUNGEON.bossEvery === 0; }
+
+  function resolveFight(ch) {
+    if (!S.run) S.run = { floor: 1, unbanked: {} };
+    var floor = S.run.floor;
+    var boss = isBossFloor(floor);
+    var roll = Math.random();
+    var p = winChance(ch);
+    addXp(ch, 'delve', 18 + floor * 4);
+
+    if (roll <= p) {
+      var mult = boss ? DUNGEON.bossLoot : 1;
+      var loot = {
+        gold: Math.round((8 + floor * 6) * mult),
+        herb: Math.round((5 + floor * 3) * mult)
+      };
+      for (var k in loot) S.run.unbanked[k] = (S.run.unbanked[k] || 0) + loot[k];
+      if (Math.random() < 0.15) S.run.unbanked.sigil = (S.run.unbanked.sigil || 0) + 2;
+      S.run.floor = floor + 1;
+      return { win: true, boss: boss, floor: floor, loot: loot };
+    }
+
+    // defeat: half the pile is lost, the rest is banked and the run ends
+    var lost = {};
+    for (var k2 in S.run.unbanked) {
+      var half = Math.floor(S.run.unbanked[k2] / 2);
+      lost[k2] = S.run.unbanked[k2] - half;
+      if (half > 0) add(k2, half);
+    }
+    var endedAt = floor;
+    S.run = null;
+    ch.act = null;
+    ch.queue = [];              // you died: the run is over until you press RUN again
+    return { win: false, boss: boss, floor: endedAt, lost: lost };
+  }
+
+  function bankRun(silent) {
+    if (!S.run) return;
+    var gained = {};
+    for (var k in S.run.unbanked) { add(k, S.run.unbanked[k]); gained[k] = S.run.unbanked[k]; }
+    var floor = S.run.floor;
+    S.run = null;
+    if (cm().act && cm().act.id === 'delve') cm().act = null;
+    if (!silent) {
+      var bits = [];
+      for (var k2 in gained) bits.push('+' + fmt(gained[k2]) + ' ' + label(k2, gained[k2]));
+      flashHint('Banked floor ' + (floor - 1) + ': ' + (bits.join(', ') || 'nothing'));
+    }
+    save(); render();
+  }
+
+  // ---- completing one cycle ----
+  function completeOne(ch, a) {
+    if (!a) return false;
+    if (!canPay(a.cost)) return false;
+    pay(a.cost);
+    if (a.skill === 'delve') { resolveFight(ch); return true; }
+    for (var k in a.give) add(k, a.give[k]);
+    if (a.skill === 'forage' && Math.random() < 0.08 * classBonus(ch, 'key')) add('key', 1);
+    addXp(ch, a.skill, xpGainFor(a));
+    bumpTasks(a);
+    return true;
+  }
+
+  // ---- the action engine ----
+  function secOf(a) { return Math.max(SPEED_FLOOR, a.sec / (S.speed || 1)); }
+
+  function startAction(id, repeat) {
+    var ch = cm();
+    var a = actionById(id);
+    if (!a) return;
+    if ((ch.skills[a.skill].lvl || 1) < a.lvl) return;
+    if (a.cost && !canPay(a.cost)) { flashHint('Not enough materials for ' + a.name); return; }
+    ch.last = id;
+    ch.act = { id: id, started: Date.now(), left: null, done: 0 };
+    render();
+  }
+  function stopAction() {
+    var ch = cm();
+    ch.act = null; ch.queue = [];
+    render();
+  }
+  function advanceQueue(ch) {
+    while (ch.queue.length) {
+      var item = ch.queue.shift();
+      var nextId = typeof item === 'string' ? item : item.id;
+      var n = typeof item === 'string' ? 1 : (item.n || 1);
+      var a = actionById(nextId);
+      if (!a) continue;
+      if ((ch.skills[a.skill].lvl || 1) < a.lvl) continue;
+      if (a.cost && !canPay(a.cost)) continue;
+      ch.act = { id: nextId, started: Date.now(), left: n, done: 0 };
+      return true;
+    }
+    ch.act = null;
+    return false;
+  }
+
+  function addToQueue(id, n) {
+    var ch = cm();
+    var a = actionById(id);
+    if (!a || n < 1) return;
+    if ((ch.skills[a.skill].lvl || 1) < a.lvl) { flashHint('Locked'); return; }
+    if (a.cost && !canPay(a.cost)) { flashHint('Not enough materials for ' + a.name); return; }
+
+    var existing = null;
+    for (var i = 0; i < ch.queue.length; i++) {
+      if (ch.queue[i].id === id) { existing = ch.queue[i]; break; }
+    }
+    if (existing) existing.n += n;
+    else ch.queue.push({ id: id, n: n });
+    if (!ch.act) advanceQueue(ch);
+    save(); render();
+    flashHint(n + '× ' + a.name + ' added to the queue');
+  }
+
+  function tick() {
+    if (offlineOpen) return;
+    var ch = cm();
+    if (!ch) return;
+    var now = Date.now();
+    if (ch.act) {
+      var a = actionById(ch.act.id);
+      if (!a) { ch.act = null; }
+      else {
+        var ms = secOf(a) * 1000;
+        var guard = 0;
+        while (now - ch.act.started >= ms && guard++ < MAX_CATCHUP) {
+          if (!completeOne(ch, a)) { ch.act = null; break; }
+          if (!ch.act) break;                 // a wipe cleared it inside completeOne
+          ch.act.done = (ch.act.done || 0) + 1;
+          ch.act.started += ms;
+          if (ch.act.left === null || ch.act.left === undefined) continue;  // RUN = endless
+          ch.act.left -= 1;
+          if (ch.act.left <= 0) { advanceQueue(ch); break; }
+        }
+      }
+    }
+    if (S.tasks && now >= S.tasks.next) {
+      S.tasks.next = now + TASK_REFRESH_MS;
+      if (S.tasks.list.length < TASK_SLOTS) S.tasks.list.push(makeTask(ch));
+    }
+    render();
+    if (now - lastSave > 4000) { save(); lastSave = now; }
+  }
+
+  // ---- offline ----
+  function computeOffline(ch) {
+    ch = ch || cm();
+    if (!ch) return null;
+    var away = Date.now() - (ch.seenAt || S.lastSeen || Date.now());
+    if (away < 60000) return null;                    // under a minute: not worth a modal
+    var a = ch.act ? actionById(ch.act.id) : null;
+    if (!a) return null;
+    if (a.skill === 'delve') return null;   // fights need a player present
+
+    var tier = OFFLINE_LADDER[S.rig] || OFFLINE_LADDER[0];
+    var capMs = tier.h * 3600 * 1000;
+    var usedMs = Math.min(away, capMs);
+    var lostMs = away - usedMs;
+    var ms = secOf(a) * 1000;
+    var rawCycles = Math.floor(usedMs / ms);
+    var cycles = Math.floor(Math.min(rawCycles, OFFLINE_MAX_CYCLES) * tier.eff);
+    if (ch.act.left !== null && ch.act.left !== undefined) cycles = Math.min(cycles, ch.act.left);
+    if (cycles <= 0) return null;
+
+    // simulate without mutating live state
+    var simInv = {};
+    for (var k in S.inv) simInv[k] = S.inv[k];
+    var ok = 0;
+    for (var i = 0; i < cycles; i++) {
+      if (a.cost) {
+        var can = true;
+        for (var c in a.cost) if ((simInv[c] || 0) < a.cost[c]) { can = false; break; }
+        if (!can) break;
+        for (var c2 in a.cost) simInv[c2] = (simInv[c2] || 0) - a.cost[c2];
+      }
+      for (var g in a.give) simInv[g] = (simInv[g] || 0) + a.give[g];
+      ok++;
+    }
+    if (!ok) return null;
+
+    var gained = {};
+    for (var g2 in a.give) gained[g2] = a.give[g2] * ok;
+
+    return {
+      awayMs: away, usedMs: usedMs, lostMs: lostMs,
+      cycles: ok, action: a, gained: gained,
+      skill: a.skill, xp: xpGainFor(a) * ok,
+      eff: tier.eff, capH: tier.h,
+      ch: ch, charName: ch.name
+    };
+  }
+
+  function applyOffline(rep) {
+    var ch = rep.ch || cm();
+    for (var k in rep.gained) add(k, rep.gained[k]);
+    if (rep.skill && rep.xp) addXp(ch, rep.skill, rep.xp);
+    bumpTasks(rep.action);
+    // consume a finite queue count
+    if (ch.act && ch.act.left !== null && ch.act.left !== undefined) {
+      ch.act.left -= rep.cycles;
+      if (ch.act.left <= 0) { ch.act = null; advanceQueue(ch); }
+    }
+    // rebase so the tick loop does not replay these cycles again
+    if (ch.act) ch.act.started = Date.now();
+    S.lastSeen = Date.now();
+    save();
+    render();
+  }
+
+  function showOffline(rep) {
+    var h = Math.floor(rep.awayMs / 3600000);
+    var m = Math.floor((rep.awayMs % 3600000) / 60000);
+    $('offTitle').textContent = (rep.charName || 'The forge') + ' kept working';
+    $('offSub').textContent = rep.action.name + ' · away ' + h + 'h ' + m + 'm · ran at ' +
+      Math.round(rep.eff * 100) + '% · cap ' + rep.capH + 'h';
+    var list = $('offList');
+    list.innerHTML = '';
+    var names = { herb: '🌿 Herbs', potion: '🧪 Potions', sigil: '◆ Sigils' };
+    for (var k in rep.gained) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span>' + (names[k] || k) + '</span><b>+' + fmt(rep.gained[k]) + '</b>';
+      list.appendChild(li);
+    }
+    if (rep.lostMs > 60000) {
+      var lh = Math.floor(rep.lostMs / 3600000);
+      var lm = Math.floor((rep.lostMs % 3600000) / 60000);
+      $('offLoss').textContent = 'Lost to the cap: ' + lh + 'h ' + lm + 'm of ' + rep.action.name + '.';
+    } else {
+      $('offLoss').textContent = '';
+    }
+    $('offline').classList.add('show');
+    var claim = $('offClaim');
+    claim.onclick = function () {
+      $('offline').classList.remove('show');
+      offlineOpen = false;
+      var ch = rep.ch || cm();
+      if (ch.act) ch.act.started = Date.now();
+      ch.seenAt = Date.now();
+      applyOffline(rep);
+    };
+  }
+
+  // ---- rendering ----
+  var LOCK_MS = 60000;   // a parked character must rest 1 minute before it pays out
+
+  function dur(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    if (h) return h + 'h ' + (m < 10 ? '0' : '') + m + 'm ' + (sec < 10 ? '0' : '') + sec + 's';
+    if (m) return m + 'm ' + (sec < 10 ? '0' : '') + sec + 's';
+    return sec + 's';
+  }
+  function lockLeft(c) {
+    if (!c.act) return 0;
+    return Math.max(0, LOCK_MS - (Date.now() - (c.seenAt || Date.now())));
+  }
+
+  function rosterActivity(c, i) {
+    var a = c.act ? actionById(c.act.id) : null;
+    if (!a) return i === S.active ? 'idle · no action' : 'parked · not working';
+    var txt = a.icon + ' ' + SKILLS[a.skill].name;
+    if (i !== S.active) {
+      var left = lockLeft(c);
+      if (left > 0) return '🔒 ' + SKILLS[a.skill].name + ' ' + Math.ceil(left / 1000) + 's';
+      txt += ' · ' + dur(Date.now() - (c.seenAt || Date.now()));
+    }
+    return txt;
+  }
+
+  function renderRoster() {
+    var box = $('roster');
+    var sig = S.chars.map(function (c) { return c.name + c.cls; }).join('|') + '#' + S.chars.length;
+    if (box.dataset.sig !== sig) {
+      box.dataset.sig = sig;
+      box.innerHTML = '';
+      S.chars.forEach(function (c, i) {
+        var b = document.createElement('button');
+        b.className = 'rost';
+        b.innerHTML = '<b>' + c.icon + ' ' + c.name + '</b>' +
+                      '<span class="rst-cls">' + c.cls + '</span>' +
+                      '<span class="rst-act"></span>';
+        b.onclick = function () { switchChar(i); };
+        box.appendChild(b);
+      });
+      if (S.chars.length < SLOT_FREE) {
+        var add = document.createElement('button');
+        add.className = 'rost add';
+        add.innerHTML = '<b>+ New character</b><small>' + (SLOT_FREE - S.chars.length) + ' slot left</small>';
+        add.onclick = function () { showCreate(); };
+        box.appendChild(add);
+      }
+    }
+    Array.prototype.forEach.call(box.children, function (b, i) {
+      if (b.classList.contains('add')) return;
+      b.classList.toggle('on', i === S.active);
+      b.classList.toggle('locked', i !== S.active && lockLeft(S.chars[i]) > 0);
+      var act = b.querySelector('.rst-act');
+      var txt = rosterActivity(S.chars[i], i);
+      if (act.textContent !== txt) act.textContent = txt;
+    });
+  }
+
+  function renderCard() {
+    var ch = cm();
+    var a = ch.act ? actionById(ch.act.id) : null;
+
+    if (a) {
+      var sec = secOf(a);
+      var elapsed = Math.max(0, (Date.now() - ch.act.started) / 1000);
+      var pct = Math.max(0, Math.min(1, elapsed / sec));
+      $('kSkill').textContent = SKILLS[a.skill].name.toUpperCase();
+      $('kLvl').textContent = 'LV ' + ch.skills[a.skill].lvl;
+      $('actName').textContent = a.name;
+      $('actName').classList.remove('idle');
+      $('actMeta').textContent = giveText(a) + (a.cost ? ' · costs ' + costText(a.cost) : '');
+      $('progFill').parentNode.classList.remove('idle');
+      $('progFill').style.width = (pct * 100).toFixed(1) + '%';
+      $('progFill').style.background = 'linear-gradient(90deg,#4fbf85,' + SKILLS[a.skill].colour + ')';
+      $('progLeft').textContent = Math.max(0, sec - elapsed).toFixed(1) + 's left of ' + sec.toFixed(1) + 's';
+      $('progPct').textContent = Math.round(pct * 100) + '%';
+      $('btnAct').textContent = 'RUNNING';
+      $('btnAct').disabled = true;
+      $('btnStop').style.display = '';
+
+      var st = ch.skills[a.skill];
+      var need = xpNeed(st.lvl);
+      var perCycleXp = xpGainFor(a);
+      var perMin = (60 / sec) * perCycleXp;
+      var yieldTxt = giveText(a).replace(/\+/g, '').trim();
+      statCells([
+        ['PER CYCLE', yieldTxt],
+        ['XP / CYCLE', '+' + perCycleXp],
+        ['XP / MIN', '+' + Math.round(perMin)],
+        ['CYCLES THIS RUN', String((ch.act && ch.act.done) || 0)]
+      ]);
+      $('xpFill').style.width = Math.min(100, (st.xp / need) * 100) + '%';
+      $('xpTxt').textContent = 'next level ' + Math.floor(st.xp) + ' / ' + need + ' (' +
+        Math.round((st.xp / need) * 100) + '%)';
+    } else {
+      $('kSkill').textContent = 'STANDBY';
+      var lastA = ch.last ? actionById(ch.last) : null;
+      $('actName').textContent = lastA ? lastA.name : 'No action running';
+      $('actName').classList.add('idle');
+      $('actMeta').textContent = lastA
+        ? 'last: ' + giveText(lastA) + ' every ' + secOf(lastA) + 's'
+        : 'pick an action below and press RUN';
+      $('kLvl').textContent = '';
+      $('progLeft').textContent = lastA ? 'ready to resume' : 'nothing running';
+      $('progPct').textContent = '—';
+      $('progFill').style.width = '0%';
+      $('progFill').parentNode.classList.add('idle');
+      var last = ch.last ? actionById(ch.last) : null;
+      var canResume = !!last && ch.skills[last.skill].lvl >= last.lvl && (!last.cost || canPay(last.cost));
+      $('btnAct').textContent = canResume ? 'RESUME' : 'START';
+      $('btnAct').disabled = !canResume;
+      $('btnStop').style.display = 'none';
+
+      var kk = S.tab === 'alch' ? 'alch' : 'forage';
+      var st2 = ch.skills[kk];
+      var need2 = xpNeed(st2.lvl);
+      statCells([
+        ['FORAGING', 'LV ' + ch.skills.forage.lvl],
+        ['ALCHEMY', 'LV ' + ch.skills.alch.lvl],
+        ['GOLD', fmt(S.gold)],
+        ['SIGILS', fmt(S.sigils)]
+      ]);
+      $('xpFill').style.width = Math.min(100, (st2.xp / need2) * 100) + '%';
+      $('xpTxt').textContent = SKILLS[kk].name + ' LV ' + st2.lvl + ' · ' + Math.floor(st2.xp) + ' / ' + need2 + ' xp';
+    }
+  }
+
+  function statCells(pairs) {
+    var box = $('actStats');
+    if (!box) return;
+    var sig = pairs.map(function (p) { return p.join('='); }).join('|');
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    box.innerHTML = pairs.map(function (p) {
+      return '<div class="stat"><b>' + p[1] + '</b><span>' + p[0] + '</span></div>';
+    }).join('');
+  }
+
+
+  function renderQueue() {
+    var ch = cm();
+    var box = $('queue');
+    var sig = (ch.act ? ch.act.id : '-') + '|' +
+              ch.queue.map(function (q) { return q.id + 'x' + q.n; }).join(',');
+    if (box.dataset.sig !== sig) {
+      box.dataset.sig = sig;
+      box.innerHTML = '';
+      var running = ch.act ? actionById(ch.act.id) : null;
+      if (running) {
+        var cur = document.createElement('span');
+        cur.className = 'qitem now';
+        cur.innerHTML = '<em>now</em><b>' + running.icon + ' ' + running.name + '</b><em class="left">∞</em>';
+        box.appendChild(cur);
+      }
+      if (!ch.queue.length) {
+        var e = document.createElement('span');
+        e.className = 'qitem';
+        e.innerHTML = '<em>' + (running ? 'nothing waiting' : 'queue empty · set a qty and press ADD') + '</em>';
+        box.appendChild(e);
+      }
+      ch.queue.forEach(function (q, idx) {
+        var a = actionById(q.id);
+        var s = document.createElement('span');
+        s.className = 'qitem tap';
+        s.dataset.i = String(idx);
+        s.innerHTML = '<em>' + (idx + 1) + '</em><b>' + (a ? a.icon + ' ' + a.name : q.id) + '</b>' +
+                      '<em>×' + q.n + '</em><span class="x">✕</span>';
+        s.title = 'Tap to remove';
+        box.appendChild(s);
+      });
+    }
+    var leftEl = box.querySelector('.qitem.now .left');
+    if (leftEl) {
+      var l = (ch.act && ch.act.left !== null && ch.act.left !== undefined) ? ch.act.left + ' left' : '∞';
+      if (leftEl.textContent !== l) leftEl.textContent = l;
+    }
+  }
+
+
+  var PLURAL = { herb: 'herbs', potion: 'potions', sigil: 'sigils', gold: 'gold', key: 'keys' };
+  var SINGULAR = { herb: 'herb', potion: 'potion', sigil: 'sigil', gold: 'gold', key: 'key' };
+  function label(k, n) { return (n === 1 ? (SINGULAR[k] || k) : (PLURAL[k] || k)); }
+  function giveText(a) {
+    var bits = [];
+    for (var k in a.give) bits.push('+' + a.give[k] + ' ' + label(k, a.give[k]));
+    return bits.join(', ');
+  }
+  function costText(cost) {
+    var bits = [];
+    for (var k in cost) bits.push(cost[k] + ' ' + label(k, cost[k]));
+    return bits.join(', ');
+  }
+
+  function renderPanels() {
+    TABS.forEach(function (t) {
+      var p = $('panel' + t.charAt(0).toUpperCase() + t.slice(1));
+      if (p) p.classList.toggle('hidden', S.tab !== t);
+    });
+    var ch = cm();
+
+    // forage + alch rows
+    ['forage', 'alch'].forEach(function (sk) {
+      var panel = $('panel' + sk.charAt(0).toUpperCase() + sk.slice(1));
+      if (!panel) return;
+      var list = ACTIONS.filter(function (a) { return a.skill === sk; });
+      var sig = sk + ':' + ch.skills[sk].lvl + ':' + have('herb') + ':' + have('potion') + ':' + ch.act;
+      if (panel.dataset.sig === sig) return;
+      panel.dataset.sig = sig;
+      panel.innerHTML = '';
+      list.forEach(function (a) {
+        var locked = ch.skills[sk].lvl < a.lvl;
+        var short = a.cost ? !canPay(a.cost) : false;
+        var row = document.createElement('div');
+        row.className = 'row' + (locked ? ' locked' : '');
+        var meta = secOf(a) + 's · ' + giveText(a) + (a.cost ? ' · ' + costText(a.cost) : '');
+        if (locked) meta = 'unlocks at ' + SKILLS[sk].name + ' LV ' + a.lvl;
+        var q = QTY[a.id] || 1;
+        if (locked) {
+          row.innerHTML =
+            '<div class="ticon">' + a.icon + '</div>' +
+            '<div class="rbody"><div class="rname">' + a.name + '</div>' +
+            '<div class="rmeta">unlocks at ' + SKILLS[sk].name + ' LV ' + a.lvl + '</div></div>' +
+            '<button class="rbtn" disabled>LOCKED</button>';
+          panel.appendChild(row);
+          return;
+        }
+        row.innerHTML =
+          '<div class="ticon">' + a.icon + '</div>' +
+          '<div class="rbody"><div class="rname">' + a.name + '</div>' +
+          '<div class="rmeta' + (short && !locked ? ' short' : '') + '">' +
+          (short && !locked ? 'needs ' + shortOf(a.cost).join(', ') : meta) + '</div>' +
+          '<div class="rctl">' +
+            '<button class="step" data-step="-1" aria-label="one fewer">−</button>' +
+            '<span class="qty">' + q + '</span>' +
+            '<button class="step" data-step="1" aria-label="one more">+</button>' +
+            '<button class="rbtn go">' + (locked ? 'LOCKED' : short ? 'NO MATS' : 'RUN') + '</button>' +
+            '<button class="rbtn qadd" title="Add this many to the queue">ADD</button>' +
+          '</div></div>';
+
+        var runBtn = row.querySelector('.go');
+        var addBtn = row.querySelector('.qadd');
+        var qtyEl = row.querySelector('.qty');
+        runBtn.disabled = locked || short;
+        runBtn.onclick = function () { startAction(a.id, true); };
+        addBtn.disabled = locked || short;
+        addBtn.onclick = function () { addToQueue(a.id, QTY[a.id] || 1); };
+
+        Array.prototype.forEach.call(row.querySelectorAll('.step'), function (sb) {
+          sb.disabled = locked;
+          sb.onclick = function () {
+            var step = Number(sb.dataset.step);
+            QTY[a.id] = Math.max(1, Math.min(99, (QTY[a.id] || 1) + step));
+            qtyEl.textContent = QTY[a.id];
+          };
+        });
+        panel.appendChild(row);
+      });
+    });
+
+    // trade panel
+    var sell = $('panelSell');
+    if (sell) {
+      var bsig = 'sell:' + have('herb') + ':' + have('potion') + ':' + S.gold;
+      if (sell.dataset.sig !== bsig) {
+        sell.dataset.sig = bsig;
+        sell.innerHTML = '';
+        [
+          { id: 'sellHerb', icon: '🌿', name: 'Sell 10 herbs', meta: '10 🌿 → 6 🪙', price: { herb: 10 }, gain: 6 },
+          { id: 'sellPot',  icon: '🧪', name: 'Sell 5 potions', meta: '5 🧪 → 40 🪙', price: { potion: 5 }, gain: 40 }
+        ].forEach(function (t) {
+          var ok = canPay(t.price);
+          var row = document.createElement('div');
+          row.className = 'row';
+          row.innerHTML = '<div class="ticon">' + t.icon + '</div>' +
+            '<div class="rbody"><div class="rname">' + t.name + '</div>' +
+            '<div class="rmeta' + (ok ? '' : ' short') + '">' + t.meta + '</div></div>' +
+            '<button class="rbtn' + (ok ? ' go' : '') + '">SELL</button>';
+          var b = row.querySelector('button');
+          b.disabled = !ok;
+          b.onclick = function () {
+            if (!canPay(t.price)) return;
+            pay(t.price); S.gold += t.gain; save(); render();
+            flashHint('Sold for ' + t.gain + ' gold');
+          };
+          sell.appendChild(row);
+        });
+      }
+    }
+  }
+
+  var KIND_ICON = { gather: '🌿', brew: '🧪', actions: '⚙️' };
+
+  function renderTaskBadge() {
+    var n = 0;
+    (S.tasks.list || []).forEach(function (t) { if (t.prog >= t.need) n++; });
+    var b = $('taskBadge');
+    if (!b) return;
+    if (n > 0) { b.textContent = String(n); b.classList.add('on'); }
+    else { b.textContent = ''; b.classList.remove('on'); }
+  }
+
+  function renderTasks() {
+    var panel = $('panelTasks');
+    if (!panel) return;
+    renderTaskBadge();
+    var list = S.tasks.list;
+    var sig = list.map(function (t) { return t.id + t.prog + '/' + t.need; }).join('|');
+    if (panel.dataset.sig === sig) return;
+    panel.dataset.sig = sig;
+    panel.innerHTML = '';
+    if (!list.length) {
+      var e = document.createElement('div');
+      e.className = 'row';
+      e.innerHTML = '<div class="rbody"><div class="rmeta">No contracts yet — one arrives every 6 h.</div></div>';
+      panel.appendChild(e);
+      return;
+    }
+    list.forEach(function (t) {
+      var ready = t.prog >= t.need;
+      var pct = Math.min(100, (t.prog / t.need) * 100);
+      var row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML =
+        '<div class="ticon">' + (KIND_ICON[t.kind] || '◆') + '</div>' +
+        '<div class="rbody">' +
+          '<div class="rname">' + t.label + '</div>' +
+          '<div class="rmeta">' + fmt(Math.min(t.prog, t.need)) + ' / ' + fmt(t.need) + ' · pays ' + t.reward + ' ◆</div>' +
+          '<div class="xpbar" style="margin-top:5px"><i style="width:' + pct + '%;background:' + (ready ? 'var(--sig)' : 'var(--brew)') + '"></i></div>' +
+        '</div>' +
+        '<button class="rbtn' + (ready ? ' go' : '') + '">' + (ready ? 'CLAIM' : '…') + '</button>';
+      var b = row.querySelector('button');
+      b.disabled = !ready;
+      b.onclick = function () { claimTask(t.id); };
+      panel.appendChild(row);
+    });
+  }
+
+  function renderRig() {
+    var panel = $('panelRig');
+    if (!panel) return;
+    var sig = 'rig' + S.rig + ':' + S.sigils;
+    if (panel.dataset.sig === sig) return;
+    panel.dataset.sig = sig;
+
+    var cur = OFFLINE_LADDER[S.rig];
+    var head = document.createElement('div');
+    head.className = 'row';
+    head.innerHTML = '<div class="ticon">🛠</div>' +
+      '<div class="rbody"><div class="rname">Current rig</div>' +
+      '<div class="rmeta">' + cur.h + 'h offline · ' + Math.round(cur.eff * 100) + '% efficiency</div></div>' +
+      '<span class="chip sig"><i>◆</i><b>' + fmt(S.sigils) + '</b></span>';
+    panel.innerHTML = '';
+    panel.appendChild(head);
+
+    OFFLINE_LADDER.forEach(function (t, i) {
+      if (i === 0) return;
+      var owned = i <= S.rig;
+      var next = i === S.rig + 1;
+      var afford = S.sigils >= t.cost;
+      var row = document.createElement('div');
+      row.className = 'row' + (owned ? ' locked' : '');
+      var state = owned ? 'OWNED' : next ? (afford ? 'BUY' : 'NEED') : 'LOCKED';
+      row.innerHTML = '<div class="ticon">' + (owned ? '✓' : '⏳') + '</div>' +
+        '<div class="rbody"><div class="rname">Cold Store +' + i + '</div>' +
+        '<div class="rmeta">' + t.h + 'h at ' + Math.round(t.eff * 100) + '% · ' + t.cost + ' ◆</div></div>' +
+        '<button class="rbtn' + (next && afford ? ' go' : '') + '">' + state + '</button>';
+      var b = row.querySelector('button');
+      b.disabled = owned || !next || !afford;
+      b.onclick = function () { buyRig(); };
+      panel.appendChild(row);
+    });
+  }
+
+  function renderDelve() {
+    var panel = $('panelDelve');
+    if (!panel) return;
+    var ch = cm();
+    var run = S.run;
+    var floor = run ? run.floor : 1;
+    var sig = [have('key'), floor, run ? JSON.stringify(run.unbanked) : '-', Math.round(winChance(ch) * 100),
+               Math.round(power(ch)), ch.skills.delve.lvl].join('|');
+    if (panel.dataset.sig === sig) return;
+    panel.dataset.sig = sig;
+
+    var bossNext = DUNGEON.bossEvery - ((floor - 1) % DUNGEON.bossEvery);
+    var html = [];
+
+    html.push(
+      '<div class="row">' +
+        '<div class="ticon">⚔️</div>' +
+        '<div class="rbody"><div class="rname">' + DUNGEON.name + (isBossFloor(floor) && run ? ' · BOSS' : '') + '</div>' +
+        '<div class="rmeta">floor ' + (run ? floor : '—') + ' · boss ' + bossNext +
+        ' · ' + Math.round(winChance(ch) * 100) + '% · pw ' + Math.round(power(ch)) + '</div></div>' +
+        '<span class="chip"><i>🔑</i><b>' + fmt(have('key')) + '</b></span>' +
+      '</div>'
+    );
+
+    var ub = run ? run.unbanked : {};
+    var pile = [];
+    for (var k in ub) if (ub[k] > 0) pile.push('+' + fmt(ub[k]) + ' ' + label(k, ub[k]));
+    html.push(
+      '<div class="row' + (pile.length ? ' now-row' : '') + '">' +
+        '<div class="ticon">💰</div>' +
+        '<div class="rbody"><div class="rname">Unbanked</div>' +
+        '<div class="rmeta">' + (pile.length ? pile.join(' · ') + ' · lost 50% on a wipe' : 'nothing carried — start a run') + '</div></div>' +
+        '<button class="rbtn' + (pile.length ? ' go' : '') + '" id="bankBtn"' + (pile.length ? '' : ' disabled') + '>BANK</button>' +
+      '</div>'
+    );
+
+    var hp = floorHp(run ? floor : 1);
+    html.push(
+      '<div class="row">' +
+        '<div class="ticon">⚔️</div>' +
+        '<div class="rbody"><div class="rname">Descend</div>' +
+        '<div class="rmeta' + (have('key') < 1 ? ' short' : '') + '">18s · enemy ' + Math.round(hp) + ' hp · ' +
+        (run && isBossFloor(floor) ? 'BOSS floor' : 'floor ' + (run ? floor : 1)) + ' · costs 1 key</div>' +
+        '<div class="rctl">' +
+          '<button class="rbtn go" id="delveBtn"' + (have('key') < 1 ? ' disabled' : '') + '>' +
+            (have('key') < 1 ? 'NO KEYS' : 'RUN') + '</button>' +
+        '</div></div>' +
+      '</div>'
+    );
+
+    panel.innerHTML = html.join('');
+
+    var bank = panel.querySelector('#bankBtn');
+    if (bank) bank.onclick = function () { bankRun(false); };
+    var go = panel.querySelector('#delveBtn');
+    if (go) go.onclick = function () {
+      if (have('key') < 1) { flashHint('No keys — keep foraging, they drop about 1 in 12 cycles'); return; }
+      startAction('delve', true);
+    };
+  }
+
+  function totalLevel(ch) {
+    return (ch.skills.forage.lvl || 1) + (ch.skills.alch.lvl || 1) + (ch.skills.delve.lvl || 1);
+  }
+
+  function renderEmpty() {
+    renderRoster();
+    var card = $('card');
+    if (card) card.style.display = 'none';
+    ['panelForage', 'panelAlch', 'panelSell', 'panelTasks', 'panelRig', 'panelDelve'].forEach(function (id) {
+      var el = $(id); if (el) el.classList.add('hidden');
+    });
+    var q = $('queue'); if (q) q.innerHTML = '';
+    var hint = $('hint');
+    if (hint) hint.textContent = 'Create a character to begin.';
+    var legend = $('legend'); if (legend) legend.style.display = 'none';
+    var t = $('topTask'); if (t) t.textContent = 'No character';
+    var f = $('topFill'); if (f) f.style.width = '0%';
+    var n = $('topName'); if (n) n.textContent = S.account ? S.account.name : '—';
+    var l = $('topLvl'); if (l) l.textContent = 'NO CHARACTER';
+    var sig = $('wSig'); if (sig) sig.textContent = fmt(S.sigils);
+    var wg = $('wGold'); if (wg) wg.textContent = fmt(S.gold);
+    var wh = $('wHerb'); if (wh) wh.textContent = fmt(have('herb'));
+    var wp = $('wPot'); if (wp) wp.textContent = fmt(have('potion'));
+    var cp = $('createPanel'), wl = $('welcome');
+    if (cp && !cp.classList.contains('show') && (!wl || !wl.classList.contains('show'))) showCreate();
+  }
+
+  function renderTop() {
+    var ch = cm();
+    var nameEl = $('topName'); if (nameEl) nameEl.textContent = ch.name;
+    var lvlEl = $('topLvl'); if (lvlEl) lvlEl.textContent = 'TOTAL LV ' + totalLevel(ch);
+    var taskEl = $('topTask'); if (!taskEl) return;
+    var a = ch.act ? actionById(ch.act.id) : null;
+    if (!a) {
+      taskEl.textContent = 'Doing nothing…';
+      $('topFill').style.width = '0%';
+      return;
+    }
+    var sec = secOf(a);
+    var pct = Math.max(0, Math.min(1, (Date.now() - ch.act.started) / (sec * 1000)));
+    taskEl.textContent = a.name + ' · ' + SKILLS[a.skill].name + ' · ' + Math.round(pct * 100) + '%';
+    $('topFill').style.width = (pct * 100).toFixed(1) + '%';
+  }
+
+  function renderSideLevels() {
+    var ch = cm();
+    var f = $('lvForage'), al = $('lvAlch'), d = $('lvDelve');
+    if (f) f.textContent = ch.skills.forage.lvl;
+    if (al) al.textContent = ch.skills.alch.lvl;
+    if (d) d.textContent = ch.skills.delve.lvl;
+  }
+
+  function renderRight() {
+    var inv = $('rInv'), stats = $('rStats');
+    if (!inv || !stats) return;
+    var ch = cm();
+
+    var isig = have('herb') + '|' + have('potion') + '|' + have('key') + '|' + S.gold + '|' + S.sigils;
+    if (inv.dataset.sig !== isig) {
+      inv.dataset.sig = isig;
+      inv.innerHTML =
+        '<div class="rsec">Materials</div>' +
+        rightItem('🌿', 'Herbs', have('herb')) +
+        rightItem('🧪', 'Potions', have('potion')) +
+        rightItem('🔑', 'Keys', have('key')) +
+        '<div class="rsec">Currency</div>' +
+        rightItem('🪙', 'Gold', S.gold) +
+        rightItem('◆', 'Sigils', S.sigils);
+    }
+
+    var s = ['forage', 'alch', 'delve'].map(function (k) {
+      var st = ch.skills[k];
+      var need = xpNeed(st.lvl);
+      return '<div class="ritem"><span>' + SKILLS[k].name + '</span><b>LV ' + st.lvl +
+             ' <span style="color:#5f5878">· ' + Math.round((st.xp / need) * 100) + '%</span></b></div>';
+    }).join('');
+    var ssig = totalLevel(ch) + '|' + ch.skills.forage.xp + '|' + ch.skills.alch.xp + '|' + ch.skills.delve.xp;
+    if (stats.dataset.sig !== ssig) {
+      stats.dataset.sig = ssig;
+      stats.innerHTML =
+        '<div class="rsec">Skills</div>' + s +
+        '<div class="rsec">Account</div>' +
+        '<div class="ritem"><span>Total level</span><b>' + totalLevel(ch) + '</b></div>' +
+        '<div class="ritem"><span>Characters</span><b>' + S.chars.length + '</b></div>' +
+        '<div class="ritem"><span>Rig</span><b>' + (OFFLINE_LADDER[S.rig] || OFFLINE_LADDER[0]).h + 'h</b></div>' +
+        '<div class="ritem"><span>Speed</span><b>×' + (S.speed || 1) + '</b></div>';
+    }
+  }
+
+  function rightItem(icon, label, val) {
+    return '<div class="ritem"><span>' + icon + ' ' + label + '</span><b>' + fmt(val) + '</b></div>';
+  }
+
+  function wireRightTabs() {
+    Array.prototype.forEach.call(document.querySelectorAll('.rtab'), function (b) {
+      b.onclick = function () {
+        Array.prototype.forEach.call(document.querySelectorAll('.rtab'), function (o) {
+          o.classList.toggle('active', o === b);
+        });
+        var inv = $('rInv'), st = $('rStats');
+        if (inv) inv.classList.toggle('hidden', b.dataset.r !== 'inv');
+        if (st) st.classList.toggle('hidden', b.dataset.r !== 'stats');
+      };
+    });
+  }
+
+  function renderWallet() {
+    $('wHerb').textContent = fmt(have('herb'));
+    $('wPot').textContent = fmt(have('potion'));
+    $('wGold').textContent = fmt(S.gold);
+    $('wSig').textContent = fmt(S.sigils);
+  }
+
+  function render() {
+    if (!cm()) return renderEmpty();
+    renderRoster();
+    renderWallet();
+    renderCard();
+    renderQueue();
+    renderTop();
+    renderSideLevels();
+    renderRight();
+    renderPanels();
+    renderTasks();
+    renderRig();
+    renderDelve();
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      b.classList.toggle('active', b.dataset.tab === S.tab);
+    });
+  }
+
+  // ---- ui actions ----
+  var hintTimer = null;
+  function flashHint(msg) {
+    var h = $('hint');
+    h.textContent = msg;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () {
+      h.textContent = 'Pick an action. The queue keeps running while you are away.';
+    }, 3200);
+  }
+
+  var newClass = 'witch';
+
+  function showCreate() {
+    var panel = $('createPanel');
+    if (!panel) return;
+    var grid = $('classGrid');
+    newClass = newClass || 'witch';
+    grid.innerHTML = Object.keys(CLASSES).map(function (k) {
+      var c = CLASSES[k];
+      return '<button class="ccard' + (k === newClass ? ' on' : '') + '" data-cls="' + k + '">' +
+             '<b><i>' + c.icon + '</i>' + c.name + '</b><span>' + c.blurb + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(grid.querySelectorAll('.ccard'), function (b) {
+      b.onclick = function () {
+        newClass = b.dataset.cls;
+        Array.prototype.forEach.call(grid.querySelectorAll('.ccard'), function (o) {
+          o.classList.toggle('on', o === b);
+        });
+      };
+    });
+    var note = $('createNote');
+    if (note) {
+      var slots = SLOT_FREE - S.chars.length;
+      note.textContent = S.chars.length ? (slots + ' slot' + (slots === 1 ? '' : 's') + ' left') : 'Everything saves in this browser.';
+    }
+    panel.classList.add('show');
+    setTimeout(function () { var n = $('newName'); if (n) n.focus(); }, 120);
+  }
+
+  function createCharacter() {
+    if (S.chars.length >= SLOT_FREE) { flashHint('All ' + SLOT_FREE + ' slots are used'); return; }
+    var nameEl = $('newName');
+    var name = (nameEl && nameEl.value || '').trim().slice(0, 14) || CLASSES[newClass].name;
+    S.chars.push(blankChar(name, newClass));
+    S.active = S.chars.length - 1;
+    S.run = null;
+    if (nameEl) nameEl.value = '';
+    $('createPanel').classList.remove('show');
+    save();
+    render();
+    flashHint(name + ' the ' + CLASSES[newClass].name + ' has joined');
+  }
+
+  function showWelcome() {
+    var w = $('welcome');
+    if (!w) return;
+    w.classList.add('show');
+    $('welStart').onclick = function () {
+      w.classList.remove('show');
+      S.welcomed = true;
+      save();
+      if (!S.chars.length) showCreate();
+      else flashHint('Pick Herbs on the Foraging tab to begin');
+    };
+  }
+
+  function openDev() {
+    var panel = $('devPanel');
+    $('devInfo').textContent = 'build ' + BUILD + ' · ' + cm().name + ' · speed ×' + (S.speed || 1) +
+      ' · ' + S.chars.length + ' characters';
+    Array.prototype.forEach.call($('devSpeed').children, function (b) {
+      b.classList.toggle('on', Number(b.dataset.sp) === (S.speed || 1));
+    });
+    panel.classList.add('show');
+  }
+
+  function devJump(ms) {
+    var ch = cm();
+    if (!ch.act) { flashHint('Start an action first, then jump time'); return; }
+    ch.seenAt = (ch.seenAt || Date.now()) - ms;
+    var rep = computeOffline(ch);
+    $('devPanel').classList.remove('show');
+    if (!rep) { flashHint('Nothing to collect for that gap'); return; }
+    if (ch.act) ch.act.started = Date.now();
+    ch.seenAt = Date.now();
+    offlineOpen = true;
+    showOffline(rep);
+  }
+
+  function wireDev() {
+    $('btnReset').onclick = openDev;
+    $('devClose').onclick = function () { $('devPanel').classList.remove('show'); };
+    $('devReset').onclick = function () {
+      if (!confirm('Reset all progress? This cannot be undone.')) return;
+      hardReset = true;
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      location.reload();
+    };
+    Array.prototype.forEach.call($('devSpeed').children, function (b) {
+      b.onclick = function () {
+        S.speed = Number(b.dataset.sp) || 1;
+        save(); render(); openDev();
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#devPanel [data-give]'), function (b) {
+      b.onclick = function () {
+        var k = b.dataset.give;
+        add(k, k === 'sigil' ? 200 : k === 'herb' ? 500 : 100);
+        save(); render(); openDev();
+        flashHint('Granted ' + k);
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#devPanel [data-jump]'), function (b) {
+      b.onclick = function () { devJump(Number(b.dataset.jump)); };
+    });
+    $('queue').addEventListener('click', function (e) {
+      var chip = e.target.closest ? e.target.closest('[data-i]') : null;
+      if (!chip) return;
+      var i = Number(chip.dataset.i);
+      var ch = cm();
+      if (!ch.queue[i]) return;
+      ch.queue.splice(i, 1);
+      save(); render();
+      flashHint('Removed from queue');
+    });
+  }
+
+  function switchChar(i) {
+    if (i === S.active) return;
+    if (S.run) bankRun(true);
+    var now = Date.now();
+    var target = S.chars[i];
+    var wait = lockLeft(target);
+    if (wait > 0) {
+      flashHint(target.name + ' is locked — ' + Math.ceil(wait / 1000) + 's until the payout is ready');
+      return;
+    }
+    var old = cm();
+    old.seenAt = now;
+    if (old.act) old.act.started = now;   // stop its live accrual at the switch
+
+    S.active = i;
+    var rep = computeOffline(cm());
+    if (rep) {
+      if (cm().act) cm().act.started = now;
+      cm().seenAt = now;
+      offlineOpen = true;
+      showOffline(rep);
+    } else {
+      cm().seenAt = now;
+      save();
+      render();
+    }
+    flashHint('Now playing ' + cm().name);
+  }
+
+  // ---- boot ----
+  function wireInstall() {
+    var bar = $('installBar');
+    var prompt = null;
+    function hide(remember) {
+      bar.classList.remove('show');
+      if (remember) { try { localStorage.setItem('hexforge-install-hidden', '1'); } catch (e) {} }
+    }
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      prompt = e;
+      try { if (localStorage.getItem('hexforge-install-hidden')) return; } catch (err) {}
+      bar.classList.add('show');
+    });
+    $('installNo').onclick = function () { hide(true); };
+    $('installYes').onclick = function () {
+      if (!prompt) { hide(true); return; }
+      prompt.prompt();
+      prompt.userChoice.then(function () { hide(true); });
+    };
+    window.addEventListener('appinstalled', function () { hide(true); });
+  }
+
+  function boot() {
+    var had = load();
+    if (!had) S = blankState();
+    // a run survives a reload, but no fight replays while you were away
+    var bootCh = cm();
+    if (bootCh && bootCh.act && bootCh.act.id === 'delve') bootCh.act.started = Date.now();
+    while (S.tasks.list.length < TASK_SLOTS) S.tasks.list.push(makeTask(S.chars[S.active]));
+
+    $('btnStop').onclick = function () { stopAction(); save(); };
+    $('btnAct').onclick = function () {
+      var ch = cm();
+      if (!ch) { showCreate(); return; }
+      if (!ch.act && ch.last) startAction(ch.last, true);
+    };
+    wireDev();
+    wireInstall();
+    wireRightTabs();
+    var cbtn = $('createBtn');
+    if (cbtn) cbtn.onclick = createCharacter;
+    var ninput = $('newName');
+    if (ninput) ninput.addEventListener('keydown', function (e) { if (e.key === 'Enter') createCharacter(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      b.onclick = function () { S.tab = b.dataset.tab; render(); save(); };
+    });
+    $('buildstamp').textContent = 'build ' + BUILD;
+
+    // offline report before the first tick claims the same time
+    if (!had) showWelcome();
+
+    if (had && cm()) {
+      var rep = computeOffline(cm());
+      if (rep) {
+        // the report owns those cycles: rebase before any tick can replay them
+        if (cm().act) cm().act.started = Date.now();
+        cm().seenAt = Date.now();
+        S.lastSeen = Date.now();
+        offlineOpen = true;
+        showOffline(rep);
+      }
+    }
+    S.lastSeen = Date.now();
+    render();
+    setInterval(tick, TICK_MS);
+    window.addEventListener('pagehide', save);
+    window.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') save();
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

@@ -1,0 +1,343 @@
+{
+  "base": "http://127.0.0.1:5230",
+  "when": "2026-12-03T10:41:19.196Z",
+  "pass": true,
+  "checks": [
+    {
+      "name": "shell loads",
+      "ok": true,
+      "detail": "HEXFORGE — idle craft & covenant"
+    },
+    {
+      "name": "first run shows onboarding",
+      "ok": true,
+      "detail": "welcome visible"
+    },
+    {
+      "name": "onboarding states the goal",
+      "ok": true,
+      "detail": "🎯 Clear the Wispwood and take down the first bo"
+    },
+    {
+      "name": "onboarding dismisses",
+      "ok": true,
+      "detail": "closed"
+    },
+    {
+      "name": "account starts with no character",
+      "ok": true,
+      "detail": "create panel shown"
+    },
+    {
+      "name": "all four classes offered",
+      "ok": true,
+      "detail": "4"
+    },
+    {
+      "name": "creating a character fills the roster",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "the created class is applied",
+      "ok": true,
+      "detail": "🧙 MaeveWitchidle · no action"
+    },
+    {
+      "name": "a second slot is offered",
+      "ok": true,
+      "detail": "add tile present"
+    },
+    {
+      "name": "second character can be created",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "slots full hides the add tile",
+      "ok": true,
+      "detail": "no add tile"
+    },
+    {
+      "name": "share card is declared",
+      "ok": true,
+      "detail": "og:image present"
+    },
+    {
+      "name": "service worker registers (installable)",
+      "ok": true,
+      "detail": "registered"
+    },
+    {
+      "name": "roster holds the created characters",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "wallet starts at zero",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "first action is startable",
+      "ok": true,
+      "detail": "RUN"
+    },
+    {
+      "name": "cycle pays out",
+      "ok": true,
+      "detail": "+2 herbs"
+    },
+    {
+      "name": "switched character is idle",
+      "ok": true,
+      "detail": "No action running"
+    },
+    {
+      "name": "left character locks for a minute",
+      "ok": true,
+      "detail": "active after tap: 🛡 Rook"
+    },
+    {
+      "name": "locked tile keeps showing her action",
+      "ok": true,
+      "detail": "🧙 MaeveWitch🔒 Foraging 60s"
+    },
+    {
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "offline modal appears",
+      "ok": true,
+      "detail": "shown=1"
+    },
+    {
+      "name": "cap is stated",
+      "ok": true,
+      "detail": "Pick Herbs · away 11h 0m · ran at 60% · cap 8h"
+    },
+    {
+      "name": "offline reward matches the formula",
+      "ok": true,
+      "detail": "+5760 (expect 5760)"
+    },
+    {
+      "name": "claim credits exactly what it showed",
+      "ok": true,
+      "detail": "0 -> 5760 (delta 5760)"
+    },
+    {
+      "name": "modal closes on claim",
+      "ok": true,
+      "detail": "closed"
+    },
+    {
+      "name": "task board has 5 contracts",
+      "ok": true,
+      "detail": "5"
+    },
+    {
+      "name": "contract states its reward",
+      "ok": true,
+      "detail": "🌿Harvest herbs0 / 2 · pays 7 ◆…"
+    },
+    {
+      "name": "contract progress tracks the action",
+      "ok": true,
+      "detail": "🌿Harvest herbs2 / 2 · pays 7 ◆CLAIM"
+    },
+    {
+      "name": "claim enables at target",
+      "ok": true,
+      "detail": "CLAIM"
+    },
+    {
+      "name": "claim pays exactly the reward",
+      "ok": true,
+      "detail": "7 sigils"
+    },
+    {
+      "name": "claim swaps in a fresh contract",
+      "ok": true,
+      "detail": "5"
+    },
+    {
+      "name": "rig shows the base cap",
+      "ok": true,
+      "detail": "🛠Current rig8h offline · 60% efficiency◆7"
+    },
+    {
+      "name": "tier 1 refused while poor",
+      "ok": true,
+      "detail": "NEED"
+    },
+    {
+      "name": "buying tier 1 deducts 60",
+      "ok": true,
+      "detail": "40"
+    },
+    {
+      "name": "rig updates to 10h / 70%",
+      "ok": true,
+      "detail": "🛠Current rig10h offline · 70% efficiency◆40"
+    },
+    {
+      "name": "upgraded cap is used by the claim",
+      "ok": true,
+      "detail": "Pick Herbs · away 11h 0m · ran at 70% · cap 10h"
+    },
+    {
+      "name": "upgraded efficiency pays out",
+      "ok": true,
+      "detail": "+8400 (expect 8400)"
+    },
+    {
+      "name": "roster shows each activity",
+      "ok": true,
+      "detail": "🌿 Foraging | 🌿 Foraging · 3h 00m 00s"
+    },
+    {
+      "name": "parked character shows its away time",
+      "ok": true,
+      "detail": "🌿 Foraging · 3h 00m 00s"
+    },
+    {
+      "name": "action buttons say RUN and ADD",
+      "ok": true,
+      "detail": "RUN / ADD"
+    },
+    {
+      "name": "switching to a parked character reports its time",
+      "ok": true,
+      "detail": "modal=1"
+    },
+    {
+      "name": "report names that character",
+      "ok": true,
+      "detail": "Rook kept working"
+    },
+    {
+      "name": "parked gains match the formula",
+      "ok": true,
+      "detail": "+2160 (expect 2160)"
+    },
+    {
+      "name": "parked claim credits the bank",
+      "ok": true,
+      "detail": "2160"
+    },
+    {
+      "name": "parked under a minute is locked",
+      "ok": true,
+      "detail": "🔒 Foraging 40s"
+    },
+    {
+      "name": "locked character refuses the switch",
+      "ok": true,
+      "detail": "W Maeve"
+    },
+    {
+      "name": "lock explains itself",
+      "ok": true,
+      "detail": "Rook is locked — 40s until the payout is ready"
+    },
+    {
+      "name": "stepper reaches 3",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "queue stores the quantity",
+      "ok": true,
+      "detail": "now🌿 Pick Herbs3 leftnothing waiting"
+    },
+    {
+      "name": "queue shows what is running now",
+      "ok": true,
+      "detail": "now🌿 Pick Herbs3 left"
+    },
+    {
+      "name": "no circular ring left in the card",
+      "ok": true,
+      "detail": "svg.ring=0"
+    },
+    {
+      "name": "progress is a straight bar",
+      "ok": true,
+      "detail": "bars=1"
+    },
+    {
+      "name": "tab badges a claimable contract",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "developer panel opens",
+      "ok": true,
+      "detail": "open"
+    },
+    {
+      "name": "speed x10 really accelerates the loop",
+      "ok": true,
+      "detail": "+4 herbs in 1.3s (x1 would be 0)"
+    },
+    {
+      "name": "card shows live stats",
+      "ok": true,
+      "detail": "4 stats"
+    },
+    {
+      "name": "tapping a queued action deletes it",
+      "ok": true,
+      "detail": "2 -> 1"
+    },
+    {
+      "name": "delve tab shows keys, floor and win chance",
+      "ok": true,
+      "detail": "⚔️Wispwoodfloor 4 · boss 2 · 84% · pw 98🔑6💰Unbanked+100 go"
+    },
+    {
+      "name": "carried loot is shown before banking",
+      "ok": true,
+      "detail": "+100 gold "
+    },
+    {
+      "name": "BANK moves the pile into the wallet",
+      "ok": true,
+      "detail": "gold=100"
+    },
+    {
+      "name": "BANK ends the run",
+      "ok": true,
+      "detail": "run cleared"
+    },
+    {
+      "name": "winning climbs the floor",
+      "ok": true,
+      "detail": "floor 4 after retries"
+    },
+    {
+      "name": "loot piles up unbanked",
+      "ok": true,
+      "detail": "+60 gold "
+    },
+    {
+      "name": "a wipe keeps half the pile",
+      "ok": true,
+      "detail": "gold=50 expected 50"
+    },
+    {
+      "name": "a wipe ends the run",
+      "ok": true,
+      "detail": "run cleared"
+    },
+    {
+      "name": "no console or page errors",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "errors": []
+}

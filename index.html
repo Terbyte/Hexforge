@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HEXFORGE — idle craft &amp; covenant</title>
+<meta name="description" content="HEXFORGE — a browser idle RPG. Forage, brew, and grow a covenant of characters while the forge runs overnight.">
+<meta name="theme-color" content="#07060b">
+<meta property="og:title" content="HEXFORGE — idle craft, combat &amp; covenant">
+<meta property="og:description" content="A browser idle RPG. Forage, brew, delve the Wispwood, and grow a roster of characters that keep working while you are away.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hexforge.luministudio.my/">
+<meta property="og:image" content="https://hexforge.luministudio.my/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='48' font-size='48'>🜏</text></svg>">
+<link rel="stylesheet" href="style.css?v=0.8.0">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<div class="app">
+
+  <header class="bar" id="bar">
+    <div class="brand">
+      <span class="mark"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l6 6-6 6-6-6z" fill="#a98bff"/></svg></span>
+      <span class="name">HEXFORGE</span>
+    </div>
+
+    <div class="topact">
+      <span class="tlabel" id="topTask">Doing nothing…</span>
+      <div class="tbar"><i id="topFill"></i></div>
+    </div>
+
+    <div class="who">
+      <span class="wname" id="topName">Maeve</span>
+      <span class="wlvl" id="topLvl">Total LV 3</span>
+    </div>
+
+    <div class="wallet">
+      <span class="chip"><i>🌿</i><b id="wHerb">0</b></span>
+      <span class="chip"><i>🧪</i><b id="wPot">0</b></span>
+      <span class="chip"><i>🪙</i><b id="wGold">0</b></span>
+      <span class="chip sig"><i>◆</i><b id="wSig">0</b></span>
+    </div>
+    <button class="gear" id="btnReset" title="Settings">⚙</button>
+  </header>
+
+  <div class="shell">
+
+    <aside class="side" id="side">
+      <div class="side-sec">Skills</div>
+      <button class="tab" data-tab="forage"><span class="tic">🌿</span><span class="tname">Foraging</span><em class="tval" id="lvForage">1</em></button>
+      <button class="tab" data-tab="alch"><span class="tic">⚗️</span><span class="tname">Alchemy</span><em class="tval" id="lvAlch">1</em></button>
+      <button class="tab" data-tab="delve"><span class="tic">⚔️</span><span class="tname">Combat</span><em class="tval" id="lvDelve">1</em></button>
+
+      <div class="side-sec">Workshop</div>
+      <button class="tab" data-tab="sell"><span class="tic">🪙</span><span class="tname">Trade</span></button>
+      <button class="tab" data-tab="rig"><span class="tic">🛠</span><span class="tname">Rig</span></button>
+
+      <div class="side-sec">Other</div>
+      <button class="tab" data-tab="tasks"><span class="tic">📜</span><span class="tname">Contracts</span><span class="badge" id="taskBadge"></span></button>
+
+      <div class="side-foot">
+        <span>Everything saves locally</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="roster" id="roster"></section>
+
+      <div class="card" id="card">
+        <div class="cardtop">
+          <span class="kicker" id="kSkill">FORAGING</span>
+          <span class="lvl" id="kLvl">LV 1</span>
+        </div>
+        <div class="acthead">
+          <div class="actname" id="actName">Pick Herbs</div>
+          <div class="actmeta" id="actMeta">6s · +2 herbs</div>
+        </div>
+        <div class="progwrap">
+          <div class="prog"><i id="progFill"></i></div>
+          <div class="progtop"><span id="progLeft">—</span><span id="progPct">0%</span></div>
+        </div>
+        <div class="stats" id="actStats"></div>
+        <div class="cardbtns">
+          <button class="btn primary" id="btnAct">START</button>
+          <button class="btn ghost" id="btnStop">STOP</button>
+        </div>
+        <div class="xpwrap"><div class="xpbar"><i id="xpFill"></i></div><span id="xpTxt">0 / 45 xp</span></div>
+      </div>
+
+      <div class="queue" id="queue"></div>
+
+      <p class="legend" id="legend">RUN starts the action now · ADD puts it in the queue</p>
+
+      <div class="panel" id="panelForage"></div>
+      <div class="panel hidden" id="panelAlch"></div>
+      <div class="panel hidden" id="panelSell"></div>
+      <div class="panel hidden" id="panelTasks"></div>
+      <div class="panel hidden" id="panelRig"></div>
+      <div class="panel hidden" id="panelDelve"></div>
+
+      <p class="hint" id="hint">Pick an action. The queue keeps running while you are away.</p>
+    </main>
+
+    <aside class="right" id="right">
+      <div class="rtabs">
+        <button class="rtab active" data-r="inv">Inventory</button>
+        <button class="rtab" data-r="stats">Stats</button>
+      </div>
+      <div class="rpanel" id="rInv"></div>
+      <div class="rpanel hidden" id="rStats"></div>
+    </aside>
+
+  </div>
+
+  <footer class="foot">
+    <span>HEXFORGE · playtest build</span>
+    <span id="buildstamp"></span>
+  </footer>
+</div>
+
+<!-- first-run onboarding -->
+<div class="overlay" id="welcome">
+  <div class="modal">
+    <div class="moon">🔮</div>
+    <p class="kicker-w">WELCOME TO HEXFORGE</p>
+    <h2>Your rig runs while you sleep</h2>
+    <p class="msub">Forage, brew, delve. Two characters, one working at a time — the other keeps earning while parked.</p>
+    <p class="goal">🎯 Clear the Wispwood and take down the first boss</p>
+    <ol class="steps">
+      <li><b>Pick Herbs</b> — tap RUN on the Foraging tab. Herbs fund everything.</li>
+      <li><b>Brew &amp; sell</b> — turn herbs into potions on Alchemy, sell on Trade.</li>
+      <li><b>Delve</b> — keys drop while foraging. Bank your loot before you wipe.</li>
+      <li><b>Switch characters</b> — the one you leave keeps working for 3+ hours.</li>
+    </ol>
+    <button class="btn primary wide" id="welStart">START</button>
+    <p class="fine">Everything saves in this browser. No account needed.</p>
+  </div>
+</div>
+
+<!-- create character -->
+<div class="overlay" id="createPanel">
+  <div class="modal">
+    <div class="moon">✦</div>
+    <h2>Create a character</h2>
+    <p class="msub">Pick a class — it sets your bonuses for the whole run.</p>
+    <label class="field"><span>Name</span>
+      <input id="newName" maxlength="14" placeholder="Maeve" autocomplete="off">
+    </label>
+    <div class="classgrid" id="classGrid"></div>
+    <button class="btn primary wide" id="createBtn">CREATE CHARACTER</button>
+    <p class="fine" id="createNote">You can create another once this one is going.</p>
+  </div>
+</div>
+
+<!-- developer panel -->
+<div class="overlay" id="devPanel">
+  <div class="modal">
+    <div class="moon">⚙</div>
+    <h2>Settings</h2>
+    <p class="msub" id="devInfo"></p>
+    <div class="devrow"><span>Speed</span>
+      <div class="seg" id="devSpeed">
+        <button data-sp="1">×1</button><button data-sp="10">×10</button><button data-sp="50">×50</button>
+      </div>
+    </div>
+    <div class="devrow"><span>Resources</span>
+      <div class="seg">
+        <button data-give="herb">+500 🌿</button><button data-give="potion">+100 🧪</button><button data-give="sigil">+200 SIG</button>
+      </div>
+    </div>
+    <div class="devrow"><span>Time</span>
+      <div class="seg">
+        <button data-jump="3600000">+1h</button><button data-jump="28800000">+8h</button>
+      </div>
+    </div>
+    <button class="btn primary wide" id="devClose">CLOSE</button>
+    <button class="btn ghost wide" id="devReset">RESET SAVE</button>
+  </div>
+</div>
+
+<!-- offline claim -->
+<div class="overlay" id="offline">
+  <div class="modal">
+    <div class="moon">🌙</div>
+    <h2 id="offTitle">The forge kept running</h2>
+    <p class="msub" id="offSub"></p>
+    <ul class="offlist" id="offList"></ul>
+    <p class="loss" id="offLoss"></p>
+    <button class="btn primary wide" id="offClaim">COLLECT</button>
+  </div>
+</div>
+
+<div class="installbar" id="installBar">
+  <span>Install HEXFORGE — plays offline too</span>
+  <button id="installYes">INSTALL</button>
+  <button id="installNo" aria-label="dismiss">✕</button>
+</div>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
+<script src="game.js?v=0.8.0"></script>
+</body>
+</html>

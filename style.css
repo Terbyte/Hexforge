@@ -143,7 +143,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .side-chars .rst-act{font-size:9.5px;margin-top:2px}
 .side-chars .rost.add{
   display:flex;align-items:center;justify-content:center;gap:6px;
-  height:36px;min-height:36px;padding:0;text-align:center;
+  flex:0 0 36px;height:36px;min-height:36px;padding:0;text-align:center;
 }
 .side-chars .rost.add b{font-size:11px}
 .side-chars .rost.add small{display:none}

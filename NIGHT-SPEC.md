@@ -42,13 +42,19 @@ Append a short entry to `NIGHT-REPORT.md` after each session:
 
 ---
 
-## Starting state (v0.9.0, shipped 3 Dec 20:xx)
+## Starting state (v0.10.0, shipped 3 Dec 19:xx)
 
 Accounts start empty; you create a **Beginner**, and at total level 10 choose a tier-1 path
 (Witch / Knight / Ranger / Mage). The right rail already has **Character | Inventory | Shop**;
 the left rail holds the nav, the character list and a mini inventory. Two class-flavoured
 activities already exist: **Set Snares** (foraging, more keys) and **Patrol Road** (delve, gold,
 no risk). Tier 2 (Hexbinder / Warden / Trapper / Archmage) is displayed as planned only.
+
+**Crew (v0.10.0):** up to 4 character slots; one is the hero you play, the rest can be
+assigned to any cost-free task from the **Crew** tab and produce continuously at a per-hour
+rate with diminishing returns (100% / 70% / 45% for the 1st/2nd/3rd worker on the same task).
+Crew accrue into the shared bank, earn 35% of the hero's xp, and are capped by the rig hours.
+Taking a character back into play removes them from the crew. Do not rebuild or bypass this.
 
 Do not rebuild any of that — extend it.
 

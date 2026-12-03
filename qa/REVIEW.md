@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 105/105 checks · https://hexforge.luministudio.my
-run 2026-12-03 16:12 UTC
+**PASS** · 120/120 checks · https://hexforge.luministudio.my
+run 2026-12-03 18:15 UTC
 
 ## What was proven by playing it
 
@@ -12,12 +12,12 @@ run 2026-12-03 16:12 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Sable
+- ✅ **random name button fills the field** — Tobin
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner · TOTAL LV 3
 - ✅ **roster is empty until crew are hired** — 0 crew
 - ✅ **crew slots start at 15** — 0 / 15 crew
-- ✅ **hire generates a random crew name** — Mira
+- ✅ **hire generates a random crew name** — Rook
 - ✅ **hired crew appears in the roster** — 1
 - ✅ **crew tile names its class** — RookBeginnerresting
 - ✅ **crew count updates** — 1 / 15 crew
@@ -49,7 +49,7 @@ run 2026-12-03 16:12 UTC
 - ✅ **upgraded efficiency pays out** — +8400 (expect 8400)
 - ✅ **roster lists the crew** — 1 tiles
 - ✅ **crew tile says what they work** — RookKnightForaging+1020/hr
-- ✅ **crew tile has a live progress bar** — 4%
+- ✅ **crew tile has a live progress bar** — 1%
 - ✅ **action button says RUN** — RUN
 - ✅ **rows carry no queue controls** — no ADD, no stepper
 - ✅ **crew produce while you were away** — +780 herbs (expect ~780)
@@ -67,16 +67,16 @@ run 2026-12-03 16:12 UTC
 - ✅ **progress is a straight bar** — bars=1
 - ✅ **tab badges a claimable contract** — 1
 - ✅ **developer panel opens** — open
-- ✅ **speed x10 really accelerates the loop** — +4 herbs in 1.3s (x1 would be 0)
+- ✅ **speed x10 really accelerates the loop** — +2 herbs in 1.3s (x1 would be 0)
 - ✅ **the action card is gone** — no card
-- ✅ **middle shows categorised counts** — Materials44Herbs0Potions0KeysCurrency0Gold0Sigils
-- ✅ **counts list the inventory** — Materials44Herbs0Potions0KeysCurrency0Gold0Sigils
+- ✅ **middle shows categorised counts** — Materials42Herbs0Potions0KeysCurrency0Gold0Sigils
+- ✅ **counts list the inventory** — Materials42Herbs0Potions0KeysCurrency0Gold0Sigils
 - ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 101🔑6💰Unbanked+100 gol
 - ✅ **carried loot is shown before banking** — +100 gold 
 - ✅ **BANK moves the pile into the wallet** — gold=100
 - ✅ **BANK ends the run** — run cleared
-- ✅ **winning climbs the floor** — floor 5 after retries
-- ✅ **loot piles up unbanked** — +92 gold 
+- ✅ **winning climbs the floor** — floor 2 after retries
+- ✅ **loot piles up unbanked** — +14 gold 
 - ✅ **a wipe keeps half the pile** — gold=50 expected 50
 - ✅ **a wipe ends the run** — run cleared
 - ✅ **character tab is the default** — Character
@@ -109,6 +109,21 @@ run 2026-12-03 16:12 UTC
 - ✅ **a levelled Knight out-hits a level-1 Witch** — knight atk 231 / vit 55 vs witch atk 14 / vit 6
 - ✅ **the phone shows the attributes without overflow** — 0px
 - ✅ **high VIT keeps more than half the pile on a wipe** — kept 67 of 100 (baseline keeps 50)
+- ✅ **gear tab shows three empty slots** — 3 cards
+- ✅ **empty slot explains how gear drops** — Wispwood wins drop gear — every boss floor drops
+- ✅ **a seeded epic weapon raises Attack by exactly its value** — bare 231 -> armed 271 (+40, item says +40)
+- ✅ **the character tab names the gear bonus** — Attack271 +40
+- ✅ **gear tab lists the equipped item and its stat** — Attack 271 +40Defence 85 —HP 200 —Win chance 57% +4% from gearSlots⚔Ba
+- ✅ **gear tab states the win-chance gain** — Win chance 57% +4% from gear
+- ✅ **gear tab totals match the character sheet** — Attack 271
+- ✅ **a dropped item waits in the bag** — 1 item(s)
+- ✅ **EQUIP applies the item to the right stat** — atk 231 -> 249 (item +18)
+- ✅ **equipping survives a reload** — atk 249 after reload
+- ✅ **unequipping survives a reload** — atk 231 now, 231 after reload (base 231)
+- ✅ **the phone shows the gear tab without overflow** — 0px
+- ✅ **a boss floor always drops a gear item** — Aegis Mail common T1
+- ✅ **the drop shows up in the gear tab** — EQUIP row present
+- ✅ **drop tier follows depth (floor 5 → T1)** — T1
 - ✅ **no console or page errors** — none
 
 ## Look at these

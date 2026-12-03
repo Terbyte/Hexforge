@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = "0.15.0";
+  var BUILD = "0.16.0";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -107,8 +107,48 @@
     bossEvery: 5,
     bossHp: 1.8,
     bossLoot: 2.5,
-    keyCost: 1
+    keyCost: 1,
+    dropChance: 0.30           // every boss floor drops, plain floors 30%
   };
+
+  // ---- equipment ----
+  // One item per slot, stored on the character. Gear adds flat Attack/Defence/HP;
+  // the weapon's Attack is added *after* the class multiplier so its printed value
+  // is exactly what the Attack line gains.
+  var GEAR_SLOTS = [
+    { id: 'weapon', name: 'Weapon', glyph: '⚔', stat: 'atk', statLabel: 'Attack' },
+    { id: 'armour', name: 'Armour', glyph: '🛡', stat: 'def', statLabel: 'Defence' },
+    { id: 'charm',  name: 'Charm',  glyph: '✦', stat: 'hp',  statLabel: 'HP' }
+  ];
+  var RARITY = {
+    common: { name: 'Common', mult: 1.00, col: '#9d97b5' },
+    rare:   { name: 'Rare',   mult: 1.65, col: '#6fc3ff' },
+    epic:   { name: 'Epic',   mult: 2.60, col: '#c08bff' }
+  };
+  var GEAR_NAMES = {
+    weapon: {
+      beginner: ['Chipped Blade', 'Wanderer Stick', 'Road Iron'],
+      witch: ['Hexwood Wand', 'Cinderrod', 'Moonspite'],
+      knight: ['Bastion Blade', 'Ironsworn', 'Warden Edge'],
+      ranger: ['Thornshot', 'Quickbow', 'Briar Spike'],
+      mage: ['Runestaff', 'Starfall Rod', 'Prism Wand']
+    },
+    armour: {
+      beginner: ['Padded Coat', 'Scrap Vest', 'Road Cloak'],
+      witch: ['Hexweave Robe', 'Nightwrap', 'Veilcoat'],
+      knight: ['Bulwark Plate', 'Ironhide', 'Aegis Mail'],
+      ranger: ['Leather Harness', 'Trailcoat', 'Bramble Vest'],
+      mage: ['Starbound Robe', 'Mistcloak', 'Rune Vest']
+    },
+    charm: {
+      beginner: ['Tarnished Coin', 'Lucky Stone', 'Old Charm'],
+      witch: ['Bone Sigil', 'Grave Charm', 'Crow Fetish'],
+      knight: ['Oath Token', 'Iron Ward', 'Anvil Seal'],
+      ranger: ['Hawk Feather', 'Trailbead', 'Snare Knot'],
+      mage: ['Star Shard', 'Ley Crystal', 'Arcane Eye']
+    }
+  };
+  var GEAR_BAG_MAX = 40;
 
   // ---- actions ----
   var ACTIONS = [
@@ -157,6 +197,8 @@
       crew: null,         // action id this character works as crew
       crewBuf: {},        // fractional yield buffer
       crewAt: Date.now(),
+      gear: { weapon: null, armour: null, charm: null },
+      bag: [],            // dropped gear that is not equipped
       seenAt: Date.now(), // last moment this character was the active one
       queue: []
     };
@@ -226,6 +268,10 @@
       if (c.crew === undefined) c.crew = null;
       if (!c.crewBuf) c.crewBuf = {};
       if (typeof c.crewAt !== 'number') c.crewAt = Date.now();
+      // M2 migration: every character gets the three empty slots and a bag
+      if (!c.gear) c.gear = { weapon: null, armour: null, charm: null };
+      GEAR_SLOTS.forEach(function (s) { if (c.gear[s.id] === undefined) c.gear[s.id] = null; });
+      if (!Array.isArray(c.bag)) c.bag = [];
       if (!c.clsKey) {
         var match = Object.keys(CLASSES).filter(function (k) { return CLASSES[k].name === c.cls; })[0];
         c.clsKey = match || 'witch';
@@ -357,13 +403,27 @@
       VIT: Math.round(b.vit * m.vit)
     };
   }
+  function gearSum(ch) {
+    var out = { atk: 0, def: 0, hp: 0 };
+    if (!ch || !ch.gear) return out;
+    for (var i = 0; i < GEAR_SLOTS.length; i++) {
+      var it = ch.gear[GEAR_SLOTS[i].id];
+      if (!it) continue;
+      out.atk += it.atk || 0;
+      out.def += it.def || 0;
+      out.hp += it.hp || 0;
+    }
+    return out;
+  }
   function stats(ch) {
     var A = attrs(ch);
+    var g = gearSum(ch);
     return {
       atk: Math.round(A.STR * 1.9 + A.AGI * 0.8),
-      def: Math.round(A.VIT * 1.2 + A.AGI * 0.4),
-      hp: Math.round(24 + A.VIT * 3.2),
-      crit: Math.round((5 + A.AGI * 0.35) * 10) / 10
+      def: Math.round(A.VIT * 1.2 + A.AGI * 0.4) + g.def,
+      hp: Math.round(24 + A.VIT * 3.2) + g.hp,
+      crit: Math.round((5 + A.AGI * 0.35) * 10) / 10,
+      gear: g
     };
   }
   function syncAttrs(ch) {
@@ -396,20 +456,87 @@
   }
 
   // ---- dungeon ----
+  // Weapon Attack lands after the class multiplier, so the number on the item is
+  // exactly the number the Attack line gains when you equip it.
   function power(ch) {
-    return stats(ch).atk * classBonus(ch, 'power');
+    return stats(ch).atk * classBonus(ch, 'power') + gearSum(ch).atk;
   }
   function floorHp(floor) {
     var boss = floor % DUNGEON.bossEvery === 0;
     return DUNGEON.baseHp * Math.pow(DUNGEON.growth, floor - 1) * (boss ? DUNGEON.bossHp : 1);
   }
-  function winChance(ch) {
-    var floor = S.run ? S.run.floor : 1;
-    var pwr = power(ch);
+  function winChanceFrom(pwr, floor) {
+    if (floor === undefined) floor = S.run ? S.run.floor : 1;
     var hp = floorHp(floor);
     return Math.max(0.12, Math.min(0.95, pwr / (pwr + hp * 0.55)));
   }
+  function winChance(ch) {
+    return winChanceFrom(power(ch));
+  }
   function isBossFloor(floor) { return floor % DUNGEON.bossEvery === 0; }
+
+  // tier grows with depth: floors 1-5 → T1, 6-10 → T2, ...
+  function gearTier(floor) { return Math.max(1, Math.ceil(floor / 5)); }
+  function pickRarity(boss) {
+    var r = Math.random();
+    if (boss) return r < 0.20 ? 'epic' : r < 0.60 ? 'rare' : 'common';
+    return r < 0.06 ? 'epic' : r < 0.30 ? 'rare' : 'common';
+  }
+  function makeGear(floor, clsKey, slotId, rarity) {
+    var slot = null;
+    for (var i = 0; i < GEAR_SLOTS.length; i++) if (GEAR_SLOTS[i].id === slotId) slot = GEAR_SLOTS[i];
+    if (!slot) slot = GEAR_SLOTS[0];
+    var tier = gearTier(floor);
+    rarity = rarity || pickRarity(isBossFloor(floor));
+    var R = RARITY[rarity] || RARITY.common;
+    var base = slot.stat === 'atk' ? 3 + tier * 3.4
+             : slot.stat === 'def' ? 2.4 + tier * 2.8
+             : 7 + tier * 7.5;
+    var val = Math.max(1, Math.round(base * R.mult * (0.9 + Math.random() * 0.2)));
+    var names = (GEAR_NAMES[slot.id] && GEAR_NAMES[slot.id][clsKey]) || GEAR_NAMES[slot.id].beginner;
+    var it = {
+      id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      slot: slot.id, tier: tier, rarity: rarity,
+      name: names[Math.floor(Math.random() * names.length)],
+      atk: 0, def: 0, hp: 0
+    };
+    it[slot.stat] = val;
+    return it;
+  }
+  function gearValue(it) { return Math.max(it.atk || 0, it.def || 0, it.hp || 0); }
+
+  function equipGear(id) {
+    var ch = cm();
+    if (!ch || !ch.gear) return;
+    var at = -1;
+    for (var i = 0; i < ch.bag.length; i++) if (ch.bag[i].id === id) { at = i; break; }
+    if (at < 0) return;
+    var it = ch.bag[at];
+    var prev = ch.gear[it.slot] || null;
+    if (prev && ch.bag.length >= GEAR_BAG_MAX) { flashHint('Bag full — unequip something first'); return; }
+    ch.bag.splice(at, 1);
+    if (prev) ch.bag.push(prev);
+    ch.gear[it.slot] = it;
+    syncAttrs(ch);
+    save(); render();
+    flashHint('Equipped ' + it.name + ' · +' + gearValue(it) + ' ' + slotStatLabel(it.slot));
+  }
+  function unequipGear(slotId) {
+    var ch = cm();
+    if (!ch || !ch.gear || !ch.gear[slotId]) return;
+    if (ch.bag.length >= GEAR_BAG_MAX) { flashHint('Bag full — sell something first'); return; }
+    var it = ch.gear[slotId];
+    ch.gear[slotId] = null;
+    ch.bag.push(it);
+    syncAttrs(ch);
+    save(); render();
+    flashHint('Unequipped ' + it.name + ' · −' + gearValue(it) + ' ' + slotStatLabel(slotId));
+  }
+  function slotDef(slotId) {
+    for (var i = 0; i < GEAR_SLOTS.length; i++) if (GEAR_SLOTS[i].id === slotId) return GEAR_SLOTS[i];
+    return GEAR_SLOTS[0];
+  }
+  function slotStatLabel(slotId) { return slotDef(slotId).statLabel; }
 
   function resolveFight(ch) {
     if (!S.run) S.run = { floor: 1, unbanked: {} };
@@ -428,7 +555,17 @@
       for (var k in loot) S.run.unbanked[k] = (S.run.unbanked[k] || 0) + loot[k];
       if (Math.random() < 0.15) S.run.unbanked.sigil = (S.run.unbanked.sigil || 0) + 2;
       S.run.floor = floor + 1;
-      return { win: true, boss: boss, floor: floor, loot: loot };
+
+      // gear drop: boss floors always, plain floors 30%
+      var drop = null;
+      if ((boss || Math.random() < DUNGEON.dropChance) && ch.bag && ch.bag.length < GEAR_BAG_MAX) {
+        var slotId = GEAR_SLOTS[Math.floor(Math.random() * GEAR_SLOTS.length)].id;
+        drop = makeGear(floor, ch.clsKey || 'beginner', slotId, pickRarity(boss));
+        ch.bag.push(drop);
+        flashHint('Loot: ' + drop.name + ' · ' + RARITY[drop.rarity].name + ' T' + drop.tier +
+                  ' · +' + gearValue(drop) + ' ' + slotStatLabel(drop.slot));
+      }
+      return { win: true, boss: boss, floor: floor, loot: loot, drop: drop };
     }
 
     // defeat: VIT decides how much of the pile survives; the rest is lost and the run ends
@@ -1392,7 +1529,7 @@
       var need = xpNeed(ch.skills.forage.lvl);
       var A = attrs(ch), D = stats(ch);
       var sig = ch.name + ch.clsKey + totalLevel(ch) + ch.skills.forage.xp + S.gold + S.sigils +
-                (canSpecialise(ch) ? '1' : '0') +
+                (canSpecialise(ch) ? '1' : '0') + gearKey(ch) +
                 [A.STR, A.AGI, A.INT, A.VIT, D.atk, D.def, D.hp, D.crit].join(',');
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
@@ -1415,10 +1552,16 @@
           attrRow('INT', A.INT, 'skill xp — learns faster') +
           attrRow('VIT', A.VIT, 'hp · keeps more loot on a wipe') +
           '<div class="rsec">Derived</div>' +
-          '<div class="ritem"><span>Attack</span><b>' + Math.round(power(ch)) + '</b></div>' +
-          '<div class="ritem"><span>Defence</span><b>' + D.def + '</b></div>' +
-          '<div class="ritem"><span>HP</span><b>' + D.hp + '</b></div>' +
+          '<div class="ritem"><span>Attack</span><b>' + Math.round(power(ch)) +
+            (D.gear.atk ? ' <em class="gdelta">+' + D.gear.atk + '</em>' : '') + '</b></div>' +
+          '<div class="ritem"><span>Defence</span><b>' + D.def +
+            (D.gear.def ? ' <em class="gdelta">+' + D.gear.def + '</em>' : '') + '</b></div>' +
+          '<div class="ritem"><span>HP</span><b>' + D.hp +
+            (D.gear.hp ? ' <em class="gdelta">+' + D.gear.hp + '</em>' : '') + '</b></div>' +
           '<div class="ritem"><span>Crit</span><b>' + D.crit.toFixed(1) + '%</b></div>' +
+          (D.gear.atk + D.gear.def + D.gear.hp
+            ? '<p class="rnote gnote">Gear adds the marked bonus — see the Gear tab.</p>'
+            : '') +
           '<p class="rnote">' + (c.tier === 0
             ? 'Beginner is the flat baseline — picking a path changes these numbers.'
             : c.name + ' shapes your stats: ' + classShape(c) + '.') + '</p>' +
@@ -1490,6 +1633,88 @@
     flashHint('Bought ' + item.label);
   }
 
+  function gearKey(ch) {
+    if (!ch || !ch.gear) return '';
+    var equipped = GEAR_SLOTS.map(function (s) { return (ch.gear[s.id] || {}).id || '-'; }).join(',');
+    var bag = (ch.bag || []).map(function (it) { return it.id; }).join(',');
+    return equipped + '|' + bag;
+  }
+
+  // ---- Gear tab: three slots, what they add, and what is waiting in the bag ----
+  function renderGear() {
+    var box = $('rGear');
+    if (!box) return;
+    var ch = cm();
+    if (!ch) return;
+    var sig = ch.name + gearKey(ch) + Math.round(power(ch)) + (S.run ? S.run.floor : 0);
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+
+    var D = stats(ch), g = D.gear;
+    var pwr = power(ch);
+    var pct = function (v) { return Math.round(v * 100); };
+    var fromGear = pct(winChanceFrom(pwr)) - pct(winChanceFrom(pwr - g.atk));
+
+    function total(label, val, bonus) {
+      return '<div class="gt"><em>' + label + '</em> <b>' + val + '</b>' +
+             ' <i' + (bonus ? '' : ' class="zero"') + '>' + (bonus ? '+' + bonus : '—') + '</i></div>';
+    }
+
+    var html = [];
+    html.push('<div class="gtot">' +
+      total('Attack', Math.round(pwr), g.atk) +
+      total('Defence', D.def, g.def) +
+      total('HP', D.hp, g.hp) +
+      '</div>');
+    html.push('<div class="gwin">Win chance <b>' + pct(winChanceFrom(pwr)) + '%</b> ' +
+      (fromGear > 0 ? ' <em>+' + fromGear + '% from gear</em>' : ' <em>no gear yet</em>') + '</div>');
+
+    html.push('<div class="rsec">Slots</div>');
+    GEAR_SLOTS.forEach(function (s) {
+      var it = ch.gear[s.id];
+      if (!it) {
+        html.push('<div class="gcard empty">' +
+          '<div class="ghead"><span class="gglyph">' + s.glyph + '</span>' +
+            '<div class="gname"><b>No ' + s.name.toLowerCase() + '</b><span>' + s.name + ' slot</span></div></div>' +
+          '<p class="gempty">Wispwood wins drop gear — every boss floor drops one.</p></div>');
+        return;
+      }
+      var R = RARITY[it.rarity] || RARITY.common;
+      html.push('<div class="gcard" style="border-color:' + R.col + '44">' +
+        '<div class="ghead"><span class="gglyph" style="color:' + R.col + '">' + s.glyph + '</span>' +
+          '<div class="gname"><b>' + it.name + '</b><span style="color:' + R.col + '">' +
+            R.name + '</span><span> · ' + s.name + ' · T' + it.tier + '</span></div>' +
+          '<button class="gbtn" data-un="' + s.id + '">UNEQUIP</button></div>' +
+        '<div class="gstats">+' + gearValue(it) + ' ' + s.statLabel + '</div></div>');
+    });
+
+    var loose = (ch.bag || []).slice();
+    if (loose.length) {
+      html.push('<div class="rsec">In the bag</div>');
+      loose.slice(0, 6).forEach(function (it) {
+        var R = RARITY[it.rarity] || RARITY.common;
+        var s = slotDef(it.slot);
+        html.push('<button class="gitem" data-eq="' + it.id + '">' +
+          '<span><b>' + it.name + '</b> <em style="color:' + R.col + '">' + R.name + '</em>' +
+            '<em> · T' + it.tier + ' · +' + gearValue(it) + ' ' + s.statLabel + '</em></span>' +
+          '<u>EQUIP</u></button>');
+      });
+      if (ch.bag.length > 6) {
+        html.push('<p class="rnote">' + (ch.bag.length - 6) +
+          ' more piece(s) wait for the Bag tab.</p>');
+      }
+    }
+    html.push('<p class="rnote">Gear is per character and stays through a wipe.</p>');
+
+    box.innerHTML = html.join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-un]'), function (b) {
+      b.onclick = function () { unequipGear(b.dataset.un); };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-eq]'), function (b) {
+      b.onclick = function () { equipGear(b.dataset.eq); };
+    });
+  }
+
   function rightItem(key, label, val) {
     return '<div class="ritem"><span>' + artImg(key, '') + ' ' + label + '</span><b>' + fmt(val) + '</b></div>';
   }
@@ -1500,7 +1725,7 @@
         Array.prototype.forEach.call(document.querySelectorAll('.rtab'), function (o) {
           o.classList.toggle('active', o === b);
         });
-        ['char', 'inv', 'shop'].forEach(function (r) {
+        ['char', 'inv', 'gear', 'shop'].forEach(function (r) {
           var el = $('r' + r.charAt(0).toUpperCase() + r.slice(1));
           if (el) el.classList.toggle('hidden', b.dataset.r !== r);
         });
@@ -1542,6 +1767,7 @@
     renderHeroBox();
     renderSideLevels();
     renderRight();
+    renderGear();
     renderPanels();
     renderTasks();
     renderShop();

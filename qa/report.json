@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T16:12:17.791Z",
+  "when": "2026-12-03T18:15:48.196Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Sable"
+      "detail": "Tobin"
     },
     {
       "name": "the hero box shows the new hero",
@@ -66,7 +66,7 @@
     {
       "name": "hire generates a random crew name",
       "ok": true,
-      "detail": "Mira"
+      "detail": "Rook"
     },
     {
       "name": "hired crew appears in the roster",
@@ -226,7 +226,7 @@
     {
       "name": "crew tile has a live progress bar",
       "ok": true,
-      "detail": "4%"
+      "detail": "1%"
     },
     {
       "name": "action button says RUN",
@@ -316,7 +316,7 @@
     {
       "name": "speed x10 really accelerates the loop",
       "ok": true,
-      "detail": "+4 herbs in 1.3s (x1 would be 0)"
+      "detail": "+2 herbs in 1.3s (x1 would be 0)"
     },
     {
       "name": "the action card is gone",
@@ -326,12 +326,12 @@
     {
       "name": "middle shows categorised counts",
       "ok": true,
-      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
+      "detail": "Materials42Herbs0Potions0KeysCurrency0Gold0Sigils"
     },
     {
       "name": "counts list the inventory",
       "ok": true,
-      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
+      "detail": "Materials42Herbs0Potions0KeysCurrency0Gold0Sigils"
     },
     {
       "name": "delve tab shows keys, floor and win chance",
@@ -356,12 +356,12 @@
     {
       "name": "winning climbs the floor",
       "ok": true,
-      "detail": "floor 5 after retries"
+      "detail": "floor 2 after retries"
     },
     {
       "name": "loot piles up unbanked",
       "ok": true,
-      "detail": "+92 gold "
+      "detail": "+14 gold "
     },
     {
       "name": "a wipe keeps half the pile",
@@ -522,6 +522,81 @@
       "name": "high VIT keeps more than half the pile on a wipe",
       "ok": true,
       "detail": "kept 67 of 100 (baseline keeps 50)"
+    },
+    {
+      "name": "gear tab shows three empty slots",
+      "ok": true,
+      "detail": "3 cards"
+    },
+    {
+      "name": "empty slot explains how gear drops",
+      "ok": true,
+      "detail": "Wispwood wins drop gear — every boss floor drops"
+    },
+    {
+      "name": "a seeded epic weapon raises Attack by exactly its value",
+      "ok": true,
+      "detail": "bare 231 -> armed 271 (+40, item says +40)"
+    },
+    {
+      "name": "the character tab names the gear bonus",
+      "ok": true,
+      "detail": "Attack271 +40"
+    },
+    {
+      "name": "gear tab lists the equipped item and its stat",
+      "ok": true,
+      "detail": "Attack 271 +40Defence 85 —HP 200 —Win chance 57% +4% from gearSlots⚔Ba"
+    },
+    {
+      "name": "gear tab states the win-chance gain",
+      "ok": true,
+      "detail": "Win chance 57% +4% from gear"
+    },
+    {
+      "name": "gear tab totals match the character sheet",
+      "ok": true,
+      "detail": "Attack 271"
+    },
+    {
+      "name": "a dropped item waits in the bag",
+      "ok": true,
+      "detail": "1 item(s)"
+    },
+    {
+      "name": "EQUIP applies the item to the right stat",
+      "ok": true,
+      "detail": "atk 231 -> 249 (item +18)"
+    },
+    {
+      "name": "equipping survives a reload",
+      "ok": true,
+      "detail": "atk 249 after reload"
+    },
+    {
+      "name": "unequipping survives a reload",
+      "ok": true,
+      "detail": "atk 231 now, 231 after reload (base 231)"
+    },
+    {
+      "name": "the phone shows the gear tab without overflow",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "a boss floor always drops a gear item",
+      "ok": true,
+      "detail": "Aegis Mail common T1"
+    },
+    {
+      "name": "the drop shows up in the gear tab",
+      "ok": true,
+      "detail": "EQUIP row present"
+    },
+    {
+      "name": "drop tier follows depth (floor 5 → T1)",
+      "ok": true,
+      "detail": "T1"
     },
     {
       "name": "no console or page errors",

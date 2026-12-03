@@ -434,18 +434,23 @@ async function wallet(page) {
   check('BANK moves the pile into the wallet', goldAfter === 100, 'gold=' + goldAfter);
   check('BANK ends the run', /nothing carried/.test(await p9.textContent('#panelDelve')), 'run cleared');
 
-  // 9a2: wins climb the floor and fill the pile (a wipe ends the attempt, so retry)
+  // 9a2: wins climb the floor and fill the pile. Speed 50 fits ~4 fights in a read
+  // window, so the panel is often caught right after the run wiped (floor —); poll
+  // instead of sampling once, and restart the run when a wipe clears it.
   let afterFight = '';
   let climbed = false;
-  for (let attempt = 0; attempt < 4 && !climbed; attempt++) {
+  for (let attempt = 0; attempt < 6 && !climbed; attempt++) {
     const btn = p9.locator('#delveBtn');
     if (await btn.isEnabled()) await btn.click();
-    await p9.waitForTimeout(1600);
-    afterFight = (await p9.textContent('#panelDelve')).replace(/\s+/g, ' ');
-    climbed = /floor ([2-9]|[1-9][0-9])/.test(afterFight);
+    for (let poll = 0; poll < 10 && !climbed; poll++) {
+      await p9.waitForTimeout(300);
+      const txt = (await p9.textContent('#panelDelve')).replace(/\s+/g, ' ');
+      const m = txt.match(/floor (\d+)/);
+      if (m && Number(m[1]) >= 2) { climbed = true; afterFight = txt; }
+    }
   }
   check('winning climbs the floor', climbed, (afterFight.match(/floor [0-9]+/) || ['none'])[0] + ' after retries');
-  check('loot piles up unbanked', /\+\d+ (gold|herbs)/.test(afterFight), (afterFight.match(/\+\d+ (gold|herbs)[^·]*/) || ['none'])[0]);
+  check('loot piles up unbanked', /\+(\d+) (gold|herbs)/.test(afterFight), (afterFight.match(/\+(\d+) (gold|herbs)[^·]*/) || ['none'])[0]);
   await ctx9.close();
 
   // 9b: a wipe at depth keeps exactly half (retried in a fresh save if a 12% win
@@ -702,6 +707,136 @@ async function wallet(page) {
   check('high VIT keeps more than half the pile on a wipe', wipedVit && keptVit > 50,
     wipedVit ? 'kept ' + keptVit + ' of 100 (baseline keeps 50)' : 'no wipe in 6 fights');
   await ctx15.close();
+
+  // ---------- v0.16.0 (M2): gear that drops and attaches ----------
+  const gearSave = (gear, bag, extra) => `(() => {
+    if (localStorage.getItem('hexforge-v1')) return;
+    const ch = { name: 'Gear', cls: 'Knight', clsKey: 'knight', icon: 'K', seenAt: Date.now(),
+      skills: { forage: { lvl: 24, xp: 0 }, alch: { lvl: 14, xp: 0 }, delve: { lvl: 30, xp: 0 } },
+      act: null, queue: [], gear: ${JSON.stringify(gear)}, bag: ${JSON.stringify(bag)} };
+    localStorage.setItem('hexforge-v1', JSON.stringify({
+      v: 1, t: Date.now(), lastSeen: Date.now(), active: 0, rig: 0, speed: ${(extra && extra.speed) || 1},
+      account: { name: 'Tester', created: Date.now() }, chars: [ch],
+      inv: { herb: 0, potion: 0, key: ${(extra && extra.keys) || 0} }, gold: 0, sigils: 0, rig: 0,
+      run: ${extra && extra.run ? JSON.stringify(extra.run) : 'null'},
+      tasks: { list: [], next: Date.now() + 3600000 }, tab: '${(extra && extra.tab) || 'forage'}'
+    }));
+  })();`;
+  const EMPTY_GEAR = { weapon: null, armour: null, charm: null };
+  const epicBlade = { id: 'gw1', slot: 'weapon', tier: 3, rarity: 'epic', name: 'Bastion Blade', atk: 40, def: 0, hp: 0 };
+
+  const ctx16 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p16 = await ctx16.newPage();
+  p16.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p16.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p16.addInitScript(gearSave(EMPTY_GEAR, []));
+  await p16.goto(BASE + '/?gear0=' + Date.now());
+  await p16.waitForSelector('#rChar .rattr');
+  const bare = await readStats(p16);
+  await p16.click('.rtab[data-r="gear"]');
+  await p16.waitForTimeout(300);
+  check('gear tab shows three empty slots', await p16.locator('#rGear .gcard.empty').count() === 3 &&
+        /No weapon/i.test(await p16.textContent('#rGear')), await p16.locator('#rGear .gcard').count() + ' cards');
+  check('empty slot explains how gear drops', /boss floor/i.test(await p16.textContent('#rGear')),
+        (await p16.textContent('#rGear .gempty')).trim().slice(0, 48));
+  await ctx16.close();
+
+  const ctx17 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p17 = await ctx17.newPage();
+  p17.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p17.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p17.addInitScript(gearSave({ weapon: epicBlade, armour: null, charm: null }, [],
+    { run: { floor: 10, unbanked: { gold: 100, herb: 40 } }, tab: 'delve' }));
+  await p17.goto(BASE + '/?gear1=' + Date.now());
+  await p17.waitForSelector('#rChar .rattr');
+  const armed = await readStats(p17);
+  check('a seeded epic weapon raises Attack by exactly its value', armed.atk - bare.atk === 40,
+        `bare ${bare.atk} -> armed ${armed.atk} (+${armed.atk - bare.atk}, item says +40)`);
+  check('the character tab names the gear bonus', /\+40/.test(armed.text) && /Gear tab/.test(armed.text),
+        (armed.text.match(/Attack\s*\d+\s*\+\d+/) || ['missing'])[0]);
+  await p17.click('.rtab[data-r="gear"]');
+  await p17.waitForTimeout(300);
+  const gtxt = (await p17.textContent('#rGear')).replace(/\s+/g, ' ');
+  check('gear tab lists the equipped item and its stat', /Bastion Blade/.test(gtxt) && /\+40 Attack/.test(gtxt),
+        gtxt.slice(0, 70));
+  check('gear tab states the win-chance gain', /\+2% from gear/.test(gtxt) || /\+\d+% from gear/.test(gtxt),
+        (gtxt.match(/Win chance \d+%[^S]*/) || ['none'])[0]);
+  check('gear tab totals match the character sheet', new RegExp('Attack ' + armed.atk).test(gtxt),
+        (gtxt.match(/Attack \d+/gi) || ['none']).join(' / '));
+  await ctx17.close();
+
+  // equip from the bag, reload, and it stays equipped
+  const ctx18 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p18 = await ctx18.newPage();
+  p18.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p18.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p18.addInitScript(gearSave(EMPTY_GEAR,
+    [{ id: 'gd1', slot: 'weapon', tier: 2, rarity: 'rare', name: 'Ironsworn', atk: 18, def: 0, hp: 0 }]));
+  await p18.goto(BASE + '/?gear2=' + Date.now());
+  await p18.waitForSelector('#rChar .rattr');
+  const bagBefore = await readStats(p18);
+  await p18.click('.rtab[data-r="gear"]');
+  await p18.waitForTimeout(300);
+  check('a dropped item waits in the bag', await p18.locator('#rGear [data-eq]').count() === 1,
+        await p18.locator('#rGear [data-eq]').count() + ' item(s)');
+  await p18.click('#rGear [data-eq]');
+  await p18.waitForTimeout(500);
+  const equipped = await readStats(p18);
+  check('EQUIP applies the item to the right stat', equipped.atk - bagBefore.atk === 18,
+        `atk ${bagBefore.atk} -> ${equipped.atk} (item +18)`);
+  await p18.reload();
+  await p18.waitForSelector('#rChar .rattr');
+  await p18.waitForTimeout(300);
+  const afterReload = await readStats(p18);
+  await p18.click('.rtab[data-r="gear"]');
+  await p18.waitForTimeout(300);
+  check('equipping survives a reload', afterReload.atk === equipped.atk &&
+        /Ironsworn/.test(await p18.textContent('#rGear')),
+        `atk ${afterReload.atk} after reload`);
+  await p18.click('#rGear [data-un="weapon"]');
+  await p18.waitForTimeout(500);
+  const off = await readStats(p18);
+  await p18.reload();
+  await p18.waitForSelector('#rChar .rattr');
+  const offReload = await readStats(p18);
+  check('unequipping survives a reload', offReload.atk === bagBefore.atk && off.atk === bagBefore.atk,
+        `atk ${off.atk} now, ${offReload.atk} after reload (base ${bagBefore.atk})`);
+  check('the phone shows the gear tab without overflow',
+    await p18.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 1),
+    (await p18.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) + 'px');
+  await ctx18.close();
+
+  // a boss-floor win always drops gear, and depth sets the tier
+  let dropSeen = null;
+  for (let trial = 0; trial < 3 && !dropSeen; trial++) {
+    const ctx19 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const p19 = await ctx19.newPage();
+    p19.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    p19.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+    await p19.addInitScript(gearSave(EMPTY_GEAR, [],
+      { speed: 50, keys: 12, tab: 'delve', run: { floor: 5, unbanked: {} } }));
+    await p19.goto(BASE + '/?drop=' + Date.now());
+    await p19.waitForSelector('#delveBtn');
+    await p19.click('#delveBtn');
+    await p19.waitForTimeout(4500);       // the autosave runs every 4s
+    dropSeen = await p19.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('hexforge-v1'));
+      const bag = d.chars[0].bag || [];
+      return bag.length ? bag[0] : null;
+    });
+    if (dropSeen && !(dropSeen.tier >= 1 && (dropSeen.atk || dropSeen.def || dropSeen.hp))) dropSeen = null;
+    if (dropSeen) {
+      await p19.click('.rtab[data-r="gear"]');
+      await p19.waitForTimeout(300);
+      dropSeen.dom = /EQUIP/.test(await p19.textContent('#rGear'));
+    }
+    await ctx19.close();
+  }
+  check('a boss floor always drops a gear item', !!dropSeen,
+        dropSeen ? dropSeen.name + ' ' + dropSeen.rarity + ' T' + dropSeen.tier : 'no drop in 3 tries');
+  check('the drop shows up in the gear tab', !!dropSeen && dropSeen.dom === true,
+        dropSeen ? 'EQUIP row present' : '—');
+  check('drop tier follows depth (floor 5 → T1)', !!dropSeen && dropSeen.tier === 1, dropSeen ? 'T' + dropSeen.tier : '—');
 
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');
   await browser.close();

@@ -115,6 +115,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .right{
   position:sticky;top:56px;
   background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;
+  max-height:calc(100vh - 74px);overflow-y:auto;scrollbar-width:thin;
 }
 .rtabs{display:flex;gap:4px;margin-bottom:8px}
 .rtab{
@@ -133,21 +134,23 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
   padding:6px 2px 2px}
 
 /* ---------------- roster ---------------- */
-/* characters + inventory live in the left rail */
-.side-chars{display:flex;flex-direction:column;gap:4px}
-.side-chars .rost{
+/* characters + inventory live under the right rail */
+.rail-sec{font-size:8.5px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase;
+  margin:12px 0 5px;padding-top:10px;border-top:1px solid var(--line)}
+.rail-chars{display:flex;flex-direction:column;gap:4px}
+.rail-chars .rost{
   flex:0 0 auto;max-width:none;width:100%;padding:7px 8px 7px 11px;border-radius:7px;
 }
-.side-chars .rost b{font-size:12px}
-.side-chars .rst-cls{font-size:8.5px;letter-spacing:.14em}
-.side-chars .rst-act{font-size:9.5px;margin-top:2px}
-.side-chars .rost.add{
+.rail-chars .rost b{font-size:12px}
+.rail-chars .rst-cls{font-size:8.5px;letter-spacing:.14em}
+.rail-chars .rst-act{font-size:9.5px;margin-top:2px}
+.rail-chars .rost.add{
   display:flex;align-items:center;justify-content:center;gap:6px;
-  flex:0 0 36px;height:36px;min-height:36px;padding:0;text-align:center;
+  flex:0 0 34px;height:34px;min-height:34px;padding:0;text-align:center;
 }
-.side-chars .rost.add b{font-size:11px}
-.side-chars .rost.add small{display:none}
-.side-inv{display:flex;flex-direction:column;gap:2px}
+.rail-chars .rost.add b{font-size:11px}
+.rail-chars .rost.add small{display:none}
+.rail-inv{display:flex;flex-direction:column;gap:2px}
 .invrow{display:flex;justify-content:space-between;align-items:center;
   font-size:10.5px;color:var(--muted);font-family:var(--mono);padding:2px 8px}
 .invrow b{color:var(--ink);font-weight:600}
@@ -440,6 +443,13 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .charhead b{display:block;font-size:13.5px}
 .charhead span{display:block;font-size:9.5px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
 .rimem{font-style:normal;color:var(--dim);font-size:9.5px;margin-left:4px}
+.rtag{
+  font-style:normal;font-size:7.5px;letter-spacing:.14em;font-weight:800;
+  background:rgba(169,139,255,.16);border:1px solid rgba(169,139,255,.45);
+  color:#cbb6ff;border-radius:3px;padding:1px 4px;margin-left:5px;vertical-align:2px;
+}
+.rtag.crew{background:rgba(87,227,155,.12);border-color:rgba(87,227,155,.4);color:#8fe8bb}
+.herotag{border-color:rgba(169,139,255,.35);background:linear-gradient(180deg,#181129,#100d1a)}
 .rnote{font-size:9.5px;color:var(--dim);margin:8px 0 0;line-height:1.45}
 .shopitem{padding:6px 8px}
 .shopitem em{display:block;font-style:normal;font-size:9.5px;color:var(--gold);margin-top:2px}
@@ -476,7 +486,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 /* ---- tablet: drop the right rail ---- */
 @media(max-width:1100px){
   .shell{grid-template-columns:196px minmax(0,1fr)}
-  .right{display:none}
+  .right{position:static;max-height:none;margin-top:10px}
 }
 
 /* ---- phone: sidebar becomes a horizontal strip ---- */
@@ -493,13 +503,13 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
   .side .tab{flex:0 0 auto;width:auto;height:33px;padding:0 12px;gap:6px}
   .side .tic{display:none}
   .side .tname{flex:0 0 auto}
-  .side-chars{flex-direction:row;overflow-x:auto;gap:5px;scrollbar-width:none}
-  .side-chars::-webkit-scrollbar{display:none}
-  .side-chars .rost{flex:0 0 150px;width:150px}
-  .side-chars .rost.add{flex:0 0 48px;width:48px;height:48px;min-height:48px}
-  .side-chars .rost.add .addword{display:none}
-  .side-chars .rost.add .plus{font-size:18px;line-height:1}
-  .side-inv{display:none}
+  .rail-chars{flex-direction:row;overflow-x:auto;gap:5px;scrollbar-width:none}
+  .rail-chars::-webkit-scrollbar{display:none}
+  .rail-chars .rost{flex:0 0 150px;width:150px}
+  .rail-chars .rost.add{flex:0 0 44px;width:44px;height:44px;min-height:44px}
+  .rail-chars .rost.add .addword{display:none}
+  .rail-chars .rost.add .plus{font-size:18px;line-height:1}
+  .rail-inv{flex-direction:row;flex-wrap:wrap;gap:4px 12px}
   .who{display:none}
   .topact{padding:0 4px}
   .tlabel{font-size:10px}

@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T11:31:05.873Z",
+  "when": "2026-12-03T11:40:09.197Z",
   "pass": true,
   "checks": [
     {
@@ -46,7 +46,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Nyra"
+      "detail": "Rhea"
     },
     {
       "name": "creating a character fills the roster",
@@ -56,7 +56,7 @@
     {
       "name": "the created class is applied",
       "ok": true,
-      "detail": "MaeveBeginneridle · no action"
+      "detail": "MaeveHEROBeginneridle · no action"
     },
     {
       "name": "a second slot is offered",
@@ -111,7 +111,7 @@
     {
       "name": "left character locks for a minute",
       "ok": true,
-      "detail": "active after tap: Rook"
+      "detail": "active after tap: RookHERO"
     },
     {
       "name": "locked tile keeps showing her action",
@@ -251,7 +251,7 @@
     {
       "name": "locked character refuses the switch",
       "ok": true,
-      "detail": "Maeve"
+      "detail": "MaeveHERO"
     },
     {
       "name": "locked character opens its sheet",
@@ -314,9 +314,9 @@
       "detail": "+2 herbs in 1.3s (x1 would be 0)"
     },
     {
-      "name": "card shows live stats",
+      "name": "card is minimal (no stat grid)",
       "ok": true,
-      "detail": "4 stats"
+      "detail": "0 stats"
     },
     {
       "name": "action card is visible after creating a character",
@@ -361,7 +361,7 @@
     {
       "name": "a wipe keeps half the pile",
       "ok": true,
-      "detail": "gold=50 expected 50"
+      "detail": "gold=510 expected 510"
     },
     {
       "name": "a wipe ends the run",
@@ -424,9 +424,19 @@
       "detail": "2"
     },
     {
+      "name": "crew tab shows the hero row",
+      "ok": true,
+      "detail": "hero row"
+    },
+    {
+      "name": "roster marks the hero",
+      "ok": true,
+      "detail": "HERO tag"
+    },
+    {
       "name": "an assigned character produces while you play",
       "ok": true,
-      "detail": "1 -> 9"
+      "detail": "1 -> 8"
     },
     {
       "name": "two workers show a shared task line",
@@ -434,14 +444,19 @@
       "detail": "2 of 2 assigned "
     },
     {
+      "name": "assigned characters are tagged CREW",
+      "ok": true,
+      "detail": "2"
+    },
+    {
       "name": "per-hour rate is shown per worker",
       "ok": true,
-      "detail": "2 of 2 assigned · second worker on a task earns 70% | 🌿 Pick Herbs · 17486 herb"
+      "detail": "plays the action card · +15% xp · handles the dungeon | 2 of 2 assigned · second"
     },
     {
       "name": "unassigning stops that worker",
       "ok": true,
-      "detail": "13 -> 13"
+      "detail": "12 -> 12"
     },
     {
       "name": "no console or page errors",

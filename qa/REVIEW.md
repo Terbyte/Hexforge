@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 89/89 checks · https://hexforge.luministudio.my
-run 2026-12-03 11:31 UTC
+**PASS** · 92/92 checks · https://hexforge.luministudio.my
+run 2026-12-03 11:40 UTC
 
 ## What was proven by playing it
 
@@ -13,9 +13,9 @@ run 2026-12-03 11:31 UTC
 - ✅ **class tree offered (beginner + 4)** — 5
 - ✅ **beginner is selected by default** — beginner on
 - ✅ **tier 1 locked at creation** — witch disabled
-- ✅ **random name button fills the field** — Nyra
+- ✅ **random name button fills the field** — Rhea
 - ✅ **creating a character fills the roster** — 1
-- ✅ **the created class is applied** — MaeveBeginneridle · no action
+- ✅ **the created class is applied** — MaeveHEROBeginneridle · no action
 - ✅ **a second slot is offered** — add tile present
 - ✅ **second character can be created** — 2
 - ✅ **slots remain while under the cap** — add tile present (4 slots)
@@ -26,7 +26,7 @@ run 2026-12-03 11:31 UTC
 - ✅ **first action is startable** — RUN
 - ✅ **cycle pays out** — +2 herbs
 - ✅ **switched character is idle** — No action running
-- ✅ **left character locks for a minute** — active after tap: Rook
+- ✅ **left character locks for a minute** — active after tap: RookHERO
 - ✅ **locked tile keeps showing her action** — MaeveBeginner🔒 Foraging 60s
 - ✅ **no horizontal overflow** — 0px
 - ✅ **offline modal appears** — shown=1
@@ -54,7 +54,7 @@ run 2026-12-03 11:31 UTC
 - ✅ **parked gains match the formula** — +2160 (expect 2160)
 - ✅ **parked claim credits the bank** — 2160
 - ✅ **parked under a minute is locked** — 🔒 Foraging 40s
-- ✅ **locked character refuses the switch** — Maeve
+- ✅ **locked character refuses the switch** — MaeveHERO
 - ✅ **locked character opens its sheet** — sheet shown
 - ✅ **sheet shows the locked character stats** — RookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 0%
 - ✅ **sheet shows the lock countdown** — Locked — take over in 40sLOCKEDCLOSE
@@ -67,7 +67,7 @@ run 2026-12-03 11:31 UTC
 - ✅ **tab badges a claimable contract** — 1
 - ✅ **developer panel opens** — open
 - ✅ **speed x10 really accelerates the loop** — +2 herbs in 1.3s (x1 would be 0)
-- ✅ **card shows live stats** — 4 stats
+- ✅ **card is minimal (no stat grid)** — 0 stats
 - ✅ **action card is visible after creating a character** — visible=true
 - ✅ **tapping a queued action deletes it** — 2 -> 1
 - ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 98🔑6💰Unbanked+100 gold
@@ -76,7 +76,7 @@ run 2026-12-03 11:31 UTC
 - ✅ **BANK ends the run** — run cleared
 - ✅ **winning climbs the floor** — floor 5 after retries
 - ✅ **loot piles up unbanked** — +92 gold 
-- ✅ **a wipe keeps half the pile** — gold=50 expected 50
+- ✅ **a wipe keeps half the pile** — gold=510 expected 510
 - ✅ **a wipe ends the run** — run cleared
 - ✅ **character tab is the default** — Character
 - ✅ **character tab shows name and class** — MaeveBeginner · starting classTotal level10Best atEverything
@@ -89,10 +89,13 @@ run 2026-12-03 11:31 UTC
 - ✅ **snare action exists for rangers** — snare row present
 - ✅ **patrol action exists for knights** — patrol row present
 - ✅ **crew tab lists idle characters** — 2
-- ✅ **an assigned character produces while you play** — 1 -> 9
+- ✅ **crew tab shows the hero row** — hero row
+- ✅ **roster marks the hero** — HERO tag
+- ✅ **an assigned character produces while you play** — 1 -> 8
 - ✅ **two workers show a shared task line** — 2 of 2 assigned 
-- ✅ **per-hour rate is shown per worker** — 2 of 2 assigned · second worker on a task earns 70% | 🌿 Pick Herbs · 17486 herb
-- ✅ **unassigning stops that worker** — 13 -> 13
+- ✅ **assigned characters are tagged CREW** — 2
+- ✅ **per-hour rate is shown per worker** — plays the action card · +15% xp · handles the dungeon | 2 of 2 assigned · second
+- ✅ **unassigning stops that worker** — 12 -> 12
 - ✅ **no console or page errors** — none
 
 ## Look at these

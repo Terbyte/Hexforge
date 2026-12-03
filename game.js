@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = '0.11.2';
+  var BUILD = '0.11.6';
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -77,6 +77,7 @@
   var CREW_MULT = [1.0, 0.7, 0.45];   // 1st, 2nd, 3rd worker on the same task
   var CREW_MAX = 3;
   var CREW_XP = 0.35;                 // crew earn a third of the xp a hero would
+  var HERO_XP = 1.15;                 // the character you play earns 15% more
 
   var RANDOM_NAMES = [
     'Maeve', 'Rook', 'Sable', 'Corvin', 'Wren', 'Ashe', 'Dorian', 'Lys',
@@ -458,7 +459,7 @@
     for (var k in a.give) add(k, a.give[k]);
     var kc = (a.keyChance != null) ? a.keyChance : (a.skill === 'forage' ? 0.08 : 0);
     if (kc > 0 && Math.random() < kc * classBonus(ch, 'key')) add('key', 1);
-    addXp(ch, a.skill, xpGainFor(a));
+    addXp(ch, a.skill, xpGainFor(a) * HERO_XP);
     bumpTasks(a);
     return true;
   }
@@ -706,10 +707,28 @@
     }
     Array.prototype.forEach.call(box.children, function (b, i) {
       if (b.classList.contains('add')) return;
+      var c = S.chars[i];
       b.classList.toggle('on', i === S.active);
-      b.classList.toggle('locked', i !== S.active && lockLeft(S.chars[i]) > 0);
+      b.classList.toggle('locked', i !== S.active && lockLeft(c) > 0);
+
+      // HERO / CREW tag has to follow state, not only the first build
+      var nameEl = b.querySelector('b');
+      var tag = nameEl.querySelector('.rtag');
+      var want = i === S.active ? 'HERO' : (c.crew ? 'CREW' : null);
+      if (want) {
+        if (!tag) {
+          tag = document.createElement('em');
+          tag.className = 'rtag';
+          nameEl.appendChild(tag);
+        }
+        tag.textContent = want;
+        tag.className = 'rtag' + (want === 'CREW' ? ' crew' : '');
+      } else if (tag) {
+        tag.remove();
+      }
+
       var act = b.querySelector('.rst-act');
-      var txt = rosterActivity(S.chars[i], i);
+      var txt = rosterActivity(c, i);
       if (act.textContent !== txt) act.textContent = txt;
     });
   }
@@ -747,9 +766,9 @@
         ['XP / MIN', '+' + Math.round(perMin)],
         ['CYCLES THIS RUN', String((ch.act && ch.act.done) || 0)]
       ]);
-      $('xpFill').style.width = Math.min(100, (st.xp / need) * 100) + '%';
-      $('xpTxt').textContent = 'next level ' + Math.floor(st.xp) + ' / ' + need + ' (' +
-        Math.round((st.xp / need) * 100) + '%)';
+      var xf = $('xpFill'), xt = $('xpTxt');
+      if (xf) xf.style.width = Math.min(100, (st.xp / need) * 100) + '%';
+      if (xt) xt.textContent = 'next level ' + Math.floor(st.xp) + ' / ' + need;
     } else {
       $('kSkill').textContent = 'STANDBY';
       var lastA = ch.last ? actionById(ch.last) : null;
@@ -778,14 +797,15 @@
         ['GOLD', fmt(S.gold)],
         ['SIGILS', fmt(S.sigils)]
       ]);
-      $('xpFill').style.width = Math.min(100, (st2.xp / need2) * 100) + '%';
-      $('xpTxt').textContent = SKILLS[kk].name + ' LV ' + st2.lvl + ' · ' + Math.floor(st2.xp) + ' / ' + need2 + ' xp';
+      var xf2 = $('xpFill'), xt2 = $('xpTxt');
+      if (xf2) xf2.style.width = Math.min(100, (st2.xp / need2) * 100) + '%';
+      if (xt2) xt2.textContent = SKILLS[kk].name + ' LV ' + st2.lvl;
     }
   }
 
   function statCells(pairs) {
     var box = $('actStats');
-    if (!box) return;
+    if (!box) return;   // card is deliberately minimal now
     var sig = pairs.map(function (p) { return p.join('='); }).join('|');
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
@@ -1045,7 +1065,14 @@
       return '<option value="' + a.id + '">' + a.name + ' · ' + a.skill + '</option>';
     }).join('');
 
-    var html = '<div class="row"><div class="ticon">👥</div><div class="rbody">' +
+    var hero = cm();
+    var html = '';
+    if (hero) {
+      html += '<div class="row herotag"><div class="ticon">' + artImg(hero.clsKey, hero.icon) + '</div>' +
+        '<div class="rbody"><div class="rname">' + hero.name + ' <em class="rimem">HERO</em></div>' +
+        '<div class="rmeta">plays the action card · +15% xp · handles the dungeon</div></div></div>';
+    }
+    html += '<div class="row"><div class="ticon">👥</div><div class="rbody">' +
       '<div class="rname">Crew</div>' +
       '<div class="rmeta">' + (idle.length
         ? idle.filter(function (o) { return o.c.crew; }).length + ' of ' + idle.length + ' assigned · second worker on a task earns 70%'
@@ -1600,7 +1627,7 @@
         (c.power > 1 ? '+' + Math.round((c.power - 1) * 100) + '% atk' : '')) +
       '</b></div>';
 
-    body += '<p class="fine">' + (isActive ? 'This is your active character.'
+    body += '<p class="fine">' + (isActive ? 'HERO — you play this one. +15% xp, handles the dungeon.'
       : wait > 0 ? 'Locked — take over in ' + Math.ceil(wait / 1000) + 's'
       : 'Ready to take over.') + '</p>';
 

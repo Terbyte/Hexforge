@@ -392,8 +392,8 @@ async function wallet(page) {
   await p8.waitForTimeout(1300);
   const fastDelta = (await wallet(p8)) - herbBefore;
   check('speed x10 really accelerates the loop', fastDelta >= 2, '+' + fastDelta + ' herbs in 1.3s (x1 would be 0)');
-  const statCount = await p8.locator('#actStats .stat').count();
-  check('card shows live stats', statCount === 4, statCount + ' stats');
+  const statCount = await p8.locator('#actStats .stat').count().catch(() => 0);
+  check('card is minimal (no stat grid)', statCount === 0, statCount + ' stats');
   const cardVisible = await p8.locator('#card').isVisible();
   check('action card is visible after creating a character', cardVisible, 'visible=' + cardVisible);
 
@@ -575,6 +575,8 @@ async function wallet(page) {
   await p12.goto(BASE + '/?crew=' + Date.now());
   await p12.waitForSelector('#panelCrew .row');
   check('crew tab lists idle characters', await p12.locator('#panelCrew .crewsel').count() === 2, await p12.locator('#panelCrew .crewsel').count());
+  check('crew tab shows the hero row', await p12.locator('#panelCrew .herotag').count() === 1, 'hero row');
+  check('roster marks the hero', await p12.locator('.rost.on .rtag').first().textContent() === 'HERO', 'HERO tag');
 
   // assign both to the same task
   await p12.selectOption('#panelCrew .crewsel >> nth=0', 'pick');
@@ -588,6 +590,7 @@ async function wallet(page) {
   await p12.waitForTimeout(400);
   const crewTxt = (await p12.textContent('#panelCrew')).replace(/\s+/g, ' ');
   check('two workers show a shared task line', /2 of 2 assigned/.test(crewTxt), (crewTxt.match(/\d of \d assigned[^·]*/) || ['none'])[0]);
+  check('assigned characters are tagged CREW', await p12.locator('.rost .rtag.crew').count() === 2, await p12.locator('.rost .rtag.crew').count());
 
   // second worker earns 70%
   const rates = await p12.evaluate(() => {

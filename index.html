@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://hexforge.luministudio.my/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='48' font-size='48'>🜏</text></svg>">
-<link rel="stylesheet" href="style.css?v=0.11.2">
+<link rel="stylesheet" href="style.css?v=0.11.6">
 <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -62,12 +62,6 @@
       <button class="tab" data-tab="tasks"><span class="tic">📜</span><span class="tname">Contracts</span><span class="badge" id="taskBadge"></span></button>
       </div>
 
-      <div class="side-sec">Characters</div>
-      <div class="side-chars" id="roster"></div>
-
-      <div class="side-sec">Inventory</div>
-      <div class="side-inv" id="sideInv"></div>
-
       <div class="side-foot">
         <span>Everything saves locally</span>
       </div>
@@ -87,12 +81,10 @@
           <div class="prog"><i id="progFill"></i></div>
           <div class="progtop"><span id="progLeft">—</span><span id="progPct">0%</span></div>
         </div>
-        <div class="stats" id="actStats"></div>
         <div class="cardbtns">
           <button class="btn primary" id="btnAct">START</button>
           <button class="btn ghost" id="btnStop">STOP</button>
         </div>
-        <div class="xpwrap"><div class="xpbar"><i id="xpFill"></i></div><span id="xpTxt">0 / 45 xp</span></div>
       </div>
 
       <div class="queue" id="queue"></div>
@@ -119,6 +111,12 @@
       <div class="rpanel" id="rChar"></div>
       <div class="rpanel hidden" id="rInv"></div>
       <div class="rpanel hidden" id="rShop"></div>
+
+      <div class="rail-sec">Characters</div>
+      <div class="rail-chars" id="roster"></div>
+
+      <div class="rail-sec">Inventory</div>
+      <div class="rail-inv" id="sideInv"></div>
     </aside>
 
   </div>
@@ -236,6 +234,6 @@
     });
   }
 </script>
-<script src="game.js?v=0.11.2"></script>
+<script src="game.js?v=0.11.6"></script>
 </body>
 </html>

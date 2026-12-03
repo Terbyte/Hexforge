@@ -322,10 +322,16 @@ async function wallet(page) {
   const acts7 = await p7.$$eval('.rost .rst-act', els => els.map(e => e.textContent.trim()));
   check('parked under a minute is locked', /🔒/.test(acts7[1]) && /\ds/.test(acts7[1]), acts7[1]);
   await p7.locator('.rost').nth(1).click();
-  await p7.waitForTimeout(300);
+  await p7.waitForTimeout(400);
   const stillMaeve = await p7.textContent('.rost.on b');
   check('locked character refuses the switch', /Maeve/.test(stillMaeve), stillMaeve.trim());
-  check('lock explains itself', /locked/.test(await p7.textContent('#hint')), (await p7.textContent('#hint')).trim());
+  check('locked character opens its sheet', await p7.locator('#charPanel.show').count() === 1, 'sheet shown');
+  const sheet = (await p7.textContent('#charBody')).replace(/\s+/g, ' ');
+  check('sheet shows the locked character stats', /Rook/.test(sheet) && /Total level/.test(sheet) && /Foraging/.test(sheet), sheet.slice(0, 70));
+  check('sheet shows the lock countdown', /Locked/.test(sheet), (sheet.match(/Locked[^.]*/) || ['none'])[0]);
+  check('take over is disabled while locked', await p7.locator('#charTake').isDisabled(), 'disabled');
+  await p7.click('#charClose');
+  await p7.waitForTimeout(300);
 
   // quantity: + twice -> 3, ADD -> queue shows x3
   const plus = p7.locator('#panelForage .row').first().locator('.step[data-step="1"]');

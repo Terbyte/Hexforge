@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 81/81 checks · https://hexforge.luministudio.my
-run 2026-12-03 11:02 UTC
+**PASS** · 84/84 checks · https://hexforge.luministudio.my
+run 2026-12-03 11:08 UTC
 
 ## What was proven by playing it
 
@@ -13,7 +13,7 @@ run 2026-12-03 11:02 UTC
 - ✅ **class tree offered (beginner + 4)** — 5
 - ✅ **beginner is selected by default** — beginner on
 - ✅ **tier 1 locked at creation** — witch disabled
-- ✅ **random name button fills the field** — Wren
+- ✅ **random name button fills the field** — Fenn
 - ✅ **creating a character fills the roster** — 1
 - ✅ **the created class is applied** — 🧭 MaeveBeginneridle · no action
 - ✅ **a second slot is offered** — add tile present
@@ -55,7 +55,10 @@ run 2026-12-03 11:02 UTC
 - ✅ **parked claim credits the bank** — 2160
 - ✅ **parked under a minute is locked** — 🔒 Foraging 40s
 - ✅ **locked character refuses the switch** — W Maeve
-- ✅ **lock explains itself** — Rook is locked — 40s until the payout is ready
+- ✅ **locked character opens its sheet** — sheet shown
+- ✅ **sheet shows the locked character stats** — RRookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 0
+- ✅ **sheet shows the lock countdown** — Locked — take over in 40sLOCKEDCLOSE
+- ✅ **take over is disabled while locked** — disabled
 - ✅ **stepper reaches 3** — 3
 - ✅ **queue stores the quantity** — now🌿 Pick Herbs3 leftnothing waiting
 - ✅ **queue shows what is running now** — now🌿 Pick Herbs3 left

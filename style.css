@@ -425,6 +425,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
   background:#171128;border:1px solid #2a2142;border-radius:8px}
 .charhead b{display:block;font-size:13.5px}
 .charhead span{display:block;font-size:9.5px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+.rimem{font-style:normal;color:var(--dim);font-size:9.5px;margin-left:4px}
 .rnote{font-size:9.5px;color:var(--dim);margin:8px 0 0;line-height:1.45}
 .shopitem{padding:6px 8px}
 .shopitem em{display:block;font-style:normal;font-size:9.5px;color:var(--gold);margin-top:2px}

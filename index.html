@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://hexforge.luministudio.my/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='48' font-size='48'>🜏</text></svg>">
-<link rel="stylesheet" href="style.css?v=0.9.3">
+<link rel="stylesheet" href="style.css?v=0.9.4">
 <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -164,6 +164,13 @@
   </div>
 </div>
 
+<!-- character sheet (read-only until unlocked) -->
+<div class="overlay" id="charPanel">
+  <div class="modal">
+    <div id="charBody"></div>
+  </div>
+</div>
+
 <!-- choose class -->
 <div class="overlay" id="specPanel">
   <div class="modal">
@@ -227,6 +234,6 @@
     });
   }
 </script>
-<script src="game.js?v=0.9.3"></script>
+<script src="game.js?v=0.9.4"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T11:02:48.110Z",
+  "when": "2026-12-03T11:08:52.202Z",
   "pass": true,
   "checks": [
     {
@@ -46,7 +46,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Wren"
+      "detail": "Fenn"
     },
     {
       "name": "creating a character fills the roster",
@@ -254,9 +254,24 @@
       "detail": "W Maeve"
     },
     {
-      "name": "lock explains itself",
+      "name": "locked character opens its sheet",
       "ok": true,
-      "detail": "Rook is locked — 40s until the payout is ready"
+      "detail": "sheet shown"
+    },
+    {
+      "name": "sheet shows the locked character stats",
+      "ok": true,
+      "detail": "RRookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 0"
+    },
+    {
+      "name": "sheet shows the lock countdown",
+      "ok": true,
+      "detail": "Locked — take over in 40sLOCKEDCLOSE"
+    },
+    {
+      "name": "take over is disabled while locked",
+      "ok": true,
+      "detail": "disabled"
     },
     {
       "name": "stepper reaches 3",

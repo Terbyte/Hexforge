@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = '0.9.3';
+  var BUILD = '0.9.4';
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -1388,14 +1388,85 @@
     });
   }
 
+  function openCharSheet(i) {
+    var panel = $('charPanel');
+    if (!panel) return;
+    panel.dataset.idx = String(i);
+    panel.classList.add('show');
+    renderCharSheet();
+  }
+
+  function renderCharSheet() {
+    var panel = $('charPanel');
+    if (!panel || !panel.classList.contains('show')) return;
+    var i = Number(panel.dataset.idx);
+    var ch = S.chars[i];
+    if (!ch) { panel.classList.remove('show'); return; }
+
+    var c = CLASSES[ch.clsKey] || CLASSES.beginner;
+    var wait = lockLeft(ch);
+    var isActive = i === S.active;
+    var a = ch.act ? actionById(ch.act.id) : null;
+    var body = '<div class="charhead"><span class="cicon">' + ch.icon + '</span>' +
+      '<div><b>' + ch.name + '</b><span>' + c.name +
+      (c.tier === 0 ? ' · starting class' : ' · tier ' + c.tier) + '</span></div></div>';
+
+    body += '<div class="ritem"><span>Total level</span><b>' + totalLevel(ch) + '</b></div>';
+    body += '<div class="ritem"><span>Best at</span><b>' + c.best + '</b></div>';
+    ['forage', 'alch', 'delve'].forEach(function (k) {
+      var st = ch.skills[k];
+      var need = xpNeed(st.lvl);
+      body += '<div class="ritem"><span>' + SKILLS[k].name + '</span><b>LV ' + st.lvl +
+              ' <em class="pct">' + Math.round((st.xp / need) * 100) + '%</em></b></div>';
+    });
+    body += '<div class="ritem"><span>Activity</span><b>' +
+      (a ? a.icon + ' ' + a.name : 'idle') + '</b></div>';
+    if (a && !isActive) {
+      body += '<div class="ritem"><span>Working for</span><b>' + dur(Date.now() - (ch.seenAt || Date.now())) + '</b></div>';
+      var rep = computeOffline(ch);
+      if (rep) {
+        var bits = [];
+        for (var k2 in rep.gained) bits.push('+' + fmt(rep.gained[k2]) + ' ' + label(k2, rep.gained[k2]));
+        body += '<div class="ritem"><span>Pending</span><b>' + (bits.join(' · ') || '—') + '</b></div>';
+      }
+    }
+    body += '<div class="ritem"><span>Class bonus</span><b>' +
+      (ch.clsKey === 'beginner' ? 'none yet' :
+        (c.xp.alch > 1 ? '+' + Math.round((c.xp.alch - 1) * 100) + '% alch ' : '') +
+        (c.xp.forage > 1 ? '+' + Math.round((c.xp.forage - 1) * 100) + '% forage ' : '') +
+        (c.xp.delve > 1 ? '+' + Math.round((c.xp.delve - 1) * 100) + '% delve ' : '') +
+        (c.power > 1 ? '+' + Math.round((c.power - 1) * 100) + '% atk' : '')) +
+      '</b></div>';
+
+    body += '<p class="fine">' + (isActive ? 'This is your active character.'
+      : wait > 0 ? 'Locked — take over in ' + Math.ceil(wait / 1000) + 's'
+      : 'Ready to take over.') + '</p>';
+
+    body += '<button class="btn primary wide" id="charTake"' +
+      (isActive || wait > 0 ? ' disabled' : '') + '>' +
+      (isActive ? 'ACTIVE' : wait > 0 ? 'LOCKED' : 'TAKE OVER') + '</button>';
+    body += '<button class="btn ghost wide" id="charClose">CLOSE</button>';
+
+    $('charBody').innerHTML = body;
+    var take = $('charTake');
+    if (take) take.onclick = function () {
+      $('charPanel').classList.remove('show');
+      switchChar(i);
+    };
+    var close = $('charClose');
+    if (close) close.onclick = function () { $('charPanel').classList.remove('show'); };
+
+    if (wait > 0) setTimeout(renderCharSheet, 500);
+  }
+
   function switchChar(i) {
-    if (i === S.active) return;
+    if (i === S.active) { openCharSheet(i); return; }
     if (S.run) bankRun(true);
     var now = Date.now();
     var target = S.chars[i];
     var wait = lockLeft(target);
     if (wait > 0) {
-      flashHint(target.name + ' is locked — ' + Math.ceil(wait / 1000) + 's until the payout is ready');
+      openCharSheet(i);
       return;
     }
     var old = cm();

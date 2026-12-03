@@ -28,3 +28,35 @@ Each session appends below.
   are recomputed on xp gain only (fine — they are pure functions of class + skill levels);
   the pre-existing "wipe keeps half" check could rarely race a 12% boss-floor win, so it now
   retries in a fresh save instead of failing the build.
+
+## 02:05 — M2 equipment
+- **Three slots per character** (`weapon · armour · charm`), stored on the char object as
+  `gear` plus a `bag` array. Old saves get empty slots on load (gate proves a pre-M2 save
+  opens with 3 empty cards and no console error).
+- **Drops:** every boss floor always drops; plain floors drop at **30%**. `tier = ceil(floor/5)`
+  (floor 5 → T1, floor 7 → T2 — both observed in the gate). Rarity common 70 / rare 24 / epic 6
+  on plain floors, and 40 / 40 / 20 on bosses. Item value = base × rarity multiplier
+  (1.0 / 1.65 / 2.60) × a ±10% roll, base `3+3.4·tier` attack, `2.4+2.8·tier` defence,
+  `7+7.5·tier` hp. Names come from the class (Knight "Bastion Blade"/"Ironhide", Witch
+  "Hexwood Wand"/"Hexweave Robe", …).
+- **Stats:** weapon attack lands *after* the class multiplier, so the printed number is
+  exactly what the Attack line gains — a seeded epic +40 weapon moved the sheet 231 → 271 in
+  the gate. Armour adds Defence, charm adds HP; win chance is recomputed from `power()` and
+  the Gear tab prints the delta (floor 10: 57% with the weapon, **+4% from gear**). Defeat
+  never strips gear — only the unbanked pile.
+- **Gear tab** in the right rail (Character | **Gear** | Inventory): totals strip, win-chance
+  line, three slot cards with rarity colouring, per-card UNEQUIP, and the bag list with EQUIP.
+  Empty cards say how gear arrives ("every boss floor drops one"). Equip/unequip both survive
+  a reload (tested twice in the gate).
+- gate: **120/120 PASS** · build **0.16.0** · deployed, and re-verified on production
+  (BASE=https://hexforge.luministudio.my → GATE PASSED).
+- new gate checks (15): 3 empty slots + empty-state copy · epic weapon = +40 Attack · Character
+  tab names the bonus · Gear tab lists item/stat · win-chance delta shown · Gear totals match
+  the sheet · drop waits in bag · EQUIP moves exactly its value (231 → 249 for +18) · equip
+  survives reload · unequip survives reload · phone 0px overflow · boss floor always drops ·
+  drop visible in Gear tab · tier follows depth.
+- known gaps: no sell value / Bag tab yet (that is M3) and the bag is capped at 40 silently;
+  gear uses glyph tiles (⚔ 🛡 ✦) rather than generated art — the art pipeline wants RM 0.27
+  per icon and M2 did not need it; the pre-existing "winning climbs the floor" check was
+  racing speed ×50 (a read always landed right after the wipe) so it now polls the panel and
+  restarts the run instead of sampling once.

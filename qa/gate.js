@@ -48,19 +48,22 @@ async function wallet(page) {
   await page.click('#welStart');
   check('onboarding dismisses', await page.locator('#welcome.show').count() === 0, 'closed');
   check('account starts with no character', await page.locator('#createPanel.show').count() === 1, 'create panel shown');
-  check('all four classes offered', await page.locator('#classGrid .ccard').count() === 4, await page.locator('#classGrid .ccard').count());
+  check('class tree offered (beginner + 4)', await page.locator('#classGrid .ccard').count() === 5, await page.locator('#classGrid .ccard').count());
+  check('beginner is selected by default', await page.locator('.ccard[data-cls="beginner"].on').count() === 1, 'beginner on');
+  check('tier 1 locked at creation', await page.locator('.ccard[data-cls="witch"]').isDisabled(), 'witch disabled');
+  await page.click('#nameDice');
+  const diceName = await page.inputValue('#newName');
+  check('random name button fills the field', diceName.length > 2, diceName);
   await page.fill('#newName', 'Maeve');
-  await page.click('.ccard[data-cls="witch"]');
   await page.click('#createBtn');
   await page.waitForTimeout(500);
   check('creating a character fills the roster', await page.locator('.rost:not(.add)').count() === 1, await page.locator('.rost:not(.add)').count());
-  check('the created class is applied', /Witch/.test(await page.textContent('.rost.on')), (await page.textContent('.rost.on')).replace(/\s+/g, ' ').trim());
+  check('the created class is applied', /Beginner/i.test(await page.textContent('.rost.on')), (await page.textContent('.rost.on')).replace(/\s+/g, ' ').trim());
   check('a second slot is offered', await page.locator('.rost.add').count() === 1, 'add tile present');
 
   await page.click('.rost.add');
   await page.waitForTimeout(300);
   await page.fill('#newName', 'Rook');
-  await page.click('.ccard[data-cls="knight"]');
   await page.click('#createBtn');
   await page.waitForTimeout(400);
   check('second character can be created', await page.locator('.rost:not(.add)').count() === 2, await page.locator('.rost:not(.add)').count());
@@ -385,6 +388,8 @@ async function wallet(page) {
   check('speed x10 really accelerates the loop', fastDelta >= 2, '+' + fastDelta + ' herbs in 1.3s (x1 would be 0)');
   const statCount = await p8.locator('#actStats .stat').count();
   check('card shows live stats', statCount === 4, statCount + ' stats');
+  const cardVisible = await p8.locator('#card').isVisible();
+  check('action card is visible after creating a character', cardVisible, 'visible=' + cardVisible);
 
   // queue: two entries, tap the second to delete it
   await p8.locator('.tab[data-tab="alch"]') && null;
@@ -487,6 +492,61 @@ async function wallet(page) {
         wiped ? 'gold=' + walletAtWipe + ' expected ' + expectedHalf : 'no wipe in 8 fights');
   check('a wipe ends the run', wiped, wiped ? 'run cleared' : 'still running');
   await ctx10.close();
+
+  // ---------- v0.9.0: class tree, character tab, shop, new activities ----------
+  const ctx11 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p11 = await ctx11.newPage();
+  p11.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p11.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p11.addInitScript(() => {
+    if (localStorage.getItem('hexforge-v1')) return;
+    localStorage.setItem('hexforge-v1', JSON.stringify({
+      v: 1, t: Date.now(), lastSeen: Date.now(), active: 0, rig: 0, speed: 1,
+      account: { name: 'Tester', created: Date.now() },
+      chars: [{ name: 'Maeve', cls: 'Beginner', clsKey: 'beginner', icon: '🧭', seenAt: Date.now(),
+                skills: { forage: { lvl: 4, xp: 0 }, alch: { lvl: 3, xp: 0 }, delve: { lvl: 3, xp: 0 } },
+                act: null, queue: [] }],
+      inv: { herb: 0, potion: 0, key: 2 }, gold: 200, sigils: 0, rig: 0, run: null,
+      tasks: { list: [], next: Date.now() + 3600000 }, tab: 'forage'
+    }));
+  });
+  await p11.goto(BASE + '/?v9=' + Date.now());
+  await p11.waitForSelector('#rChar');
+
+  check('character tab is the default', await p11.locator('.rtab.active').textContent() === 'Character', await p11.locator('.rtab.active').textContent());
+  const charTxt = (await p11.textContent('#rChar')).replace(/\s+/g, ' ');
+  check('character tab shows name and class', /Maeve/.test(charTxt) && /Beginner/.test(charTxt), charTxt.slice(0, 60));
+  check('character tab shows currency', /Gold/.test(charTxt) && /200/.test(charTxt), 'gold shown');
+
+  // total level 10 → choose a path
+  check('specialise prompt appears at level 10', await p11.locator('#specBtn').count() === 1, 'button present');
+  await p11.click('#specBtn');
+  await p11.waitForSelector('#specPanel.show');
+  check('four tier-1 paths offered', await p11.locator('#specGrid .ccard').count() === 4, await p11.locator('#specGrid .ccard').count());
+  await p11.click('#specGrid .ccard[data-cls="witch"]');
+  await p11.waitForTimeout(400);
+  const afterSpec = (await p11.textContent('#rChar')).replace(/\s+/g, ' ');
+  check('choosing a path changes the class', /Witch/.test(afterSpec), afterSpec.slice(0, 40));
+
+  // shop
+  await p11.click('.rtab[data-r="shop"]');
+  await p11.waitForTimeout(300);
+  check('shop lists three items', await p11.locator('#rShop .shopitem').count() === 3, await p11.locator('#rShop .shopitem').count());
+  const goldBefore11 = Number((await p11.textContent('#wGold')).replace(/[^0-9]/g, ''));
+  await p11.locator('#rShop .buybtn').first().click();
+  await p11.waitForTimeout(400);
+  const goldAfter11 = Number((await p11.textContent('#wGold')).replace(/[^0-9]/g, ''));
+  check('buying a key costs 45 gold', goldBefore11 - goldAfter11 === 45, goldBefore11 + ' -> ' + goldAfter11);
+
+  // new activities
+  await p11.click('.tab[data-tab="forage"]');
+  await p11.waitForTimeout(300);
+  const forageTxt = await p11.textContent('#panelForage');
+  check('snare action exists for rangers', /Set Snares/.test(forageTxt), 'snare row present');
+  await p11.click('.tab[data-tab="delve"]');
+  await p11.waitForTimeout(400);
+  check('patrol action exists for knights', /Patrol Road/.test(await p11.textContent('#panelDelve')), 'patrol row present');
+  await ctx11.close();
 
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');
   await browser.close();

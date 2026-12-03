@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 67/67 checks · https://hexforge.luministudio.my
-run 2026-12-03 10:44 UTC
+**PASS** · 81/81 checks · https://hexforge.luministudio.my
+run 2026-12-03 10:58 UTC
 
 ## What was proven by playing it
 
@@ -10,9 +10,12 @@ run 2026-12-03 10:44 UTC
 - ✅ **onboarding states the goal** — 🎯 Clear the Wispwood and take down the first bo
 - ✅ **onboarding dismisses** — closed
 - ✅ **account starts with no character** — create panel shown
-- ✅ **all four classes offered** — 4
+- ✅ **class tree offered (beginner + 4)** — 5
+- ✅ **beginner is selected by default** — beginner on
+- ✅ **tier 1 locked at creation** — witch disabled
+- ✅ **random name button fills the field** — Nyra
 - ✅ **creating a character fills the roster** — 1
-- ✅ **the created class is applied** — 🧙 MaeveWitchidle · no action
+- ✅ **the created class is applied** — 🧭 MaeveBeginneridle · no action
 - ✅ **a second slot is offered** — add tile present
 - ✅ **second character can be created** — 2
 - ✅ **slots full hides the add tile** — no add tile
@@ -23,8 +26,8 @@ run 2026-12-03 10:44 UTC
 - ✅ **first action is startable** — RUN
 - ✅ **cycle pays out** — +2 herbs
 - ✅ **switched character is idle** — No action running
-- ✅ **left character locks for a minute** — active after tap: 🛡 Rook
-- ✅ **locked tile keeps showing her action** — 🧙 MaeveWitch🔒 Foraging 60s
+- ✅ **left character locks for a minute** — active after tap: 🧭 Rook
+- ✅ **locked tile keeps showing her action** — 🧭 MaeveBeginner🔒 Foraging 60s
 - ✅ **no horizontal overflow** — 0px
 - ✅ **offline modal appears** — shown=1
 - ✅ **cap is stated** — Pick Herbs · away 11h 0m · ran at 60% · cap 8h
@@ -62,6 +65,7 @@ run 2026-12-03 10:44 UTC
 - ✅ **developer panel opens** — open
 - ✅ **speed x10 really accelerates the loop** — +4 herbs in 1.3s (x1 would be 0)
 - ✅ **card shows live stats** — 4 stats
+- ✅ **action card is visible after creating a character** — visible=true
 - ✅ **tapping a queued action deletes it** — 2 -> 1
 - ✅ **delve tab shows keys, floor and win chance** — ⚔️Wispwoodfloor 4 · boss 2 · 84% · pw 98🔑6💰Unbanked+100 go
 - ✅ **carried loot is shown before banking** — +100 gold 
@@ -69,8 +73,18 @@ run 2026-12-03 10:44 UTC
 - ✅ **BANK ends the run** — run cleared
 - ✅ **winning climbs the floor** — floor 4 after retries
 - ✅ **loot piles up unbanked** — +60 gold 
-- ✅ **a wipe keeps half the pile** — gold=50 expected 50
+- ✅ **a wipe keeps half the pile** — gold=510 expected 510
 - ✅ **a wipe ends the run** — run cleared
+- ✅ **character tab is the default** — Character
+- ✅ **character tab shows name and class** — 🧭MaeveBeginner · starting classTotal level10Best atEverythi
+- ✅ **character tab shows currency** — gold shown
+- ✅ **specialise prompt appears at level 10** — button present
+- ✅ **four tier-1 paths offered** — 4
+- ✅ **choosing a path changes the class** — 🧙MaeveWitch · tier 1Total level10Best a
+- ✅ **shop lists three items** — 3
+- ✅ **buying a key costs 45 gold** — 200 -> 155
+- ✅ **snare action exists for rangers** — snare row present
+- ✅ **patrol action exists for knights** — patrol row present
 - ✅ **no console or page errors** — none
 
 ## Look at these

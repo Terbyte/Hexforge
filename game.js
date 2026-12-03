@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = '0.8.0';
+  var BUILD = '0.9.1';
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -36,16 +36,42 @@
 
   // ---- classes ----
   var CLASSES = {
-    witch:  { name: 'Witch',  icon: '🧙', blurb: 'Brews faster, richer potions.',
-              xp: { alch: 1.25, forage: 1.0, delve: 1.0 }, key: 1.0, power: 1.0 },
-    knight: { name: 'Knight', icon: '🛡', blurb: 'Hits harder, survives deeper.',
-              xp: { alch: 1.0, forage: 1.0, delve: 1.25 }, key: 1.0, power: 1.18 },
-    ranger: { name: 'Ranger', icon: '🏹', blurb: 'Finds more keys while foraging.',
-              xp: { alch: 1.0, forage: 1.2, delve: 1.0 }, key: 1.9, power: 1.0 },
-    mage:   { name: 'Mage',   icon: '🔮', blurb: 'Balanced, stronger with every skill.',
-              xp: { alch: 1.12, forage: 1.12, delve: 1.12 }, key: 1.0, power: 1.08 }
+    beginner: { name: 'Beginner', icon: '🧭', tier: 0, best: 'Everything, weakly',
+                blurb: 'No bonuses, no penalties. Pick a path at total level 10.',
+                xp: { alch: 1, forage: 1, delve: 1 }, key: 1, power: 1 },
+    witch:    { name: 'Witch',  icon: '🧙', tier: 1, best: 'Alchemy · brewing',
+                blurb: '+25% alchemy xp, so potions come faster and fund everything.',
+                xp: { alch: 1.25, forage: 1.0, delve: 1.0 }, key: 1.0, power: 1.0 },
+    knight:   { name: 'Knight', icon: '🛡', tier: 1, best: 'Combat · Wispwood',
+                blurb: '+25% delve xp and +18% attack — pushes to deeper floors.',
+                xp: { alch: 1.0, forage: 1.0, delve: 1.25 }, key: 1.0, power: 1.18 },
+    ranger:   { name: 'Ranger', icon: '🏹', tier: 1, best: 'Foraging · keys',
+                blurb: '+20% foraging xp and nearly double key drops, so runs never stall.',
+                xp: { alch: 1.0, forage: 1.2, delve: 1.0 }, key: 1.9, power: 1.0 },
+    mage:     { name: 'Mage',   icon: '🔮', tier: 1, best: 'Everything, evenly',
+                blurb: '+12% to all three skills and a small attack bonus.',
+                xp: { alch: 1.12, forage: 1.12, delve: 1.12 }, key: 1.0, power: 1.08 }
   };
+  // tier 2 is designed, not built — the UI shows it as planned
+  var TIER2 = [
+    { name: 'Hexbinder', from: 'witch',  note: 'curses that raise dungeon loot' },
+    { name: 'Warden',    from: 'knight', note: 'shields a run: one wipe forgiven' },
+    { name: 'Trapper',   from: 'ranger', note: 'passive key income while parked' },
+    { name: 'Archmage',  from: 'mage',   note: 'casts between skill checks' }
+  ];
+  var SPEC_LEVEL = 10;
   var SLOT_FREE = 2;
+
+  var RANDOM_NAMES = [
+    'Maeve', 'Rook', 'Sable', 'Corvin', 'Wren', 'Ashe', 'Dorian', 'Lys',
+    'Fenn', 'Isolde', 'Bram', 'Nyra', 'Kestrel', 'Orin', 'Vesper', 'Thorne',
+    'Mira', 'Galen', 'Sorrel', 'Elias', 'Nyx', 'Rhea', 'Tobin', 'Willa'
+  ];
+  function randomName() {
+    var n = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+    if (S.chars.some(function (c) { return c.name === n; })) return randomName();
+    return n;
+  }
 
   // ---- dungeon ----
   var DUNGEON = {
@@ -66,12 +92,14 @@
     { id: 'root',    skill: 'forage', name: 'Root Patch',    icon: '🌱', sec: 15, lvl: 4,  give: { herb: 6 } },
     { id: 'moon',    skill: 'forage', name: 'Harvest Moonbloom', icon: '🌸', sec: 30, lvl: 9, give: { herb: 14 } },
     { id: 'thicket', skill: 'forage', name: 'Search Thicket', icon: '🍃', sec: 45, lvl: 16, give: { herb: 26, sigil: 0.2 } },
+    { id: 'snare',   skill: 'forage', name: 'Set Snares',     icon: '🪤', sec: 20, lvl: 6, give: { herb: 5 }, keyChance: 0.22 },
     // alchemy
     { id: 'tonic',   skill: 'alch',   name: 'Brew Tonic',    icon: '🧪', sec: 10, lvl: 1,  cost: { herb: 4 },  give: { potion: 1 } },
     { id: 'elixir',  skill: 'alch',   name: 'Distil Elixir', icon: '⚗️', sec: 25, lvl: 6,  cost: { herb: 10 }, give: { potion: 2 } },
     { id: 'philtre', skill: 'alch',   name: 'Decant Philtre', icon: '🔮', sec: 40, lvl: 13, cost: { herb: 22 }, give: { potion: 5, sigil: 0.35 } },
     // dungeon
-    { id: 'delve',   skill: 'delve',  name: 'Descend',       icon: '⚔️', sec: 18, lvl: 1, cost: { key: 1 }, give: {} }
+    { id: 'delve',   skill: 'delve',  name: 'Descend',       icon: '⚔️', sec: 18, lvl: 1, cost: { key: 1 }, give: {}, fight: true },
+    { id: 'patrol',  skill: 'delve',  name: 'Patrol Road',   icon: '🚩', sec: 15, lvl: 3, give: { gold: 14 } }
   ];
 
   var TABS = ['forage', 'alch', 'sell', 'tasks', 'rig', 'delve'];
@@ -94,9 +122,9 @@
 
   // ---- state ----
   function blankChar(name, clsKey, icon) {
-    var c = CLASSES[clsKey] || CLASSES.witch;
+    var c = CLASSES[clsKey] || CLASSES.beginner;
     return {
-      name: name, cls: c.name, clsKey: (CLASSES[clsKey] ? clsKey : 'witch'), icon: icon || c.icon,
+      name: name, cls: c.name, clsKey: (CLASSES[clsKey] ? clsKey : 'beginner'), icon: icon || c.icon,
       skills: { forage: { lvl: 1, xp: 0 }, alch: { lvl: 1, xp: 0 }, delve: { lvl: 1, xp: 0 } },
       act: null,          // { id, started, repeat }
       seenAt: Date.now(), // last moment this character was the active one
@@ -248,7 +276,7 @@
 
   // ---- xp ----
   function classBonus(ch, kind) {
-    var c = CLASSES[ch && ch.clsKey] || CLASSES.witch;
+    var c = CLASSES[ch && ch.clsKey] || CLASSES.beginner;
     if (kind === 'key') return c.key;
     if (kind === 'power') return c.power;
     return (c.xp && c.xp[kind]) || 1;
@@ -339,9 +367,10 @@
     if (!a) return false;
     if (!canPay(a.cost)) return false;
     pay(a.cost);
-    if (a.skill === 'delve') { resolveFight(ch); return true; }
+    if (a.fight) { resolveFight(ch); return true; }
     for (var k in a.give) add(k, a.give[k]);
-    if (a.skill === 'forage' && Math.random() < 0.08 * classBonus(ch, 'key')) add('key', 1);
+    var kc = (a.keyChance != null) ? a.keyChance : (a.skill === 'forage' ? 0.08 : 0);
+    if (kc > 0 && Math.random() < kc * classBonus(ch, 'key')) add('key', 1);
     addXp(ch, a.skill, xpGainFor(a));
     bumpTasks(a);
     return true;
@@ -952,8 +981,23 @@
       '</div>'
     );
 
+    var dLvl = ch.skills.delve.lvl;
+    html.push(
+      '<div class="row">' +
+        '<div class="ticon">🚩</div>' +
+        '<div class="rbody"><div class="rname">Patrol Road</div>' +
+        '<div class="rmeta">' + (dLvl >= 3
+          ? '15s · +14 gold · no key, no risk'
+          : 'unlocks at Delving LV 3') + '</div>' +
+        (dLvl >= 3 ? '<div class="rctl"><button class="rbtn go" id="patrolBtn">RUN</button></div>' : '') +
+        '</div>' +
+      '</div>'
+    );
+
     panel.innerHTML = html.join('');
 
+    var patrol = panel.querySelector('#patrolBtn');
+    if (patrol) patrol.onclick = function () { startAction('patrol', true); };
     var bank = panel.querySelector('#bankBtn');
     if (bank) bank.onclick = function () { bankRun(false); };
     var go = panel.querySelector('#delveBtn');
@@ -1016,40 +1060,93 @@
   }
 
   function renderRight() {
-    var inv = $('rInv'), stats = $('rStats');
-    if (!inv || !stats) return;
     var ch = cm();
+    if (!ch) return;
 
-    var isig = have('herb') + '|' + have('potion') + '|' + have('key') + '|' + S.gold + '|' + S.sigils;
-    if (inv.dataset.sig !== isig) {
-      inv.dataset.sig = isig;
-      inv.innerHTML =
-        '<div class="rsec">Materials</div>' +
-        rightItem('🌿', 'Herbs', have('herb')) +
-        rightItem('🧪', 'Potions', have('potion')) +
-        rightItem('🔑', 'Keys', have('key')) +
-        '<div class="rsec">Currency</div>' +
-        rightItem('🪙', 'Gold', S.gold) +
-        rightItem('◆', 'Sigils', S.sigils);
+    // ---- character ----
+    var box = $('rChar');
+    if (box) {
+      var c = CLASSES[ch.clsKey] || CLASSES.beginner;
+      var need = xpNeed(ch.skills.forage.lvl);
+      var sig = ch.name + ch.clsKey + totalLevel(ch) + ch.skills.forage.xp + S.gold + S.sigils +
+                (canSpecialise(ch) ? '1' : '0');
+      if (box.dataset.sig !== sig) {
+        box.dataset.sig = sig;
+        box.innerHTML =
+          '<div class="charhead"><span class="cicon">' + ch.icon + '</span>' +
+            '<div><b>' + ch.name + '</b><span>' + c.name +
+              (c.tier === 0 ? ' · starting class' : ' · tier ' + c.tier) + '</span></div>' +
+          '</div>' +
+          '<div class="ritem"><span>Total level</span><b>' + totalLevel(ch) + '</b></div>' +
+          '<div class="ritem"><span>Best at</span><b>' + c.best + '</b></div>' +
+          '<div class="ritem"><span>🪙 Gold</span><b>' + fmt(S.gold) + '</b></div>' +
+          '<div class="ritem"><span>◆ Sigils</span><b>' + fmt(S.sigils) + '</b></div>' +
+          (canSpecialise(ch)
+            ? '<button class="btn primary wide" id="specBtn">CHOOSE YOUR PATH</button>'
+            : '') +
+          (ch.clsKey === 'beginner'
+            ? '<p class="rnote">Reach total level ' + SPEC_LEVEL + ' to pick a class.</p>'
+            : '<p class="rnote">Tier 2 — ' + TIER2.map(function (t) { return t.name; }).join(', ') + ' — planned.</p>');
+        var sb = $('specBtn');
+        if (sb) sb.onclick = showSpec;
+      }
     }
 
-    var s = ['forage', 'alch', 'delve'].map(function (k) {
-      var st = ch.skills[k];
-      var need = xpNeed(st.lvl);
-      return '<div class="ritem"><span>' + SKILLS[k].name + '</span><b>LV ' + st.lvl +
-             ' <span style="color:#5f5878">· ' + Math.round((st.xp / need) * 100) + '%</span></b></div>';
-    }).join('');
-    var ssig = totalLevel(ch) + '|' + ch.skills.forage.xp + '|' + ch.skills.alch.xp + '|' + ch.skills.delve.xp;
-    if (stats.dataset.sig !== ssig) {
-      stats.dataset.sig = ssig;
-      stats.innerHTML =
-        '<div class="rsec">Skills</div>' + s +
-        '<div class="rsec">Account</div>' +
-        '<div class="ritem"><span>Total level</span><b>' + totalLevel(ch) + '</b></div>' +
-        '<div class="ritem"><span>Characters</span><b>' + S.chars.length + '</b></div>' +
-        '<div class="ritem"><span>Rig</span><b>' + (OFFLINE_LADDER[S.rig] || OFFLINE_LADDER[0]).h + 'h</b></div>' +
-        '<div class="ritem"><span>Speed</span><b>×' + (S.speed || 1) + '</b></div>';
+    // ---- inventory ----
+    var inv = $('rInv');
+    if (inv) {
+      var isig = have('herb') + '|' + have('potion') + '|' + have('key') + '|' + S.gold + '|' + S.sigils;
+      if (inv.dataset.sig !== isig) {
+        inv.dataset.sig = isig;
+        inv.innerHTML =
+          '<div class="rsec">Materials</div>' +
+          rightItem('🌿', 'Herbs', have('herb')) +
+          rightItem('🧪', 'Potions', have('potion')) +
+          rightItem('🔑', 'Keys', have('key')) +
+          '<div class="rsec">Currency</div>' +
+          rightItem('🪙', 'Gold', S.gold) +
+          rightItem('◆', 'Sigils', S.sigils) +
+          '<div class="rsec">Skills</div>' +
+          ['forage', 'alch', 'delve'].map(function (k) {
+            var st = ch.skills[k];
+            return '<div class="ritem"><span>' + SKILLS[k].name + '</span><b>LV ' + st.lvl + '</b></div>';
+          }).join('');
+      }
     }
+
+    // ---- shop ----
+    var shop = $('rShop');
+    if (shop) {
+      var ssig = S.gold + '|' + have('key') + '|' + have('potion') + '|' + have('herb');
+      if (shop.dataset.sig !== ssig) {
+        shop.dataset.sig = ssig;
+        shop.innerHTML = '<div class="rsec">Buy</div>' + SHOP.map(function (it) {
+          var afford = S.gold >= it.price;
+          return '<div class="ritem shopitem"><span>' + it.icon + ' ' + it.label +
+                 '<em>' + it.price + ' 🪙</em></span>' +
+                 '<button class="buybtn" data-id="' + it.id + '"' + (afford ? '' : ' disabled') + '>BUY</button></div>';
+        }).join('') +
+        '<p class="rnote">Prices are a gold sink so foraging never stops mattering.</p>';
+        Array.prototype.forEach.call(shop.querySelectorAll('.buybtn'), function (b) {
+          b.onclick = function () { buyShop(b.dataset.id); };
+        });
+      }
+    }
+  }
+
+  var SHOP = [
+    { id: 'key',    icon: '🔑', label: 'Dungeon key', price: 45, give: { key: 1 } },
+    { id: 'potion', icon: '🧪', label: '2 potions',   price: 30, give: { potion: 2 } },
+    { id: 'herb',   icon: '🌿', label: '50 herbs',    price: 40, give: { herb: 50 } }
+  ];
+
+  function buyShop(id) {
+    var item = SHOP.filter(function (s) { return s.id === id; })[0];
+    if (!item || S.gold < item.price) { flashHint('Not enough gold'); return; }
+    S.gold -= item.price;
+    for (var k in item.give) add(k, item.give[k]);
+    save(); render();
+    flashHint('Bought ' + item.label);
   }
 
   function rightItem(icon, label, val) {
@@ -1062,11 +1159,30 @@
         Array.prototype.forEach.call(document.querySelectorAll('.rtab'), function (o) {
           o.classList.toggle('active', o === b);
         });
-        var inv = $('rInv'), st = $('rStats');
-        if (inv) inv.classList.toggle('hidden', b.dataset.r !== 'inv');
-        if (st) st.classList.toggle('hidden', b.dataset.r !== 'stats');
+        ['char', 'inv', 'shop'].forEach(function (r) {
+          var el = $('r' + r.charAt(0).toUpperCase() + r.slice(1));
+          if (el) el.classList.toggle('hidden', b.dataset.r !== r);
+        });
       };
     });
+  }
+
+  function renderSideInv() {
+    var box = $('sideInv');
+    if (!box) return;
+    var sig = have('herb') + '|' + have('potion') + '|' + have('key') + '|' + S.gold + '|' + S.sigils;
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    var rows = [
+      ['🌿', 'Herbs', have('herb')],
+      ['🧪', 'Potions', have('potion')],
+      ['🔑', 'Keys', have('key')],
+      ['🪙', 'Gold', S.gold],
+      ['◆', 'Sigils', S.sigils]
+    ];
+    box.innerHTML = rows.map(function (r) {
+      return '<div class="invrow"><span>' + r[0] + ' ' + r[1] + '</span><b>' + fmt(r[2]) + '</b></div>';
+    }).join('');
   }
 
   function renderWallet() {
@@ -1078,6 +1194,8 @@
 
   function render() {
     if (!cm()) return renderEmpty();
+    var cardEl = $('card');
+    if (cardEl) cardEl.style.display = '';   // renderEmpty hides it; bring it back
     renderRoster();
     renderWallet();
     renderCard();
@@ -1085,6 +1203,7 @@
     renderTop();
     renderSideLevels();
     renderRight();
+    renderSideInv();
     renderPanels();
     renderTasks();
     renderRig();
@@ -1107,17 +1226,29 @@
 
   var newClass = 'witch';
 
+  function classCards(keys, selected, lockFn) {
+    return keys.map(function (k) {
+      var c = CLASSES[k];
+      var locked = lockFn ? lockFn(k) : false;
+      return '<button class="ccard' + (k === selected ? ' on' : '') + (locked ? ' locked' : '') +
+             '" data-cls="' + k + '"' + (locked ? ' disabled' : '') + '>' +
+             '<b><i>' + c.icon + '</i>' + c.name + '</b>' +
+             '<span>' + (locked ? 'unlocks at total level ' + SPEC_LEVEL : c.blurb) + '</span>' +
+             (c.best ? '<em class="best">' + c.best + '</em>' : '') + '</button>';
+    }).join('');
+  }
+
   function showCreate() {
     var panel = $('createPanel');
     if (!panel) return;
     var grid = $('classGrid');
-    newClass = newClass || 'witch';
-    grid.innerHTML = Object.keys(CLASSES).map(function (k) {
-      var c = CLASSES[k];
-      return '<button class="ccard' + (k === newClass ? ' on' : '') + '" data-cls="' + k + '">' +
-             '<b><i>' + c.icon + '</i>' + c.name + '</b><span>' + c.blurb + '</span></button>';
-    }).join('');
+    newClass = 'beginner';
+    grid.innerHTML = classCards(['beginner', 'witch', 'knight', 'ranger', 'mage'], newClass,
+      function (k) { return k !== 'beginner'; }) +
+      '<p class="cnote">Tier 2 — ' + TIER2.map(function (t) { return t.name; }).join(', ') +
+      ' — is planned for later.</p>';
     Array.prototype.forEach.call(grid.querySelectorAll('.ccard'), function (b) {
+      if (b.disabled) return;
       b.onclick = function () {
         newClass = b.dataset.cls;
         Array.prototype.forEach.call(grid.querySelectorAll('.ccard'), function (o) {
@@ -1125,6 +1256,11 @@
         });
       };
     });
+    var dice = $('nameDice');
+    if (dice) dice.onclick = function () {
+      var el = $('newName');
+      if (el) { el.value = randomName(); el.focus(); }
+    };
     var note = $('createNote');
     if (note) {
       var slots = SLOT_FREE - S.chars.length;
@@ -1137,7 +1273,7 @@
   function createCharacter() {
     if (S.chars.length >= SLOT_FREE) { flashHint('All ' + SLOT_FREE + ' slots are used'); return; }
     var nameEl = $('newName');
-    var name = (nameEl && nameEl.value || '').trim().slice(0, 14) || CLASSES[newClass].name;
+    var name = (nameEl && nameEl.value || '').trim().slice(0, 14) || randomName();
     S.chars.push(blankChar(name, newClass));
     S.active = S.chars.length - 1;
     S.run = null;
@@ -1146,6 +1282,35 @@
     save();
     render();
     flashHint(name + ' the ' + CLASSES[newClass].name + ' has joined');
+  }
+
+  function canSpecialise(ch) {
+    return ch.clsKey === 'beginner' && totalLevel(ch) >= SPEC_LEVEL;
+  }
+
+  function showSpec() {
+    var panel = $('specPanel');
+    if (!panel) return;
+    var grid = $('specGrid');
+    grid.innerHTML = classCards(['witch', 'knight', 'ranger', 'mage'], null, null);
+    Array.prototype.forEach.call(grid.querySelectorAll('.ccard'), function (b) {
+      b.onclick = function () { pickClass(b.dataset.cls); };
+    });
+    var note = $('specNote');
+    if (note) note.textContent = 'Total level ' + totalLevel(cm()) + ' · this choice is permanent';
+    panel.classList.add('show');
+  }
+
+  function pickClass(key) {
+    var ch = cm();
+    if (!ch || !canSpecialise(ch)) return;
+    ch.clsKey = key;
+    ch.cls = CLASSES[key].name;
+    ch.icon = CLASSES[key].icon;
+    var p = $('specPanel');
+    if (p) p.classList.remove('show');
+    save(); render();
+    flashHint(ch.name + ' is now a ' + CLASSES[key].name);
   }
 
   function showWelcome() {

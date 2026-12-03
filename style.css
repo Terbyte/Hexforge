@@ -87,6 +87,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
   background:var(--panel);border:1px solid var(--line);border-radius:10px;
   padding:7px;display:flex;flex-direction:column;gap:1px;
 }
+.side-nav{display:flex;flex-direction:column;gap:1px}
 .side-sec{font-size:8.5px;letter-spacing:.22em;color:var(--dim);
   padding:9px 8px 4px;text-transform:uppercase}
 .side .tab{
@@ -132,6 +133,25 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
   padding:6px 2px 2px}
 
 /* ---------------- roster ---------------- */
+/* characters + inventory live in the left rail */
+.side-chars{display:flex;flex-direction:column;gap:4px}
+.side-chars .rost{
+  flex:0 0 auto;max-width:none;width:100%;padding:7px 8px 7px 11px;border-radius:7px;
+}
+.side-chars .rost b{font-size:12px}
+.side-chars .rst-cls{font-size:8.5px;letter-spacing:.14em}
+.side-chars .rst-act{font-size:9.5px;margin-top:2px}
+.side-chars .rost.add{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  height:36px;min-height:36px;padding:0;text-align:center;
+}
+.side-chars .rost.add b{font-size:11px}
+.side-chars .rost.add small{display:none}
+.side-inv{display:flex;flex-direction:column;gap:2px}
+.invrow{display:flex;justify-content:space-between;align-items:center;
+  font-size:10.5px;color:var(--muted);font-family:var(--mono);padding:2px 8px}
+.invrow b{color:var(--ink);font-weight:600}
+
 .roster{display:flex;gap:8px;padding:0 0 10px}
 .roster .rost{flex:0 1 260px;max-width:260px}
 .rost{
@@ -388,6 +408,31 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .ccard i{font-style:normal;font-size:14px;margin-right:5px}
 .ccard span{font-size:10.5px;line-height:1.35;display:block}
 .ccard.on{border-color:var(--violet);background:#1a1330;box-shadow:0 0 0 1px rgba(169,139,255,.2)}
+.ccard.locked{opacity:.45;cursor:not-allowed}
+.ccard .best{display:block;font-style:normal;font-size:9px;letter-spacing:.1em;
+  color:#7d7599;text-transform:uppercase;margin-top:4px}
+.cnote{grid-column:1/-1;font-size:9.5px;color:var(--dim);margin:4px 0 0;line-height:1.4}
+.nameRow{display:flex;gap:6px}
+.nameRow input{flex:1}
+.dice{
+  flex:0 0 42px;background:#171128;border:1px solid var(--line2);border-radius:7px;
+  font-size:16px;cursor:pointer;color:var(--ink);
+}
+.dice:active{background:#241a40}
+
+.charhead{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.charhead .cicon{font-size:20px;width:34px;height:34px;display:grid;place-items:center;
+  background:#171128;border:1px solid #2a2142;border-radius:8px}
+.charhead b{display:block;font-size:13.5px}
+.charhead span{display:block;font-size:9.5px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+.rnote{font-size:9.5px;color:var(--dim);margin:8px 0 0;line-height:1.45}
+.shopitem{padding:6px 8px}
+.shopitem em{display:block;font-style:normal;font-size:9.5px;color:var(--gold);margin-top:2px}
+.buybtn{
+  background:linear-gradient(180deg,#8e6bff,#5c33c4);border:1px solid #8e6bff;color:#fff;
+  border-radius:5px;padding:4px 9px;font-size:9px;font-weight:800;letter-spacing:.1em;cursor:pointer;
+}
+.buybtn:disabled{opacity:.35;cursor:not-allowed}
 .devrow{display:flex;align-items:center;justify-content:space-between;gap:10px;
   margin:10px 0;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
 .seg{display:flex;gap:4px}
@@ -422,15 +467,21 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 /* ---- phone: sidebar becomes a horizontal strip ---- */
 @media(max-width:780px){
   .shell{grid-template-columns:minmax(0,1fr);padding:0 12px;gap:10px}
-  .side{
-    position:static;flex-direction:row;overflow-x:auto;gap:5px;padding:6px;
+  .side{position:static;padding:6px;gap:6px}
+  .side-sec{display:none}
+  .side-foot{display:none}
+  .side-nav{
+    flex-direction:row;overflow-x:auto;gap:5px;
     -webkit-overflow-scrolling:touch;scrollbar-width:none;
   }
-  .side::-webkit-scrollbar{display:none}
-  .side-sec,.side-foot{display:none}
+  .side-nav::-webkit-scrollbar{display:none}
   .side .tab{flex:0 0 auto;width:auto;height:33px;padding:0 12px;gap:6px}
   .side .tic{display:none}
   .side .tname{flex:0 0 auto}
+  .side-chars{flex-direction:row;overflow-x:auto;gap:5px;scrollbar-width:none}
+  .side-chars::-webkit-scrollbar{display:none}
+  .side-chars .rost{flex:0 0 150px;width:150px}
+  .side-inv{display:none}
   .who{display:none}
   .topact{padding:0 4px}
   .tlabel{font-size:10px}

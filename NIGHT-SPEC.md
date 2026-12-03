@@ -42,15 +42,25 @@ Append a short entry to `NIGHT-REPORT.md` after each session:
 
 ---
 
+## Starting state (v0.9.0, shipped 3 Dec 20:xx)
+
+Accounts start empty; you create a **Beginner**, and at total level 10 choose a tier-1 path
+(Witch / Knight / Ranger / Mage). The right rail already has **Character | Inventory | Shop**;
+the left rail holds the nav, the character list and a mini inventory. Two class-flavoured
+activities already exist: **Set Snares** (foraging, more keys) and **Patrol Road** (delve, gold,
+no risk). Tier 2 (Hexbinder / Warden / Trapper / Archmage) is displayed as planned only.
+
+Do not rebuild any of that — extend it.
+
 ## M1 · 00:05 — Character sheet with real stats
 
-- Attributes per character: **STR** (attack), **AGI** (speed · crit), **INT** (skill xp),
-  **VIT** (hp). Derive them from class + the three skill levels so they grow as you play.
-- Class identity must be visible in the numbers: Witch → INT, Knight → STR/VIT, Ranger → AGI,
-  Mage → balanced.
-- New right-rail tab **Character** (first tab): portrait line, class, total level, the four
-  attributes with a one-line explanation each, plus derived **Attack / Defence / HP /
-  Crit %**.
+- **Extend** the existing Character tab (do not add a second one) with attributes:
+  **STR** (attack), **AGI** (speed · crit), **INT** (skill xp), **VIT** (hp).
+  Derive them from `clsKey` + the three skill levels so they grow as you play.
+- Class identity must show in the numbers: Witch → INT, Knight → STR/VIT, Ranger → AGI,
+  Mage → balanced, **Beginner → flat baseline** (no bonuses, so the tier-1 choice feels real).
+- Character tab gains: the four attributes with a one-line explanation each, plus derived
+  **Attack / Defence / HP / Crit %** under the existing name / class / currency block.
 - The dungeon must consume them: attack feeds `power()`, VIT reduces the wipe penalty
   (half → up to a quarter at high VIT), AGI can shave a second off the delve cycle.
 - Migration: old saves get attributes computed on load.

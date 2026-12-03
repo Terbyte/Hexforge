@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T10:44:48.146Z",
+  "when": "2026-12-03T10:58:26.010Z",
   "pass": true,
   "checks": [
     {
@@ -29,9 +29,24 @@
       "detail": "create panel shown"
     },
     {
-      "name": "all four classes offered",
+      "name": "class tree offered (beginner + 4)",
       "ok": true,
-      "detail": "4"
+      "detail": "5"
+    },
+    {
+      "name": "beginner is selected by default",
+      "ok": true,
+      "detail": "beginner on"
+    },
+    {
+      "name": "tier 1 locked at creation",
+      "ok": true,
+      "detail": "witch disabled"
+    },
+    {
+      "name": "random name button fills the field",
+      "ok": true,
+      "detail": "Nyra"
     },
     {
       "name": "creating a character fills the roster",
@@ -41,7 +56,7 @@
     {
       "name": "the created class is applied",
       "ok": true,
-      "detail": "🧙 MaeveWitchidle · no action"
+      "detail": "🧭 MaeveBeginneridle · no action"
     },
     {
       "name": "a second slot is offered",
@@ -96,12 +111,12 @@
     {
       "name": "left character locks for a minute",
       "ok": true,
-      "detail": "active after tap: 🛡 Rook"
+      "detail": "active after tap: 🧭 Rook"
     },
     {
       "name": "locked tile keeps showing her action",
       "ok": true,
-      "detail": "🧙 MaeveWitch🔒 Foraging 60s"
+      "detail": "🧭 MaeveBeginner🔒 Foraging 60s"
     },
     {
       "name": "no horizontal overflow",
@@ -289,6 +304,11 @@
       "detail": "4 stats"
     },
     {
+      "name": "action card is visible after creating a character",
+      "ok": true,
+      "detail": "visible=true"
+    },
+    {
       "name": "tapping a queued action deletes it",
       "ok": true,
       "detail": "2 -> 1"
@@ -326,12 +346,62 @@
     {
       "name": "a wipe keeps half the pile",
       "ok": true,
-      "detail": "gold=50 expected 50"
+      "detail": "gold=510 expected 510"
     },
     {
       "name": "a wipe ends the run",
       "ok": true,
       "detail": "run cleared"
+    },
+    {
+      "name": "character tab is the default",
+      "ok": true,
+      "detail": "Character"
+    },
+    {
+      "name": "character tab shows name and class",
+      "ok": true,
+      "detail": "🧭MaeveBeginner · starting classTotal level10Best atEverythi"
+    },
+    {
+      "name": "character tab shows currency",
+      "ok": true,
+      "detail": "gold shown"
+    },
+    {
+      "name": "specialise prompt appears at level 10",
+      "ok": true,
+      "detail": "button present"
+    },
+    {
+      "name": "four tier-1 paths offered",
+      "ok": true,
+      "detail": "4"
+    },
+    {
+      "name": "choosing a path changes the class",
+      "ok": true,
+      "detail": "🧙MaeveWitch · tier 1Total level10Best a"
+    },
+    {
+      "name": "shop lists three items",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "buying a key costs 45 gold",
+      "ok": true,
+      "detail": "200 -> 155"
+    },
+    {
+      "name": "snare action exists for rangers",
+      "ok": true,
+      "detail": "snare row present"
+    },
+    {
+      "name": "patrol action exists for knights",
+      "ok": true,
+      "detail": "patrol row present"
     },
     {
       "name": "no console or page errors",

@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://hexforge.luministudio.my/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='48' font-size='48'>🜏</text></svg>">
-<link rel="stylesheet" href="style.css?v=0.8.0">
+<link rel="stylesheet" href="style.css?v=0.9.1">
 <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -47,6 +47,7 @@
   <div class="shell">
 
     <aside class="side" id="side">
+      <div class="side-nav" id="sideNav">
       <div class="side-sec">Skills</div>
       <button class="tab" data-tab="forage"><span class="tic">🌿</span><span class="tname">Foraging</span><em class="tval" id="lvForage">1</em></button>
       <button class="tab" data-tab="alch"><span class="tic">⚗️</span><span class="tname">Alchemy</span><em class="tval" id="lvAlch">1</em></button>
@@ -58,6 +59,13 @@
 
       <div class="side-sec">Other</div>
       <button class="tab" data-tab="tasks"><span class="tic">📜</span><span class="tname">Contracts</span><span class="badge" id="taskBadge"></span></button>
+      </div>
+
+      <div class="side-sec">Characters</div>
+      <div class="side-chars" id="roster"></div>
+
+      <div class="side-sec">Inventory</div>
+      <div class="side-inv" id="sideInv"></div>
 
       <div class="side-foot">
         <span>Everything saves locally</span>
@@ -65,8 +73,6 @@
     </aside>
 
     <main class="main">
-      <section class="roster" id="roster"></section>
-
       <div class="card" id="card">
         <div class="cardtop">
           <span class="kicker" id="kSkill">FORAGING</span>
@@ -104,11 +110,13 @@
 
     <aside class="right" id="right">
       <div class="rtabs">
-        <button class="rtab active" data-r="inv">Inventory</button>
-        <button class="rtab" data-r="stats">Stats</button>
+        <button class="rtab active" data-r="char">Character</button>
+        <button class="rtab" data-r="inv">Inventory</button>
+        <button class="rtab" data-r="shop">Shop</button>
       </div>
-      <div class="rpanel" id="rInv"></div>
-      <div class="rpanel hidden" id="rStats"></div>
+      <div class="rpanel" id="rChar"></div>
+      <div class="rpanel hidden" id="rInv"></div>
+      <div class="rpanel hidden" id="rShop"></div>
     </aside>
 
   </div>
@@ -145,11 +153,26 @@
     <h2>Create a character</h2>
     <p class="msub">Pick a class — it sets your bonuses for the whole run.</p>
     <label class="field"><span>Name</span>
-      <input id="newName" maxlength="14" placeholder="Maeve" autocomplete="off">
+      <div class="nameRow">
+        <input id="newName" maxlength="14" placeholder="Maeve" autocomplete="off">
+        <button id="nameDice" class="dice" title="Random name" aria-label="Random name">🎲</button>
+      </div>
     </label>
     <div class="classgrid" id="classGrid"></div>
     <button class="btn primary wide" id="createBtn">CREATE CHARACTER</button>
     <p class="fine" id="createNote">You can create another once this one is going.</p>
+  </div>
+</div>
+
+<!-- choose class -->
+<div class="overlay" id="specPanel">
+  <div class="modal">
+    <div class="moon">✦</div>
+    <h2>Choose your path</h2>
+    <p class="msub">Beginner ends here. Each class is better at one activity — this choice is permanent.</p>
+    <div class="classgrid" id="specGrid"></div>
+    <p class="fine" id="specNote"></p>
+    <p class="fine">Tier 2 — Hexbinder, Warden, Trapper, Archmage — is planned.</p>
   </div>
 </div>
 
@@ -204,6 +227,6 @@
     });
   }
 </script>
-<script src="game.js?v=0.8.0"></script>
+<script src="game.js?v=0.9.1"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = '0.10.0';
+  var BUILD = '0.11.1';
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -35,6 +35,18 @@
   };
 
   // ---- classes ----
+  // ---- generated art (see art/art.py) ----
+  var ART = {
+    pick: 'i_pick', root: 'i_root', moon: 'i_moon', thicket: 'i_thicket', snare: 'i_snare',
+    tonic: 'i_tonic', elixir: 'i_elixir', philtre: 'i_philtre', delve: 'i_delve', patrol: 'i_patrol',
+    beginner: 'c_beginner', witch: 'c_witch', knight: 'c_knight', ranger: 'c_ranger', mage: 'c_mage'
+  };
+  function artImg(key, fallback, cls) {
+    var f = ART[key];
+    if (!f) return fallback || '';
+    return '<img class="ico ' + (cls || '') + '" src="art/t_' + f + '.webp" alt="" width="256" height="256">';
+  }
+
   var CLASSES = {
     beginner: { name: 'Beginner', icon: '🧭', tier: 0, best: 'Everything, weakly',
                 blurb: 'No bonuses, no penalties. Pick a path at total level 10.',
@@ -676,7 +688,7 @@
       S.chars.forEach(function (c, i) {
         var b = document.createElement('button');
         b.className = 'rost';
-        b.innerHTML = '<b>' + c.icon + ' ' + c.name + '</b>' +
+        b.innerHTML = '<b>' + artImg(c.clsKey, c.icon, 'tiny') + ' ' + c.name + '</b>' +
                       '<span class="rst-cls">' + c.cls + '</span>' +
                       '<span class="rst-act"></span>';
         b.onclick = function () { switchChar(i); };
@@ -862,7 +874,7 @@
         var q = QTY[a.id] || 1;
         if (locked) {
           row.innerHTML =
-            '<div class="ticon">' + a.icon + '</div>' +
+            '<div class="ticon">' + artImg(a.id, a.icon) + '</div>' +
             '<div class="rbody"><div class="rname">' + a.name + '</div>' +
             '<div class="rmeta">unlocks at ' + SKILLS[sk].name + ' LV ' + a.lvl + '</div></div>' +
             '<button class="rbtn" disabled>LOCKED</button>';
@@ -870,7 +882,7 @@
           return;
         }
         row.innerHTML =
-          '<div class="ticon">' + a.icon + '</div>' +
+          '<div class="ticon">' + artImg(a.id, a.icon) + '</div>' +
           '<div class="rbody"><div class="rname">' + a.name + '</div>' +
           '<div class="rmeta' + (short && !locked ? ' short' : '') + '">' +
           (short && !locked ? 'needs ' + shortOf(a.cost).join(', ') : meta) + '</div>' +
@@ -1052,7 +1064,7 @@
         perHr = bits.join(' · ') + '/hr';
       }
       html += '<div class="row">' +
-        '<div class="ticon">' + c.icon + '</div>' +
+        '<div class="ticon">' + artImg(c.clsKey, c.icon) + '</div>' +
         '<div class="rbody"><div class="rname">' + c.name + ' <em class="rimem">' + c.cls + '</em></div>' +
         '<div class="rmeta">' + (a ? a.icon + ' ' + a.name + ' · ' + perHr : 'not assigned') + '</div>' +
         '<select class="crewsel" data-i="' + o.i + '">' +
@@ -1085,7 +1097,7 @@
 
     html.push(
       '<div class="row">' +
-        '<div class="ticon">⚔️</div>' +
+        '<div class="ticon">' + artImg('delve', '⚔️') + '</div>' +
         '<div class="rbody"><div class="rname">' + DUNGEON.name + (isBossFloor(floor) && run ? ' · BOSS' : '') + '</div>' +
         '<div class="rmeta">floor ' + (run ? floor : '—') + ' · boss ' + bossNext +
         ' · ' + Math.round(winChance(ch) * 100) + '% · pw ' + Math.round(power(ch)) + '</div></div>' +
@@ -1108,7 +1120,7 @@
     var hp = floorHp(run ? floor : 1);
     html.push(
       '<div class="row">' +
-        '<div class="ticon">⚔️</div>' +
+        '<div class="ticon">' + artImg('delve', '⚔️') + '</div>' +
         '<div class="rbody"><div class="rname">Descend</div>' +
         '<div class="rmeta' + (have('key') < 1 ? ' short' : '') + '">18s · enemy ' + Math.round(hp) + ' hp · ' +
         (run && isBossFloor(floor) ? 'BOSS floor' : 'floor ' + (run ? floor : 1)) + ' · costs 1 key</div>' +
@@ -1122,7 +1134,7 @@
     var dLvl = ch.skills.delve.lvl;
     html.push(
       '<div class="row">' +
-        '<div class="ticon">🚩</div>' +
+        '<div class="ticon">' + artImg('patrol', '🚩') + '</div>' +
         '<div class="rbody"><div class="rname">Patrol Road</div>' +
         '<div class="rmeta">' + (dLvl >= 3
           ? '15s · +14 gold · no key, no risk'
@@ -1211,7 +1223,7 @@
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
         box.innerHTML =
-          '<div class="charhead"><span class="cicon">' + ch.icon + '</span>' +
+          '<div class="charhead"><span class="cicon">' + artImg(ch.clsKey, ch.icon) + '</span>' +
             '<div><b>' + ch.name + '</b><span>' + c.name +
               (c.tier === 0 ? ' · starting class' : ' · tier ' + c.tier) + '</span></div>' +
           '</div>' +
@@ -1371,7 +1383,7 @@
       var locked = lockFn ? lockFn(k) : false;
       return '<button class="ccard' + (k === selected ? ' on' : '') + (locked ? ' locked' : '') +
              '" data-cls="' + k + '"' + (locked ? ' disabled' : '') + '>' +
-             '<b><i>' + c.icon + '</i>' + c.name + '</b>' +
+             '<b><i class="cico">' + artImg(k, c.icon) + '</i>' + c.name + '</b>' +
              '<span>' + (locked ? 'unlocks at total level ' + SPEC_LEVEL : c.blurb) + '</span>' +
              (c.best ? '<em class="best">' + c.best + '</em>' : '') + '</button>';
     }).join('');
@@ -1556,7 +1568,7 @@
     var wait = lockLeft(ch);
     var isActive = i === S.active;
     var a = ch.act ? actionById(ch.act.id) : null;
-    var body = '<div class="charhead"><span class="cicon">' + ch.icon + '</span>' +
+    var body = '<div class="charhead"><span class="cicon">' + artImg(ch.clsKey, ch.icon) + '</span>' +
       '<div><b>' + ch.name + '</b><span>' + c.name +
       (c.tier === 0 ? ' · starting class' : ' · tier ' + c.tier) + '</span></div></div>';
 

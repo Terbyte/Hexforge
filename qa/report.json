@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T11:16:58.336Z",
+  "when": "2026-12-03T11:27:52.048Z",
   "pass": true,
   "checks": [
     {
@@ -46,7 +46,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Willa"
+      "detail": "Sable"
     },
     {
       "name": "creating a character fills the roster",
@@ -56,7 +56,7 @@
     {
       "name": "the created class is applied",
       "ok": true,
-      "detail": "🧭 MaeveBeginneridle · no action"
+      "detail": "MaeveBeginneridle · no action"
     },
     {
       "name": "a second slot is offered",
@@ -111,12 +111,12 @@
     {
       "name": "left character locks for a minute",
       "ok": true,
-      "detail": "active after tap: 🧭 Rook"
+      "detail": "active after tap: Rook"
     },
     {
       "name": "locked tile keeps showing her action",
       "ok": true,
-      "detail": "🧭 MaeveBeginner🔒 Foraging 60s"
+      "detail": "MaeveBeginner🔒 Foraging 60s"
     },
     {
       "name": "no horizontal overflow",
@@ -251,7 +251,7 @@
     {
       "name": "locked character refuses the switch",
       "ok": true,
-      "detail": "W Maeve"
+      "detail": "Maeve"
     },
     {
       "name": "locked character opens its sheet",
@@ -261,7 +261,7 @@
     {
       "name": "sheet shows the locked character stats",
       "ok": true,
-      "detail": "RRookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 0"
+      "detail": "RookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 0%"
     },
     {
       "name": "sheet shows the lock countdown",
@@ -311,7 +311,7 @@
     {
       "name": "speed x10 really accelerates the loop",
       "ok": true,
-      "detail": "+4 herbs in 1.3s (x1 would be 0)"
+      "detail": "+2 herbs in 1.3s (x1 would be 0)"
     },
     {
       "name": "card shows live stats",
@@ -331,7 +331,7 @@
     {
       "name": "delve tab shows keys, floor and win chance",
       "ok": true,
-      "detail": "⚔️Wispwoodfloor 4 · boss 2 · 84% · pw 98🔑6💰Unbanked+100 go"
+      "detail": "Wispwoodfloor 4 · boss 2 · 84% · pw 98🔑6💰Unbanked+100 gold"
     },
     {
       "name": "carried loot is shown before banking",
@@ -351,17 +351,17 @@
     {
       "name": "winning climbs the floor",
       "ok": true,
-      "detail": "floor 4 after retries"
+      "detail": "floor 5 after retries"
     },
     {
       "name": "loot piles up unbanked",
       "ok": true,
-      "detail": "+60 gold "
+      "detail": "+92 gold "
     },
     {
       "name": "a wipe keeps half the pile",
       "ok": true,
-      "detail": "gold=510 expected 510"
+      "detail": "gold=50 expected 50"
     },
     {
       "name": "a wipe ends the run",
@@ -376,7 +376,7 @@
     {
       "name": "character tab shows name and class",
       "ok": true,
-      "detail": "🧭MaeveBeginner · starting classTotal level10Best atEverythi"
+      "detail": "MaeveBeginner · starting classTotal level10Best atEverything"
     },
     {
       "name": "character tab shows currency",
@@ -396,7 +396,7 @@
     {
       "name": "choosing a path changes the class",
       "ok": true,
-      "detail": "🧙MaeveWitch · tier 1Total level10Best a"
+      "detail": "MaeveWitch · tier 1Total level10Best atA"
     },
     {
       "name": "shop lists three items",
@@ -426,7 +426,7 @@
     {
       "name": "an assigned character produces while you play",
       "ok": true,
-      "detail": "1 -> 8"
+      "detail": "1 -> 9"
     },
     {
       "name": "two workers show a shared task line",
@@ -441,7 +441,7 @@
     {
       "name": "unassigning stops that worker",
       "ok": true,
-      "detail": "12 -> 12"
+      "detail": "13 -> 13"
     },
     {
       "name": "no console or page errors",

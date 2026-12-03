@@ -1,3 +1,6 @@
 node_modules/
 .wrangler/
 qa/shots/
+art/*.png
+art/fix.json
+art/icons.json

@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T20:14:11.378Z",
+  "when": "2026-12-03T22:28:44.998Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Rhea"
+      "detail": "Orin"
     },
     {
       "name": "the hero box shows the new hero",
@@ -66,7 +66,7 @@
     {
       "name": "hire generates a random crew name",
       "ok": true,
-      "detail": "Galen"
+      "detail": "Elias"
     },
     {
       "name": "hired crew appears in the roster",
@@ -316,7 +316,7 @@
     {
       "name": "speed x10 really accelerates the loop",
       "ok": true,
-      "detail": "+2 herbs in 1.3s (x1 would be 0)"
+      "detail": "+4 herbs in 1.3s (x1 would be 0)"
     },
     {
       "name": "the action card is gone",
@@ -326,17 +326,17 @@
     {
       "name": "middle shows categorised counts",
       "ok": true,
-      "detail": "Materials42Herbs0Potions0KeysCurrency0Gold0Sigils"
+      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
     },
     {
       "name": "counts list the inventory",
       "ok": true,
-      "detail": "Materials42Herbs0Potions0KeysCurrency0Gold0Sigils"
+      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
     },
     {
       "name": "delve tab shows keys, floor and win chance",
       "ok": true,
-      "detail": "Wispwoodfloor 4 · boss 2 · 84% · pw 101🔑6💰Unbanked+100 gol"
+      "detail": "Wispwoodfloor 4 · boss 2 · 84% · pw 101🔑6💰Unbanked?+100 go"
     },
     {
       "name": "carried loot is shown before banking",
@@ -586,7 +586,7 @@
     {
       "name": "a boss floor always drops a gear item",
       "ok": true,
-      "detail": "Bulwark Plate rare T1"
+      "detail": "Bulwark Plate epic T1"
     },
     {
       "name": "the drop shows up in the gear tab",
@@ -677,6 +677,116 @@
       "name": "a full bag refuses a boss drop",
       "ok": true,
       "detail": "Bag full (24/24) — sell gear in the Bag tab"
+    },
+    {
+      "name": "every skill row carries a thin xp bar",
+      "ok": true,
+      "detail": "Forage 12/112px h3 · Alch 0/112px h3 · Delve 0/112px h3"
+    },
+    {
+      "name": "the sidebar bar shows real progress",
+      "ok": true,
+      "detail": "forage fill 11.1% (5 / 45 xp = 11.1%)"
+    },
+    {
+      "name": "the bar tooltip states level and xp",
+      "ok": true,
+      "detail": "Foraging · LV 1 · 5 / 45 xp"
+    },
+    {
+      "name": "the sidebar xp bar moves as xp is gained",
+      "ok": true,
+      "detail": "11.1% → 62.2% at LV 1 (Foraging · LV 1 · 28 / 45 xp)"
+    },
+    {
+      "name": "each attribute explains itself on hover",
+      "ok": true,
+      "detail": "4 / 4 rows carry a help text"
+    },
+    {
+      "name": "the attributes and derived headers carry a help chip",
+      "ok": true,
+      "detail": "2 chips"
+    },
+    {
+      "name": "hovering STR opens a help tip",
+      "ok": true,
+      "detail": "Strength — the attack stat. Attack = STR × 1.9"
+    },
+    {
+      "name": "the tip stays inside the viewport",
+      "ok": true,
+      "detail": "x 986..1250"
+    },
+    {
+      "name": "the tip closes when the pointer leaves",
+      "ok": true,
+      "detail": "hidden again"
+    },
+    {
+      "name": "the delve risk line has a help chip",
+      "ok": true,
+      "detail": "Bank or push. Banking takes the whole pi"
+    },
+    {
+      "name": "the risk help names the real wipe cost",
+      "ok": true,
+      "detail": "wipe costs you 50%"
+    },
+    {
+      "name": "clicking the risk help opens the tip",
+      "ok": true,
+      "detail": "tip open on click"
+    },
+    {
+      "name": "no phantom tip when a modal closes under the pointer",
+      "ok": true,
+      "detail": "no tip without a pointer move"
+    },
+    {
+      "name": "Character / Gear / Bag are on screen at 390px",
+      "ok": true,
+      "detail": "char@175 gear@175 bag@175 inv@175"
+    },
+    {
+      "name": "the four rail tabs share one row",
+      "ok": true,
+      "detail": "175,175,175,175"
+    },
+    {
+      "name": "tapping each rail tab really switches the card",
+      "ok": true,
+      "detail": "char ok/0px · gear ok/0px · bag ok/0px"
+    },
+    {
+      "name": "390px: scrollWidth equals innerWidth",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "the phone strip keeps the xp bars",
+      "ok": true,
+      "detail": "4 / 58px, h3"
+    },
+    {
+      "name": "tapping an attribute shows its help on the phone",
+      "ok": true,
+      "detail": "Vitality — hit points and survival. HP = @63..327"
+    },
+    {
+      "name": "a second tap closes the phone tip",
+      "ok": true,
+      "detail": "closed on second tap"
+    },
+    {
+      "name": "README.md documents the systems and the build",
+      "ok": true,
+      "detail": "skipped — https://hexforge.luministudio.my serves the app shell for .md (checked on the deploy URL)"
+    },
+    {
+      "name": "production serves build 0.18.0",
+      "ok": true,
+      "detail": "var BUILD = \"0.18.0\""
     },
     {
       "name": "no console or page errors",

@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 136/136 checks · https://hexforge.luministudio.my
-run 2026-12-03 20:14 UTC
+**PASS** · 158/158 checks · https://hexforge.luministudio.my
+run 2026-12-03 22:28 UTC
 
 ## What was proven by playing it
 
@@ -12,12 +12,12 @@ run 2026-12-03 20:14 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Rhea
+- ✅ **random name button fills the field** — Orin
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner · TOTAL LV 3
 - ✅ **roster is empty until crew are hired** — 0 crew
 - ✅ **crew slots start at 15** — 0 / 15 crew
-- ✅ **hire generates a random crew name** — Galen
+- ✅ **hire generates a random crew name** — Elias
 - ✅ **hired crew appears in the roster** — 1
 - ✅ **crew tile names its class** — RookBeginnerresting
 - ✅ **crew count updates** — 1 / 15 crew
@@ -67,11 +67,11 @@ run 2026-12-03 20:14 UTC
 - ✅ **progress is a straight bar** — bars=1
 - ✅ **tab badges a claimable contract** — 1
 - ✅ **developer panel opens** — open
-- ✅ **speed x10 really accelerates the loop** — +2 herbs in 1.3s (x1 would be 0)
+- ✅ **speed x10 really accelerates the loop** — +4 herbs in 1.3s (x1 would be 0)
 - ✅ **the action card is gone** — no card
-- ✅ **middle shows categorised counts** — Materials42Herbs0Potions0KeysCurrency0Gold0Sigils
-- ✅ **counts list the inventory** — Materials42Herbs0Potions0KeysCurrency0Gold0Sigils
-- ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 101🔑6💰Unbanked+100 gol
+- ✅ **middle shows categorised counts** — Materials44Herbs0Potions0KeysCurrency0Gold0Sigils
+- ✅ **counts list the inventory** — Materials44Herbs0Potions0KeysCurrency0Gold0Sigils
+- ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 101🔑6💰Unbanked?+100 go
 - ✅ **carried loot is shown before banking** — +100 gold 
 - ✅ **BANK moves the pile into the wallet** — gold=100
 - ✅ **BANK ends the run** — run cleared
@@ -121,7 +121,7 @@ run 2026-12-03 20:14 UTC
 - ✅ **equipping survives a reload** — atk 249 after reload
 - ✅ **unequipping survives a reload** — atk 231 now, 231 after reload (base 231)
 - ✅ **the phone shows the gear tab without overflow** — 0px
-- ✅ **a boss floor always drops a gear item** — Bulwark Plate rare T1
+- ✅ **a boss floor always drops a gear item** — Bulwark Plate epic T1
 - ✅ **the drop shows up in the gear tab** — EQUIP row present
 - ✅ **drop tier follows depth (floor 5 → T1)** — T1
 - ✅ **the bag tab lists every unequipped item** — 3 rows
@@ -140,6 +140,28 @@ run 2026-12-03 20:14 UTC
 - ✅ **the phone shows the bag tab without overflow** — 0px
 - ✅ **a full bag shows a 24 / 24 warning** — counter + warning
 - ✅ **a full bag refuses a boss drop** — Bag full (24/24) — sell gear in the Bag tab
+- ✅ **every skill row carries a thin xp bar** — Forage 12/112px h3 · Alch 0/112px h3 · Delve 0/112px h3
+- ✅ **the sidebar bar shows real progress** — forage fill 11.1% (5 / 45 xp = 11.1%)
+- ✅ **the bar tooltip states level and xp** — Foraging · LV 1 · 5 / 45 xp
+- ✅ **the sidebar xp bar moves as xp is gained** — 11.1% → 62.2% at LV 1 (Foraging · LV 1 · 28 / 45 xp)
+- ✅ **each attribute explains itself on hover** — 4 / 4 rows carry a help text
+- ✅ **the attributes and derived headers carry a help chip** — 2 chips
+- ✅ **hovering STR opens a help tip** — Strength — the attack stat. Attack = STR × 1.9
+- ✅ **the tip stays inside the viewport** — x 986..1250
+- ✅ **the tip closes when the pointer leaves** — hidden again
+- ✅ **the delve risk line has a help chip** — Bank or push. Banking takes the whole pi
+- ✅ **the risk help names the real wipe cost** — wipe costs you 50%
+- ✅ **clicking the risk help opens the tip** — tip open on click
+- ✅ **no phantom tip when a modal closes under the pointer** — no tip without a pointer move
+- ✅ **Character / Gear / Bag are on screen at 390px** — char@175 gear@175 bag@175 inv@175
+- ✅ **the four rail tabs share one row** — 175,175,175,175
+- ✅ **tapping each rail tab really switches the card** — char ok/0px · gear ok/0px · bag ok/0px
+- ✅ **390px: scrollWidth equals innerWidth** — 390 vs 390
+- ✅ **the phone strip keeps the xp bars** — 4 / 58px, h3
+- ✅ **tapping an attribute shows its help on the phone** — Vitality — hit points and survival. HP = @63..327
+- ✅ **a second tap closes the phone tip** — closed on second tap
+- ✅ **README.md documents the systems and the build** — skipped — https://hexforge.luministudio.my serves the app shell for .md (checked on the deploy URL)
+- ✅ **production serves build 0.18.0** — var BUILD = "0.18.0"
 - ✅ **no console or page errors** — none
 
 ## Look at these

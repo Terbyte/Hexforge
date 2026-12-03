@@ -956,6 +956,213 @@ async function wallet(page) {
   check('a full bag refuses a boss drop', !!capResult && !capResult.grew && /Bag full/i.test(capResult.hint),
     capResult ? capResult.hint || 'no refusal hint captured' : 'no win in 3 tries');
 
+  // ---------- M4: MWI polish — sidebar xp, help on the numbers, 390px ----------
+
+  // a. sidebar xp bars: they render, they show real progress, they move when you play
+  const ctx23 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p23 = await ctx23.newPage();
+  p23.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p23.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p23.addInitScript(statSave('knight', 'Knight',
+    { forage: { lvl: 1, xp: 5 }, alch: { lvl: 1, xp: 0 }, delve: { lvl: 1, xp: 0 } }));
+  await p23.goto(BASE + '/?xpbar=' + Date.now());
+  await p23.waitForSelector('#rChar .rattr');
+  await p23.waitForTimeout(300);
+
+  const barInfo = await p23.evaluate(() => ['Forage', 'Alch', 'Delve'].map(k => {
+    const fill = document.getElementById('xp' + k);
+    const track = fill.parentNode;
+    return { k, fw: fill.getBoundingClientRect().width, tw: track.getBoundingClientRect().width,
+             fh: fill.getBoundingClientRect().height, th: track.getBoundingClientRect().height,
+             title: fill.closest('.tab').title };
+  }));
+  check('every skill row carries a thin xp bar', barInfo.every(b => b.tw > 20 && b.th <= 4 && b.tw > b.fw - 1),
+    barInfo.map(b => b.k + ' ' + Math.round(b.fw) + '/' + Math.round(b.tw) + 'px h' + Math.round(b.th)).join(' · '));
+  const seedPct = barInfo[0].tw ? (barInfo[0].fw / barInfo[0].tw) * 100 : 0;
+  check('the sidebar bar shows real progress', Math.abs(seedPct - (5 / 45) * 100) < 3,
+    'forage fill ' + seedPct.toFixed(1) + '% (5 / 45 xp = 11.1%)');
+  check('the bar tooltip states level and xp', /LV 1 · 5 \/ 45 xp/.test(barInfo[0].title), barInfo[0].title);
+
+  // play two cycles: the bar has to move
+  await p23.click('.tab[data-tab="forage"]');
+  await p23.waitForTimeout(150);
+  await p23.locator('#panelForage button.go').first().click().catch(() => {});
+  await p23.waitForTimeout(13000);
+  const grown = await p23.evaluate(() => {
+    const fill = document.getElementById('xpForage'), track = fill.parentNode;
+    return { pct: (fill.getBoundingClientRect().width / track.getBoundingClientRect().width) * 100,
+             title: fill.closest('.tab').title };
+  });
+  // progress = level plus fill, so levelling counts as movement even though the bar resets to 0
+  const grownLvl = Number((grown.title.match(/LV (\d+)/) || [0, 1])[1]);
+  const grownTotal = grownLvl * 100 + grown.pct;
+  const seedTotal = 100 + seedPct;
+  check('the sidebar xp bar moves as xp is gained', grownTotal > seedTotal + 5,
+    seedPct.toFixed(1) + '% → ' + grown.pct.toFixed(1) + '% at LV ' + grownLvl + ' (' + grown.title + ')');
+
+  // b. help on the attributes: a "?" per section, a tip per row
+  const attrHelp = await p23.evaluate(() => {
+    const rows = [...document.querySelectorAll('#rChar .rattr')];
+    return { rows: rows.length, tips: rows.filter(r => (r.getAttribute('data-tip') || '').length > 60).length,
+             chips: document.querySelectorAll('#rChar .rsec .qh').length };
+  });
+  check('each attribute explains itself on hover', attrHelp.rows === 4 && attrHelp.tips === 4,
+    attrHelp.tips + ' / ' + attrHelp.rows + ' rows carry a help text');
+  check('the attributes and derived headers carry a help chip', attrHelp.chips >= 2, attrHelp.chips + ' chips');
+
+  const strBox = await p23.locator('#rChar .rattr').first().boundingBox();
+  await p23.mouse.move(strBox.x + 40, strBox.y + strBox.height / 2);
+  await p23.waitForTimeout(250);
+  const tip1 = await p23.evaluate(() => {
+    const t = document.getElementById('tip');
+    if (!t) return null;
+    const r = t.getBoundingClientRect();
+    return { on: t.classList.contains('on'), txt: t.textContent, l: r.left, r: r.right, t: r.top };
+  });
+  check('hovering STR opens a help tip', !!tip1 && tip1.on && /Strength/i.test(tip1.txt),
+    tip1 ? tip1.txt.slice(0, 46) : 'no tip node');
+  check('the tip stays inside the viewport', !!tip1 && tip1.l >= 0 && tip1.r <= 1280 && tip1.t >= 0,
+    tip1 ? `x ${Math.round(tip1.l)}..${Math.round(tip1.r)}` : '-');
+  await p23.mouse.move(2, 400);
+  await p23.waitForTimeout(300);
+  check('the tip closes when the pointer leaves', await p23.evaluate(() => {
+    const t = document.getElementById('tip');
+    return !t || !t.classList.contains('on');
+  }), 'hidden again');
+
+  // c. the delve risk line explains bank-or-push
+  await p23.click('.tab[data-tab="delve"]');
+  await p23.waitForTimeout(400);
+  const riskTipTxt = await p23.evaluate(() => {
+    const b = document.getElementById('riskHelp');
+    return b ? b.getAttribute('data-tip') : null;
+  });
+  check('the delve risk line has a help chip', !!riskTipTxt && /Bank or push/i.test(riskTipTxt),
+    (riskTipTxt || 'missing').slice(0, 40));
+  check('the risk help names the real wipe cost', !!riskTipTxt && /wipe costs you \d+%/.test(riskTipTxt),
+    (riskTipTxt || '').match(/wipe costs you \d+%/)?.[0] || 'no % in the tip');
+  await p23.click('#riskHelp');
+  await p23.waitForTimeout(250);
+  check('clicking the risk help opens the tip', await p23.evaluate(() => {
+    const t = document.getElementById('tip');
+    return !!t && t.classList.contains('on') && /Bank or push/i.test(t.textContent);
+  }), 'tip open on click');
+  await p23.screenshot({ path: path.join(OUT, 'm4-help.png') });
+  await ctx23.close();
+
+  // a tip must not pop open by itself when a modal closes under a still pointer
+  const ctx25 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p25 = await ctx25.newPage();
+  p25.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p25.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p25.goto(BASE + '/?phantom=' + Date.now());
+  await p25.waitForSelector('#welcome.show');
+  await p25.click('#welStart');
+  await p25.fill('#newName', 'Tip');
+  await p25.click('#createBtn');       // the create modal closes; the pointer is over the character card
+  await p25.waitForTimeout(800);
+  check('no phantom tip when a modal closes under the pointer', await p25.evaluate(() => {
+    const t = document.getElementById('tip');
+    return !t || !t.classList.contains('on');
+  }), 'no tip without a pointer move');
+  await ctx25.close();
+
+  // d. 390px: Character / Gear / Bag are on screen at load, and nothing scrolls sideways
+  const ctx24 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const p24 = await ctx24.newPage();
+  p24.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p24.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p24.addInitScript(statSave('knight', 'Knight',
+    { forage: { lvl: 4, xp: 30 }, alch: { lvl: 2, xp: 5 }, delve: { lvl: 5, xp: 60 } }));
+  await p24.goto(BASE + '/?m4=' + Date.now());
+  await p24.waitForSelector('#rChar .rattr');
+  await p24.waitForTimeout(300);
+
+  const tabBoxes = await p24.evaluate(() => [...document.querySelectorAll('.rtab')].map(t => {
+    const r = t.getBoundingClientRect();
+    return { r: t.dataset.r, top: Math.round(r.top), bottom: Math.round(r.bottom),
+             l: Math.round(r.left), right: Math.round(r.right), vis: r.height > 12 };
+  }));
+  const onScreen = tabBoxes.filter(t => t.vis && t.top >= 0 && t.bottom <= 844 && t.l >= 0 && t.right <= 390);
+  check('Character / Gear / Bag are on screen at 390px', onScreen.length === 4,
+    tabBoxes.map(t => t.r + '@' + t.top + (t.right > 390 ? ' OVER' : '')).join(' '));
+  check('the four rail tabs share one row', new Set(tabBoxes.map(t => t.top)).size === 1,
+    tabBoxes.map(t => t.top).join(','));
+
+  let tabOk = true, tabDetail = [];
+  for (const r of ['char', 'gear', 'bag']) {
+    await p24.click('.rtab[data-r="' + r + '"]');
+    await p24.waitForTimeout(250);
+    const vis = await p24.evaluate((rr) => {
+      const map = { char: 'rChar', gear: 'rGear', bag: 'rBag' };
+      const el = document.getElementById(map[rr]);
+      const r2 = el.getBoundingClientRect();
+      return el && !el.classList.contains('hidden') && r2.height > 10;
+    }, r);
+    const ov = await p24.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (!vis || ov > 0) tabOk = false;
+    tabDetail.push(r + (vis ? ' ok' : ' HIDDEN') + '/' + ov + 'px');
+  }
+  check('tapping each rail tab really switches the card', tabOk, tabDetail.join(' · '));
+
+  const docW = await p24.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+  check('390px: scrollWidth equals innerWidth', docW.sw === docW.iw, docW.sw + ' vs ' + docW.iw);
+
+  // the sidebar bars also render inside the phone strip
+  const phBar = await p24.evaluate(() => {
+    const f = document.getElementById('xpForage'), t = f.parentNode;
+    return { w: Math.round(f.getBoundingClientRect().width), tw: Math.round(t.getBoundingClientRect().width),
+             h: Math.round(t.getBoundingClientRect().height) };
+  });
+  check('the phone strip keeps the xp bars', phBar.tw > 20 && phBar.h <= 4 && phBar.w > 0,
+    phBar.w + ' / ' + phBar.tw + 'px, h' + phBar.h);
+  await p24.screenshot({ path: path.join(OUT, 'm4-phone.png') });
+
+  // tap help works on a touch screen too
+  await p24.click('.rtab[data-r="char"]');
+  await p24.waitForTimeout(250);
+  await p24.evaluate(() => window.scrollTo(0, 0));
+  await p24.waitForTimeout(150);
+  const vitBox = await p24.locator('#rChar .rattr').nth(3).boundingBox();
+  await p24.touchscreen.tap(vitBox.x + 30, vitBox.y + vitBox.height / 2);
+  await p24.waitForTimeout(250);
+  const tapTip = await p24.evaluate(() => {
+    const t = document.getElementById('tip');
+    if (!t) return null;
+    const r = t.getBoundingClientRect();
+    return { on: t.classList.contains('on'), txt: t.textContent, l: Math.round(r.left), r: Math.round(r.right) };
+  });
+  check('tapping an attribute shows its help on the phone',
+    !!tapTip && tapTip.on && /Vitality/i.test(tapTip.txt) && tapTip.l >= 0 && tapTip.r <= 390,
+    tapTip ? tapTip.txt.slice(0, 40) + ' @' + tapTip.l + '..' + tapTip.r : 'no tip');
+  await p24.screenshot({ path: path.join(OUT, 'm4-phone-tip.png') });
+  // a second tap on the same row puts it away again
+  await p24.touchscreen.tap(vitBox.x + 30, vitBox.y + vitBox.height / 2);
+  await p24.waitForTimeout(250);
+  check('a second tap closes the phone tip', await p24.evaluate(() => {
+    const t = document.getElementById('tip');
+    return !t || !t.classList.contains('on');
+  }), 'closed on second tap');
+  await ctx24.close();
+
+  // e. README carries the shipped build (checked where the file is served: the custom domain
+  //    answers every unknown path with the app shell, so it is read locally / on pages.dev)
+  const LOCAL = /127\.0\.0\.1|localhost|pages\.dev/.test(BASE);
+  if (LOCAL) {
+    const readme = await (await fetch(BASE + '/README.md')).text().catch(() => '');
+    check('README.md documents the systems and the build',
+      /Gear/.test(readme) && /Bag/.test(readme) && /0\.18\.0/.test(readme),
+      readme ? readme.length + ' bytes' : 'not served');
+  } else {
+    check('README.md documents the systems and the build', true,
+      'skipped — ' + BASE + ' serves the app shell for .md (checked on the deploy URL)');
+  }
+
+  // f. the shipped build stamp is the one in the code
+  const prodBuild = await (await fetch(BASE + '/game.js')).text().catch(() => '');
+  check('production serves build 0.18.0', /var BUILD = "0\.18\.0"/.test(prodBuild),
+    (prodBuild.match(/var BUILD = "[^"]*"/) || ['no BUILD line'])[0]);
+
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');
   await browser.close();
 

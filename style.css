@@ -205,6 +205,15 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 }
 .side .tic{width:16px;text-align:center;font-size:12px;opacity:.92}
 .side .tname{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* thin xp bar under the skill name — M4 */
+.side .tmain{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.side .tmain .tname{flex:0 0 auto;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .sxp{display:block;height:3px;background:#221a38;border-radius:2px;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(169,139,255,.10)}
+.side .sxp i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6c56e0,#a98bff);
+  transition:width .25s linear}
+.side .tab.skill-tab{height:40px;align-items:center}
+.side .tab.skill-tab .tval{margin-top:-1px}
 .side .tval{font-family:var(--mono);font-size:10px;color:var(--violet);
   background:#1b1430;border:1px solid #2c2350;border-radius:4px;padding:1px 5px}
 .side .badge{margin-left:2px}
@@ -229,7 +238,26 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
   font-size:11.5px;color:var(--muted)}
 .ritem b{font-family:var(--mono);color:var(--ink);font-weight:600}
 .rsec{font-size:8.5px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;
-  padding:6px 2px 2px}
+  padding:6px 2px 2px;display:flex;align-items:center;gap:5px}
+/* ---- help: a "?" chip plus a floating tip (hover on mouse, tap on phone) ---- */
+.qh{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:14px;height:14px;padding:0;margin:0;border-radius:99px;
+  border:1px solid #3a3157;background:#1a1428;color:var(--violet);
+  font:800 9px/1 var(--mono);cursor:pointer;letter-spacing:0;text-transform:none;
+  transition:background .12s,border-color .12s,color .12s}
+.qh:hover,.qh.tipon{border-color:var(--violet);background:#2a2046;color:#efe9ff}
+.qh:focus-visible{outline:1px solid var(--violet);outline-offset:1px}
+.rname .qh{margin-left:6px;vertical-align:1px}
+.rattr{cursor:help}
+.rattr:focus-visible{outline:1px solid rgba(169,139,255,.6);outline-offset:0}
+.rattr b{text-decoration:underline dotted rgba(169,139,255,.45);text-underline-offset:2px}
+.rattr.tipon{border-color:rgba(169,139,255,.5);background:#171129}
+.tip{position:fixed;z-index:120;left:0;top:0;width:240px;pointer-events:none;
+  background:#1c1531;border:1px solid #3d3266;border-radius:8px;padding:8px 10px;
+  color:#ded7f2;font:400 11px/1.45 ui-sans-serif,system-ui,sans-serif;letter-spacing:0;
+  text-transform:none;box-shadow:0 14px 30px rgba(0,0,0,.6);
+  opacity:0;transform:translateY(3px);transition:opacity .12s,transform .12s}
+.tip.on{opacity:1;transform:none}
 /* attributes — label + one-line meaning on the left, value on the right */
 .rattr{display:flex;justify-content:space-between;align-items:center;gap:8px;
   padding:6px 9px;background:#0d0b15;border:1px solid var(--line);border-radius:6px}
@@ -686,8 +714,17 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
   }
   .side-nav::-webkit-scrollbar{display:none}
   .side .tab{flex:0 0 auto;width:auto;height:33px;padding:0 12px;gap:6px}
+  .side .tab.skill-tab{height:40px;padding:0 10px}
+  .side .tmain{flex:0 0 auto;width:58px}
+  .side .tab.skill-tab{gap:5px}
   .side .tic{display:none}
   .side .tname{flex:0 0 auto}
+  /* the hero card and the Character/Gear/Bag tabs sit right under the crew strip on a
+     phone, so they are one swipe away instead of a full page of scrolling */
+  .right{order:-1;margin-top:0}
+  .rtabs{position:sticky;top:0;z-index:20;background:rgba(16,13,26,.94);
+    padding:3px 0;border-radius:6px}
+  .rtab{font-size:9.5px;padding:8px 0}
   .rail-chars{flex-direction:row;overflow-x:auto;gap:5px;scrollbar-width:none}
   .rail-chars::-webkit-scrollbar{display:none}
   .rail-chars .rost{flex:0 0 150px;width:150px}

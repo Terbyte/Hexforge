@@ -87,3 +87,41 @@ Each session appends below.
 - known gaps: no sort/filter toggle (fixed order only), no bulk "sell all commons", and the
   detail card is inline rather than a bottom sheet — the M4 mobile pass may want a sheet. Gear
   still uses glyph tiles, not generated art (unchanged from M2).
+
+## 06:19 — M4 MWI polish pass
+- **Sidebar XP bars.** Each skill row is now a two-line tab: name on top, a 3px track under it,
+  the `LV n` chip still on the right. Fill = `xp / xpNeed(lvl)` (112px track on desktop, 58px in
+  the phone strip); the row's native tooltip reads `Foraging · LV 1 · 28 / 45 xp`. Proved moving:
+  a seeded 5/45 (11.1%) bar read **62.2% (28/45)** after two forage cycles, and a run that
+  levelled mid-test still counted as progress (bar resets to 0 at LV 2 — the check compares
+  level + fill, not fill alone).
+- **Help on the numbers.** Four attribute rows carry the real formula in `data-tip`
+  (`Attack = STR×1.9 + AGI×0.8`, `HP = 24 + VIT×3.2`, the 50→75% wipe keep), plus `?` chips on
+  the *Attributes* and *Derived* headers. The **Unbanked** row's `?` explains bank-or-push with
+  the live cost interpolated from VIT ("a wipe costs you 50% … VIT at 6 keeps 50%"). One floating
+  node, delegated listeners, so it survives every panel re-render: hover on a mouse, tap on a
+  phone (second tap closes, tap elsewhere closes, Esc closes, scroll closes). Two bugs were found
+  and fixed by playing it: touch fires synthetic mouseover/mouseout around a tap (filtered by
+  `pointerType`), and a modal closing under a still pointer fired a mouseover that popped a tip
+  unasked (mouseover is now ignored unless the pointer actually moved), so creating a hero no
+  longer opens the INT tooltip by itself.
+- **390px pass.** At ≤780px the right rail now takes `order:-1`, so hero card + the four rail
+  tabs sit directly under the crew strip instead of below the whole activity panel. Measured at
+  load: all four tabs on one row at **y=175**, each inside the viewport, `scrollWidth ===
+  innerWidth === 390`, and every tab switch 0px overflow. The tab strip sticks to the top of the
+  card while it scrolls. Skill tabs keep their bars in the strip (58px track).
+- **README.md** written (4.9 KB): loop, every system with its formula, the three-column layout,
+  the phone rule, file map, save format, develop/deploy commands, build 0.18.0.
+- gate: **158/158 PASS** locally and re-run on production (BASE=https://hexforge.luministudio.my
+  → GATE PASSED) · build **0.18.0** · deployed three times, the last one after the final fix.
+- new gate checks (22, 136 → 158): 3 thin bars render · seeded fill exact to 0.1% · tooltip states level+xp ·
+  bar grows with play · 4/4 attribute rows carry help · 2 header chips · hover opens the STR tip ·
+  tip stays in the viewport · tip closes on leave · delve risk chip exists · risk tip quotes the
+  real % · click opens it · 4 rail tabs on screen at 390 · one row · each tab switches the card ·
+  `scrollWidth === innerWidth` · phone strip keeps the bars · touch tap opens the tip · second tap
+  closes it · no phantom tip after a modal closes · README content · production build stamp.
+- known gaps: `README.md` is not reachable on the custom domain (hexforge.luministudio.my answers
+  unknown paths with the app shell — it is served on the *.pages.dev deploy URL, and the build
+  stamp check covers production instead); the tip is a popover, not a bottom sheet, so on a phone
+  it can cover the two rows above the one tapped; the Bag detail card is still inline rather than
+  a sheet; gear still uses glyph tiles, not generated art; tier-2 classes remain planned.

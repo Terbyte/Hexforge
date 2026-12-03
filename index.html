@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://hexforge.luministudio.my/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='48' font-size='48'>🜏</text></svg>">
-<link rel="stylesheet" href="style.css?v=0.17.0">
+<link rel="stylesheet" href="style.css?v=0.18.0">
 <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -57,9 +57,21 @@
 
       <div class="side-nav" id="sideNav">
         <div class="side-sec">Skills</div>
-        <button class="tab" data-tab="forage"><span class="tic">🌿</span><span class="tname">Foraging</span><em class="tval" id="lvForage">LV 1</em></button>
-        <button class="tab" data-tab="alch"><span class="tic">⚗️</span><span class="tname">Alchemy</span><em class="tval" id="lvAlch">LV 1</em></button>
-        <button class="tab" data-tab="delve"><span class="tic">⚔️</span><span class="tname">Combat</span><em class="tval" id="lvDelve">LV 1</em></button>
+        <button class="tab skill-tab" data-tab="forage" title="Foraging — pick herbs. Herbs sell, brew potions and drop dungeon keys roughly 1 cycle in 12.">
+          <span class="tic">🌿</span>
+          <span class="tmain"><span class="tname">Foraging</span><span class="sxp"><i id="xpForage"></i></span></span>
+          <em class="tval" id="lvForage">LV 1</em>
+        </button>
+        <button class="tab skill-tab" data-tab="alch" title="Alchemy — brew potions from herbs. Higher Alchemy raises INT, which speeds up every skill's xp.">
+          <span class="tic">⚗️</span>
+          <span class="tmain"><span class="tname">Alchemy</span><span class="sxp"><i id="xpAlch"></i></span></span>
+          <em class="tval" id="lvAlch">LV 1</em>
+        </button>
+        <button class="tab skill-tab" data-tab="delve" title="Combat — descend the dungeon floor by floor for gold, sigils and gear. A wipe ends the run.">
+          <span class="tic">⚔️</span>
+          <span class="tmain"><span class="tname">Combat</span><span class="sxp"><i id="xpDelve"></i></span></span>
+          <em class="tval" id="lvDelve">LV 1</em>
+        </button>
 
         <div class="side-sec">Den</div>
         <button class="tab" data-tab="sell"><span class="tic">🪙</span><span class="tname">Trade</span></button>
@@ -241,6 +253,6 @@
     });
   }
 </script>
-<script src="game.js?v=0.17.0"></script>
+<script src="game.js?v=0.18.0"></script>
 </body>
 </html>

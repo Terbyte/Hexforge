@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = "0.17.0";
+  var BUILD = "0.18.0";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -1401,12 +1401,17 @@
     var ub = run ? run.unbanked : {};
     var pile = [];
     for (var k in ub) if (ub[k] > 0) pile.push('+' + fmt(ub[k]) + ' ' + label(k, ub[k]));
+    var riskPct = Math.round((1 - wipeKeep(ch)) * 100);
+    var riskTip = 'Bank or push. Banking takes the whole pile to your wallet now and ends the run safely. ' +
+      'Pushing keeps it in the dungeon while you descend for more gold, sigils and gear — but a wipe costs you ' +
+      riskPct + '% of everything unbanked (VIT at ' + attrs(ch).VIT + ' keeps ' + (100 - riskPct) + '%).';
     html.push(
       '<div class="row' + (pile.length ? ' now-row' : '') + '">' +
         '<div class="ticon">💰</div>' +
-        '<div class="rbody"><div class="rname">Unbanked</div>' +
-        '<div class="rmeta">' + (pile.length ? pile.join(' · ') + ' · a wipe costs you ' +
-          Math.round((1 - wipeKeep(ch)) * 100) + '%' : 'nothing carried — start a run') + '</div></div>' +
+        '<div class="rbody"><div class="rname">Unbanked' +
+          '<button class="qh" id="riskHelp" data-tip="' + riskTip + '" aria-label="Bank or push?">?</button></div>' +
+        '<div class="rmeta riskline">' + (pile.length ? pile.join(' · ') + ' · a wipe costs you ' +
+          riskPct + '%' : 'nothing carried — start a run') + '</div></div>' +
         '<button class="rbtn' + (pile.length ? ' go' : '') + '" id="bankBtn"' + (pile.length ? '' : ' disabled') + '>BANK</button>' +
       '</div>'
     );
@@ -1495,10 +1500,23 @@
 
   function renderSideLevels() {
     var ch = cm();
+    if (!ch) return;
     var f = $('lvForage'), al = $('lvAlch'), d = $('lvDelve');
     if (f) f.textContent = 'LV ' + ch.skills.forage.lvl;
     if (al) al.textContent = 'LV ' + ch.skills.alch.lvl;
     if (d) d.textContent = 'LV ' + ch.skills.delve.lvl;
+    // a thin xp bar under each skill name, so progress is visible without opening the panel
+    [['Forage', 'forage'], ['Alch', 'alch'], ['Delve', 'delve']].forEach(function (pair) {
+      var bar = $('xp' + pair[0]);
+      if (!bar) return;
+      var st = ch.skills[pair[1]];
+      var need = xpNeed(st.lvl);
+      var pct = Math.max(0, Math.min(100, (st.xp / need) * 100));
+      bar.style.width = pct.toFixed(1) + '%';
+      bar.setAttribute('data-pct', pct.toFixed(1));
+      var btn = bar.closest ? bar.closest('.tab') : null;
+      if (btn) btn.title = SKILLS[pair[1]].name + ' · LV ' + st.lvl + ' · ' + Math.floor(st.xp) + ' / ' + need + ' xp';
+    });
   }
 
   function renderHeroBox() {
@@ -1549,6 +1567,85 @@
       '</div>';
   }
 
+  // ---- help tooltips: hover on a mouse, tap on a phone. One floating node, delegated ----
+  var TIP_TIMER = null;
+  function tipNode() {
+    var t = document.getElementById('tip');
+    if (!t) { t = document.createElement('div'); t.id = 'tip'; t.className = 'tip'; document.body.appendChild(t); }
+    return t;
+  }
+  function showTip(el) {
+    var txt = el.getAttribute('data-tip');
+    if (!txt) return;
+    var t = tipNode();
+    t.textContent = txt;
+    t.classList.add('on');
+    var r = el.getBoundingClientRect();
+    var w = Math.min(264, Math.max(160, window.innerWidth - 24));
+    t.style.width = w + 'px';
+    t.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8) + 'px';
+    var h = t.offsetHeight;
+    var top = r.top - h - 8;
+    if (top < 8) top = Math.min(window.innerHeight - h - 8, r.bottom + 8);
+    t.style.top = Math.round(top) + 'px';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tip].tipon'), function (o) {
+      if (o !== el) o.classList.remove('tipon');
+    });
+    el.classList.add('tipon');
+  }
+  function hideTip() {
+    var t = document.getElementById('tip');
+    if (t) t.classList.remove('on');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tip].tipon'), function (o) { o.classList.remove('tipon'); });
+  }
+  function wireTips() {
+    var lastPtr = 'mouse';
+    var tapEl = null;
+    // a re-render can fire mouseover under a pointer that never moved (e.g. the create modal
+    // closing over the character card). Compare against the last real pointer position.
+    var lastMove = { x: -99, y: -99 };
+    document.addEventListener('pointerdown', function (e) { lastPtr = e.pointerType || 'mouse'; }, true);
+    document.addEventListener('mousemove', function (e) { lastMove.x = e.clientX; lastMove.y = e.clientY; }, { passive: true });
+    document.addEventListener('mouseover', function (e) {
+      if (lastPtr === 'touch') return;   // a tap fires a synthetic mouseover; the click handles it
+      if (Math.abs(e.clientX - lastMove.x) < 1 && Math.abs(e.clientY - lastMove.y) < 1) return;
+      var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+      if (!el) return;
+      clearTimeout(TIP_TIMER);
+      showTip(el);
+    });
+    document.addEventListener('mouseout', function (e) {
+      if (lastPtr === 'touch') return;   // synthetic mouse events follow a tap; the click owns it
+      var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+      if (!el) return;
+      clearTimeout(TIP_TIMER);
+      TIP_TIMER = setTimeout(hideTip, 90);
+    });
+    document.addEventListener('focusin', function (e) {
+      var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+      if (el) showTip(el);
+    });
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+      if (!el) { hideTip(); return; }
+      // a mouse click is "show" (hover already opened it); a tap toggles, so a second tap closes.
+      // tracked per element, because focusing the row already opened the tip before the click lands.
+      if (lastPtr === 'touch' && tapEl === el) { hideTip(); tapEl = null; return; }
+      showTip(el);
+      tapEl = lastPtr === 'touch' ? el : null;
+      if (el.tagName !== 'BUTTON') e.preventDefault();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); });
+    window.addEventListener('scroll', hideTip, { passive: true });
+  }
+
+  var ATTR_HELP = {
+    STR: 'Strength — the attack stat. Attack = STR × 1.9 + AGI × 0.8, and Attack is what the dungeon fights with, so STR is what wins floors.',
+    AGI: 'Agility — speed and crit. Every 40 AGI shaves 1s off the delve cycle (max 3s) and each point adds +0.35% crit chance.',
+    INT: 'Intelligence — learning speed. INT raises the xp every skill earns per cycle, so a high-INT hero levels foraging, alchemy and combat faster.',
+    VIT: 'Vitality — hit points and survival. HP = 24 + VIT × 3.2, and a wipe keeps 50% of the carried pile at VIT 6, rising to 75% at VIT 102.'
+  };
+
   function renderRight() {
     var ch = cm();
     if (!ch) return;
@@ -1565,7 +1662,8 @@
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
         function attrRow(key, val, note) {
-          return '<div class="rattr"><span><b>' + key + '</b><em>' + note + '</em></span>' +
+          return '<div class="rattr" tabindex="0" role="note" data-tip="' + ATTR_HELP[key] + '">' +
+                 '<span><b>' + key + '</b><em>' + note + '</em></span>' +
                  '<i>' + val + '</i></div>';
         }
         box.innerHTML =
@@ -1577,12 +1675,12 @@
           '<div class="ritem"><span>Best at</span><b>' + c.best + '</b></div>' +
           '<div class="ritem"><span>🪙 Gold</span><b>' + fmt(S.gold) + '</b></div>' +
           '<div class="ritem"><span>◆ Sigils</span><b>' + fmt(S.sigils) + '</b></div>' +
-          '<div class="rsec">Attributes</div>' +
+          '<div class="rsec">Attributes<button class="qh" data-tip="Four attributes, all derived from your class and the three skill levels — they rise as you play. Hover or tap any row for the exact formula." aria-label="What are attributes?">?</button></div>' +
           attrRow('STR', A.STR, 'attack — hits harder') +
           attrRow('AGI', A.AGI, 'speed · crit — faster delves') +
           attrRow('INT', A.INT, 'skill xp — learns faster') +
           attrRow('VIT', A.VIT, 'hp · keeps more loot on a wipe') +
-          '<div class="rsec">Derived</div>' +
+          '<div class="rsec">Derived<button class="qh" data-tip="Attack is what the dungeon rolls against enemy hp. Defence cuts incoming damage. HP is your pool. Crit is the chance of a doubled hit — each of them comes from the attributes above plus gear." aria-label="What are derived stats?">?</button></div>' +
           '<div class="ritem"><span>Attack</span><b>' + Math.round(power(ch)) +
             (D.gear.atk ? ' <em class="gdelta">+' + D.gear.atk + '</em>' : '') + '</b></div>' +
           '<div class="ritem"><span>Defence</span><b>' + D.def +
@@ -2253,6 +2351,7 @@
     wireDev();
     wireInstall();
     wireRightTabs();
+    wireTips();
     var cbtn = $('createBtn');
     if (cbtn) cbtn.onclick = createCharacter;
     var ninput = $('newName');

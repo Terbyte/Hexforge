@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = '0.11.7';
+  var BUILD = '0.12.0';
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -73,11 +73,14 @@
     { name: 'Archmage',  from: 'mage',   note: 'casts between skill checks' }
   ];
   var SPEC_LEVEL = 10;
-  var SLOT_FREE = 4;
+  var SLOT_FREE = 6;
   var CREW_MULT = [1.0, 0.7, 0.45];   // 1st, 2nd, 3rd worker on the same task
   var CREW_MAX = 3;
   var CREW_XP = 0.35;                 // crew earn a third of the xp a hero would
   var HERO_XP = 1.15;                 // the character you play earns 15% more
+  var CREW_TASK = { forage: 'pick', alch: 'tonic', delve: 'patrol' };
+  var CREW_UNLOCK_LV = 3;             // the hero must reach this in a skill first
+  var CREW_LABEL = { forage: 'Foraging', alch: 'Alchemy', delve: 'Combat' };
 
   var RANDOM_NAMES = [
     'Maeve', 'Rook', 'Sable', 'Corvin', 'Wren', 'Ashe', 'Dorian', 'Lys',
@@ -386,8 +389,13 @@
   }
 
   // ---- crew: idle characters working a task ----
-  function crewTasks() {
-    return ACTIONS.filter(function (a) { return !a.cost && a.give && Object.keys(a.give).length; });
+  function crewUnlocked(skill) {
+    var hero = cm();
+    if (!hero) return false;
+    return (hero.skills[skill].lvl || 1) >= CREW_UNLOCK_LV;
+  }
+  function crewAction(ch) {
+    return ch && ch.crew ? actionById(CREW_TASK[ch.crew]) : null;
   }
   function crewSlotIndex(ch, a) {
     var n = 0;
@@ -405,7 +413,7 @@
     return CREW_MULT[crewSlotIndex(ch, a)] * levelFactor * classFactor;
   }
   function crewRate(ch) {
-    var a = ch.crew ? actionById(ch.crew) : null;
+    var a = crewAction(ch);
     if (!a) return null;
     var m = crewMult(ch, a);
     var perSec = (1 / secOf(a)) * m;
@@ -414,7 +422,7 @@
 
   function settleCrew(ch, now, silent) {
     if (!ch.crew) return null;
-    var a = actionById(ch.crew);
+    var a = crewAction(ch);
     if (!a) { ch.crew = null; return null; }
     var tier = OFFLINE_LADDER[S.rig] || OFFLINE_LADDER[0];
     var from = ch.crewAt || now;
@@ -424,17 +432,37 @@
     var m = crewMult(ch, a);
     var cycles = (elapsed / 1000) / secOf(a) * m;
     var gained = {};
-    for (var k in a.give) {
-      var add = a.give[k] * cycles;
-      ch.crewBuf[k] = (ch.crewBuf[k] || 0) + add;
-      var whole = Math.floor(ch.crewBuf[k]);
-      if (whole > 0) {
-        ch.crewBuf[k] -= whole;
-        add_internal(k, whole);
-        gained[k] = whole;
+
+    if (a.cost) {
+      // whole cycles only, and only while the materials exist
+      ch.crewCyc = (ch.crewCyc || 0) + cycles;
+      var whole = Math.floor(ch.crewCyc);
+      var affordable = whole;
+      for (var ck in a.cost) affordable = Math.min(affordable, Math.floor(have(ck) / a.cost[ck]));
+      var doN = Math.max(0, Math.min(whole, affordable));
+      if (doN > 0) {
+        for (var ck2 in a.cost) S.inv[ck2] = have(ck2) - a.cost[ck2] * doN;
+        for (var gk in a.give) {
+          var amt = a.give[gk] * doN;
+          add_internal(gk, amt);
+          gained[gk] = amt;
+        }
+        ch.crewCyc -= doN;
+        addXp(ch, a.skill, xpGainFor(a) * doN * CREW_XP);
       }
+    } else {
+      for (var k in a.give) {
+        var add = a.give[k] * cycles;
+        ch.crewBuf[k] = (ch.crewBuf[k] || 0) + add;
+        var w = Math.floor(ch.crewBuf[k]);
+        if (w > 0) {
+          ch.crewBuf[k] -= w;
+          add_internal(k, w);
+          gained[k] = w;
+        }
+      }
+      addXp(ch, a.skill, xpGainFor(a) * cycles * CREW_XP);
     }
-    addXp(ch, a.skill, xpGainFor(a) * cycles * CREW_XP);
     ch.crewAt = now;
     if (!silent && gained && Object.keys(gained).length) {
       var bits = [];
@@ -661,21 +689,17 @@
     return sec + 's';
   }
   function lockLeft(c) {
-    if (!c.act) return 0;
-    return Math.max(0, LOCK_MS - (Date.now() - (c.seenAt || Date.now())));
+    return 0;   // switching is free — crew work in the background, the hero just changes who you play
   }
 
   function rosterActivity(c, i) {
     if (c.crew && i !== S.active) {
-      var ca = actionById(c.crew);
-      if (ca) return '👥 ' + ca.icon + ' ' + ca.name;
+      return '👥 ' + CREW_LABEL[c.crew];
     }
     var a = c.act ? actionById(c.act.id) : null;
     if (!a) return i === S.active ? 'idle · no action' : 'parked · not working';
     var txt = a.icon + ' ' + SKILLS[a.skill].name;
     if (i !== S.active) {
-      var left = lockLeft(c);
-      if (left > 0) return '🔒 ' + SKILLS[a.skill].name + ' ' + Math.ceil(left / 1000) + 's';
       txt += ' · ' + dur(Date.now() - (c.seenAt || Date.now()));
     }
     return txt;
@@ -1060,27 +1084,32 @@
     if (panel.dataset.sig === sig) return;
     panel.dataset.sig = sig;
 
-    var tasks = crewTasks();
-    var opts = tasks.map(function (a) {
-      return '<option value="' + a.id + '">' + a.name + ' · ' + a.skill + '</option>';
+    var skills = ['forage', 'alch', 'delve'];
+    var hero = cm();
+    var opts = skills.map(function (sk) {
+      var ok = crewUnlocked(sk);
+      var heroLvl = hero ? hero.skills[sk].lvl : 1;
+      return '<option value="' + sk + '"' + (ok ? '' : ' disabled') + '>' +
+        CREW_LABEL[sk] + (ok ? '' : ' · hero LV ' + heroLvl + '/' + CREW_UNLOCK_LV) + '</option>';
+    }).join('');
+    var clsOpts = Object.keys(CLASSES).map(function (k) {
+      return '<option value="' + k + '">' + CLASSES[k].name + '</option>';
     }).join('');
 
-    var hero = cm();
     var html = '';
     if (hero) {
       html += '<div class="row herotag"><div class="ticon">' + artImg(hero.clsKey, hero.icon) + '</div>' +
         '<div class="rbody"><div class="rname">' + hero.name + ' <em class="rimem">HERO</em></div>' +
-        '<div class="rmeta">plays the action card · +15% xp · handles the dungeon</div></div></div>';
+        '<div class="rmeta">plays the action card · +15% xp · unlocks skills for the crew</div></div></div>';
     }
     html += '<div class="row"><div class="ticon">👥</div><div class="rbody">' +
       '<div class="rname">Crew</div>' +
       '<div class="rmeta">' + (idle.length
-        ? idle.filter(function (o) { return o.c.crew; }).length + ' of ' + idle.length + ' assigned · second worker on a task earns 70%'
-        : 'Create a second character to put someone on a task') + '</div></div></div>';
+        ? idle.filter(function (o) { return o.c.crew; }).length + ' of ' + idle.length + ' working · second worker on a skill earns 70%'
+        : 'Create a character to put someone on a skill') + '</div></div></div>';
 
     idle.forEach(function (o) {
       var c = o.c;
-      var a = c.crew ? actionById(c.crew) : null;
       var rate = crewRate(c);
       var perHr = '';
       if (rate) {
@@ -1090,14 +1119,20 @@
           bits.push(Math.round(v) + ' ' + label(k, v));
         }
         perHr = bits.join(' · ') + '/hr';
+        if (rate.action.cost) {
+          var cs = [];
+          for (var ck in rate.action.cost) cs.push(rate.action.cost[ck] + ' ' + label(ck));
+          perHr += ' (uses ' + cs.join(', ') + '/cycle)';
+        }
       }
       html += '<div class="row">' +
         '<div class="ticon">' + artImg(c.clsKey, c.icon) + '</div>' +
         '<div class="rbody"><div class="rname">' + c.name + ' <em class="rimem">' + c.cls + '</em></div>' +
-        '<div class="rmeta">' + (a ? a.icon + ' ' + a.name + ' · ' + perHr : 'not assigned') + '</div>' +
-        '<select class="crewsel" data-i="' + o.i + '">' +
-          '<option value="">— rest —</option>' + opts +
-        '</select>' +
+        '<div class="rmeta">' + (rate ? CREW_LABEL[c.crew] + ' · ' + perHr : 'not working') + '</div>' +
+        '<div class="crewctl">' +
+          '<select class="crewsel" data-i="' + o.i + '"><option value="">— rest —</option>' + opts + '</select>' +
+          '<select class="crewcls" data-i="' + o.i + '">' + clsOpts + '</select>' +
+        '</div>' +
         '</div></div>';
     });
 
@@ -1106,6 +1141,11 @@
       var i = Number(sel.dataset.i);
       sel.value = S.chars[i].crew || '';
       sel.onchange = function () { assignCrew(i, sel.value || null); };
+    });
+    Array.prototype.forEach.call(panel.querySelectorAll('.crewcls'), function (sel) {
+      var i = Number(sel.dataset.i);
+      sel.value = S.chars[i].clsKey || 'beginner';
+      sel.onchange = function () { setCrewClass(i, sel.value); };
     });
   }
 
@@ -1566,15 +1606,30 @@
     });
   }
 
-  function assignCrew(i, id) {
+  function assignCrew(i, skill) {
     var ch = S.chars[i];
     if (!ch || i === S.active) return;
-    ch.crew = id || null;
+    if (skill && !crewUnlocked(skill)) {
+      flashHint('Train ' + CREW_LABEL[skill] + ' to LV ' + CREW_UNLOCK_LV + ' on your hero first');
+      return;
+    }
+    ch.crew = skill || null;
     ch.crewBuf = {};
+    ch.crewCyc = 0;
     ch.crewAt = Date.now();
-    if (id) { ch.act = null; ch.queue = []; }
+    if (skill) { ch.act = null; ch.queue = []; }
     save(); render();
-    flashHint(ch.name + (id ? ' joins the ' + actionById(id).name + ' crew' : ' leaves the crew'));
+    flashHint(ch.name + (skill ? ' works ' + CREW_LABEL[skill] : ' leaves the crew'));
+  }
+
+  function setCrewClass(i, key) {
+    var ch = S.chars[i];
+    if (!ch || !CLASSES[key]) return;
+    ch.clsKey = key;
+    ch.cls = CLASSES[key].name;
+    ch.icon = CLASSES[key].icon;
+    save(); render();
+    flashHint(ch.name + ' is now a ' + CLASSES[key].name);
   }
 
   function openCharSheet(i) {
@@ -1653,12 +1708,6 @@
     if (S.run) bankRun(true);
     var now = Date.now();
     var target = S.chars[i];
-    if (target.crew) { target.crew = null; target.crewBuf = {}; target.crewAt = Date.now(); }
-    var wait = lockLeft(target);
-    if (wait > 0) {
-      openCharSheet(i);
-      return;
-    }
     var old = cm();
     old.seenAt = now;
     if (old.act) old.act.started = now;   // stop its live accrual at the switch

@@ -92,12 +92,11 @@ async function wallet(page) {
   await page.locator('.rost').nth(1).click();
   const rookAct = await page.textContent('#actName');
   check('switched character is idle', /No action|Idle/.test(rookAct), rookAct.trim());
-  // the character you just left keeps its action but rests a minute before paying out
+  // switching is free now: you can hop straight back
   await page.locator('.rost').nth(0).click();
+  await page.waitForTimeout(300);
   const backName = await page.textContent('.rost.on b');
-  check('left character locks for a minute', !/Maeve/.test(backName), 'active after tap: ' + backName.trim());
-  check('locked tile keeps showing her action', /Foraging/.test(await page.locator('.rost').nth(0).textContent()),
-        (await page.locator('.rost').nth(0).textContent()).replace(/\s+/g, ' ').trim());
+  check('switching back is instant (no lock)', /Maeve/.test(backName), 'active after tap: ' + backName.trim());
 
   // layout: no horizontal overflow
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -320,16 +319,16 @@ async function wallet(page) {
   await p7.goto(BASE + '/?lock=' + Date.now());
   await p7.waitForSelector('.rost');
   const acts7 = await p7.$$eval('.rost .rst-act', els => els.map(e => e.textContent.trim()));
-  check('parked under a minute is locked', /🔒/.test(acts7[1]) && /\ds/.test(acts7[1]), acts7[1]);
+  check('parked characters show their last action', /Foraging/.test(acts7[1]), acts7[1]);
   await p7.locator('.rost').nth(1).click();
   await p7.waitForTimeout(400);
-  const stillMaeve = await p7.textContent('.rost.on b');
-  check('locked character refuses the switch', /Maeve/.test(stillMaeve), stillMaeve.trim());
-  check('locked character opens its sheet', await p7.locator('#charPanel.show').count() === 1, 'sheet shown');
+  const nowActive = await p7.textContent('.rost.on b');
+  check('any character can be taken over instantly', /Rook/.test(nowActive), nowActive.trim());
+  await p7.locator('.rost').nth(1).click();
+  await p7.waitForTimeout(400);
+  check('tapping the active character opens its sheet', await p7.locator('#charPanel.show').count() === 1, 'sheet shown');
   const sheet = (await p7.textContent('#charBody')).replace(/\s+/g, ' ');
-  check('sheet shows the locked character stats', /Rook/.test(sheet) && /Total level/.test(sheet) && /Foraging/.test(sheet), sheet.slice(0, 70));
-  check('sheet shows the lock countdown', /Locked/.test(sheet), (sheet.match(/Locked[^.]*/) || ['none'])[0]);
-  check('take over is disabled while locked', await p7.locator('#charTake').isDisabled(), 'disabled');
+  check('sheet shows character stats', /Rook/.test(sheet) && /Total level/.test(sheet) && /Foraging/.test(sheet), sheet.slice(0, 70));
   await p7.click('#charClose');
   await p7.waitForTimeout(300);
 
@@ -579,18 +578,30 @@ async function wallet(page) {
   check('roster marks the hero', await p12.locator('.rost.on .rtag').first().textContent() === 'HERO', 'HERO tag');
 
   // assign both to the same task
-  await p12.selectOption('#panelCrew .crewsel >> nth=0', 'pick');
+  await p12.selectOption('#panelCrew .crewsel >> nth=0', 'forage');
   await p12.waitForTimeout(400);
   const h0 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
   await p12.waitForTimeout(1500);
   const h1 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
   check('an assigned character produces while you play', h1 > h0, h0 + ' -> ' + h1);
 
-  await p12.selectOption('#panelCrew .crewsel >> nth=1', 'pick');
+  await p12.selectOption('#panelCrew .crewsel >> nth=1', 'forage');
   await p12.waitForTimeout(400);
   const crewTxt = (await p12.textContent('#panelCrew')).replace(/\s+/g, ' ');
-  check('two workers show a shared task line', /2 of 2 assigned/.test(crewTxt), (crewTxt.match(/\d of \d assigned[^·]*/) || ['none'])[0]);
+  check('two workers show a shared task line', /2 of 2 working/.test(crewTxt), (crewTxt.match(/\d of \d working[^·]*/) || ['none'])[0]);
   check('assigned characters are tagged CREW', await p12.locator('.rost .rtag.crew').count() === 2, await p12.locator('.rost .rtag.crew').count());
+  const alchDisabled = await p12.evaluate(() => {
+    const sel = document.querySelectorAll('#panelCrew .crewsel')[0];
+    const opt = [...sel.options].find(o => o.value === 'alch');
+    return opt ? opt.disabled : null;
+  });
+  check('crew cannot work a skill the hero has not levelled', alchDisabled === true, 'alchemy locked (hero LV 2)');
+
+  // crew class is changeable
+  await p12.selectOption('#panelCrew .crewcls >> nth=0', 'witch');
+  await p12.waitForTimeout(400);
+  const crewTxt2 = (await p12.textContent('#panelCrew')).replace(/\s+/g, ' ');
+  check('crew class can be changed', /Witch/.test(crewTxt2), (crewTxt2.match(/\w+\s*Witch/) || ['no witch'])[0]);
 
   // second worker earns 70%
   const rates = await p12.evaluate(() => {

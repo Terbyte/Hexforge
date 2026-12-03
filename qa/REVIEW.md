@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 92/92 checks · https://hexforge.luministudio.my
-run 2026-12-03 11:42 UTC
+**PASS** · 91/91 checks · https://hexforge.luministudio.my
+run 2026-12-03 12:42 UTC
 
 ## What was proven by playing it
 
@@ -13,7 +13,7 @@ run 2026-12-03 11:42 UTC
 - ✅ **class tree offered (beginner + 4)** — 5
 - ✅ **beginner is selected by default** — beginner on
 - ✅ **tier 1 locked at creation** — witch disabled
-- ✅ **random name button fills the field** — Nyra
+- ✅ **random name button fills the field** — Willa
 - ✅ **creating a character fills the roster** — 1
 - ✅ **the created class is applied** — MaeveHEROBeginneridle · no action
 - ✅ **a second slot is offered** — add tile present
@@ -26,8 +26,7 @@ run 2026-12-03 11:42 UTC
 - ✅ **first action is startable** — RUN
 - ✅ **cycle pays out** — +2 herbs
 - ✅ **switched character is idle** — No action running
-- ✅ **left character locks for a minute** — active after tap: RookHERO
-- ✅ **locked tile keeps showing her action** — MaeveBeginner🔒 Foraging 60s
+- ✅ **switching back is instant (no lock)** — active after tap: MaeveHERO
 - ✅ **no horizontal overflow** — 0px
 - ✅ **offline modal appears** — shown=1
 - ✅ **cap is stated** — Pick Herbs · away 11h 0m · ran at 60% · cap 8h
@@ -53,15 +52,13 @@ run 2026-12-03 11:42 UTC
 - ✅ **report names that character** — Rook kept working
 - ✅ **parked gains match the formula** — +2160 (expect 2160)
 - ✅ **parked claim credits the bank** — 2160
-- ✅ **parked under a minute is locked** — 🔒 Foraging 40s
-- ✅ **locked character refuses the switch** — MaeveHERO
-- ✅ **locked character opens its sheet** — sheet shown
-- ✅ **sheet shows the locked character stats** — RookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 0%
-- ✅ **sheet shows the lock countdown** — Locked — take over in 40sLOCKEDCLOSE
-- ✅ **take over is disabled while locked** — disabled
+- ✅ **parked characters show their last action** — 🌿 Foraging · 20s
+- ✅ **any character can be taken over instantly** — RookHERO
+- ✅ **tapping the active character opens its sheet** — sheet shown
+- ✅ **sheet shows character stats** — RookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 77
 - ✅ **stepper reaches 3** — 3
-- ✅ **queue stores the quantity** — now🌿 Pick Herbs3 leftnothing waiting
-- ✅ **queue shows what is running now** — now🌿 Pick Herbs3 left
+- ✅ **queue stores the quantity** — now🌿 Pick Herbs∞1🌿 Pick Herbs×3✕
+- ✅ **queue shows what is running now** — now🌿 Pick Herbs∞
 - ✅ **no circular ring left in the card** — svg.ring=0
 - ✅ **progress is a straight bar** — bars=1
 - ✅ **tab badges a claimable contract** — 1
@@ -74,8 +71,8 @@ run 2026-12-03 11:42 UTC
 - ✅ **carried loot is shown before banking** — +100 gold 
 - ✅ **BANK moves the pile into the wallet** — gold=100
 - ✅ **BANK ends the run** — run cleared
-- ✅ **winning climbs the floor** — floor 5 after retries
-- ✅ **loot piles up unbanked** — +92 gold 
+- ✅ **winning climbs the floor** — floor 4 after retries
+- ✅ **loot piles up unbanked** — +60 gold 
 - ✅ **a wipe keeps half the pile** — gold=50 expected 50
 - ✅ **a wipe ends the run** — run cleared
 - ✅ **character tab is the default** — Character
@@ -91,11 +88,13 @@ run 2026-12-03 11:42 UTC
 - ✅ **crew tab lists idle characters** — 2
 - ✅ **crew tab shows the hero row** — hero row
 - ✅ **roster marks the hero** — HERO tag
-- ✅ **an assigned character produces while you play** — 1 -> 8
-- ✅ **two workers show a shared task line** — 2 of 2 assigned 
+- ✅ **an assigned character produces while you play** — 1 -> 9
+- ✅ **two workers show a shared task line** — 2 of 2 working 
 - ✅ **assigned characters are tagged CREW** — 2
-- ✅ **per-hour rate is shown per worker** — plays the action card · +15% xp · handles the dungeon | 2 of 2 assigned · second
-- ✅ **unassigning stops that worker** — 12 -> 12
+- ✅ **crew cannot work a skill the hero has not levelled** — alchemy locked (hero LV 2)
+- ✅ **crew class can be changed** — Rook Witch
+- ✅ **per-hour rate is shown per worker** — plays the action card · +15% xp · unlocks skills for the crew | 2 of 2 working ·
+- ✅ **unassigning stops that worker** — 16 -> 16
 - ✅ **no console or page errors** — none
 
 ## Look at these

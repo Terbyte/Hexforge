@@ -340,11 +340,13 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .rmeta{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:1px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .short{color:var(--danger)}
-.crewsel{
-  margin-top:6px;width:100%;background:#0c0914;border:1px solid var(--line2);
+.crewctl{display:flex;gap:5px;margin-top:6px}
+.crewsel,.crewcls{
+  flex:1;min-width:0;background:#0c0914;border:1px solid var(--line2);
   border-radius:6px;color:var(--ink);font-size:11px;font-family:var(--mono);
   padding:6px 7px;
 }
+.crewcls{flex:0 0 96px}
 .rctl{display:flex;align-items:center;gap:5px;margin-top:7px}
 .step{
   width:25px;height:25px;border-radius:6px;flex:0 0 25px;

@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T11:42:02.988Z",
+  "when": "2026-12-03T12:42:39.483Z",
   "pass": true,
   "checks": [
     {
@@ -46,7 +46,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Nyra"
+      "detail": "Willa"
     },
     {
       "name": "creating a character fills the roster",
@@ -109,14 +109,9 @@
       "detail": "No action running"
     },
     {
-      "name": "left character locks for a minute",
+      "name": "switching back is instant (no lock)",
       "ok": true,
-      "detail": "active after tap: RookHERO"
-    },
-    {
-      "name": "locked tile keeps showing her action",
-      "ok": true,
-      "detail": "MaeveBeginner🔒 Foraging 60s"
+      "detail": "active after tap: MaeveHERO"
     },
     {
       "name": "no horizontal overflow",
@@ -244,34 +239,24 @@
       "detail": "2160"
     },
     {
-      "name": "parked under a minute is locked",
+      "name": "parked characters show their last action",
       "ok": true,
-      "detail": "🔒 Foraging 40s"
+      "detail": "🌿 Foraging · 20s"
     },
     {
-      "name": "locked character refuses the switch",
+      "name": "any character can be taken over instantly",
       "ok": true,
-      "detail": "MaeveHERO"
+      "detail": "RookHERO"
     },
     {
-      "name": "locked character opens its sheet",
+      "name": "tapping the active character opens its sheet",
       "ok": true,
       "detail": "sheet shown"
     },
     {
-      "name": "sheet shows the locked character stats",
+      "name": "sheet shows character stats",
       "ok": true,
-      "detail": "RookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 0%"
-    },
-    {
-      "name": "sheet shows the lock countdown",
-      "ok": true,
-      "detail": "Locked — take over in 40sLOCKEDCLOSE"
-    },
-    {
-      "name": "take over is disabled while locked",
-      "ok": true,
-      "detail": "disabled"
+      "detail": "RookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 77"
     },
     {
       "name": "stepper reaches 3",
@@ -281,12 +266,12 @@
     {
       "name": "queue stores the quantity",
       "ok": true,
-      "detail": "now🌿 Pick Herbs3 leftnothing waiting"
+      "detail": "now🌿 Pick Herbs∞1🌿 Pick Herbs×3✕"
     },
     {
       "name": "queue shows what is running now",
       "ok": true,
-      "detail": "now🌿 Pick Herbs3 left"
+      "detail": "now🌿 Pick Herbs∞"
     },
     {
       "name": "no circular ring left in the card",
@@ -351,12 +336,12 @@
     {
       "name": "winning climbs the floor",
       "ok": true,
-      "detail": "floor 5 after retries"
+      "detail": "floor 4 after retries"
     },
     {
       "name": "loot piles up unbanked",
       "ok": true,
-      "detail": "+92 gold "
+      "detail": "+60 gold "
     },
     {
       "name": "a wipe keeps half the pile",
@@ -436,12 +421,12 @@
     {
       "name": "an assigned character produces while you play",
       "ok": true,
-      "detail": "1 -> 8"
+      "detail": "1 -> 9"
     },
     {
       "name": "two workers show a shared task line",
       "ok": true,
-      "detail": "2 of 2 assigned "
+      "detail": "2 of 2 working "
     },
     {
       "name": "assigned characters are tagged CREW",
@@ -449,14 +434,24 @@
       "detail": "2"
     },
     {
+      "name": "crew cannot work a skill the hero has not levelled",
+      "ok": true,
+      "detail": "alchemy locked (hero LV 2)"
+    },
+    {
+      "name": "crew class can be changed",
+      "ok": true,
+      "detail": "Rook Witch"
+    },
+    {
       "name": "per-hour rate is shown per worker",
       "ok": true,
-      "detail": "plays the action card · +15% xp · handles the dungeon | 2 of 2 assigned · second"
+      "detail": "plays the action card · +15% xp · unlocks skills for the crew | 2 of 2 working ·"
     },
     {
       "name": "unassigning stops that worker",
       "ok": true,
-      "detail": "12 -> 12"
+      "detail": "16 -> 16"
     },
     {
       "name": "no console or page errors",

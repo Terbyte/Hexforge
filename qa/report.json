@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T12:45:24.430Z",
+  "when": "2026-12-03T13:22:42.054Z",
   "pass": true,
   "checks": [
     {
@@ -29,49 +29,64 @@
       "detail": "create panel shown"
     },
     {
-      "name": "class tree offered (beginner + 4)",
+      "name": "creation asks only for a hero name",
       "ok": true,
-      "detail": "5"
+      "detail": "no class cards, name field shown"
     },
     {
-      "name": "beginner is selected by default",
+      "name": "one hero per account is enforced",
       "ok": true,
-      "detail": "beginner on"
-    },
-    {
-      "name": "tier 1 locked at creation",
-      "ok": true,
-      "detail": "witch disabled"
+      "detail": "no extra slots"
     },
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Corvin"
+      "detail": "Sorrel"
     },
     {
-      "name": "creating a character fills the roster",
+      "name": "the hero box shows the new hero",
+      "ok": true,
+      "detail": "Maeve"
+    },
+    {
+      "name": "hero starts as a Beginner",
+      "ok": true,
+      "detail": "Beginner"
+    },
+    {
+      "name": "roster is empty until crew are hired",
+      "ok": true,
+      "detail": "0 crew"
+    },
+    {
+      "name": "crew slots start at 15",
+      "ok": true,
+      "detail": "0 / 15 crew"
+    },
+    {
+      "name": "hire generates a random crew name",
+      "ok": true,
+      "detail": "Kestrel"
+    },
+    {
+      "name": "hired crew appears in the roster",
       "ok": true,
       "detail": "1"
     },
     {
-      "name": "the created class is applied",
+      "name": "crew tile names its class",
       "ok": true,
-      "detail": "MaeveHEROBeginneridle · no action"
+      "detail": "RookBeginnerresting"
     },
     {
-      "name": "a second slot is offered",
+      "name": "crew count updates",
       "ok": true,
-      "detail": "add tile present"
+      "detail": "1 / 15 crew"
     },
     {
-      "name": "second character can be created",
+      "name": "tapping crew opens their sheet",
       "ok": true,
-      "detail": "2"
-    },
-    {
-      "name": "slots remain while under the cap",
-      "ok": true,
-      "detail": "add tile present (4 slots)"
+      "detail": "sheet open"
     },
     {
       "name": "share card is declared",
@@ -82,11 +97,6 @@
       "name": "service worker registers (installable)",
       "ok": true,
       "detail": "registered"
-    },
-    {
-      "name": "roster holds the created characters",
-      "ok": true,
-      "detail": "2"
     },
     {
       "name": "wallet starts at zero",
@@ -102,16 +112,6 @@
       "name": "cycle pays out",
       "ok": true,
       "detail": "+2 herbs"
-    },
-    {
-      "name": "switched character is idle",
-      "ok": true,
-      "detail": "No action running"
-    },
-    {
-      "name": "switching back is instant (no lock)",
-      "ok": true,
-      "detail": "active after tap: MaeveHERO"
     },
     {
       "name": "no horizontal overflow",
@@ -174,9 +174,9 @@
       "detail": "5"
     },
     {
-      "name": "rig shows the base cap",
+      "name": "shop shows the base offline cap",
       "ok": true,
-      "detail": "🛠Current rig8h offline · 60% efficiency◆7"
+      "detail": "🛠Current rig8h offline · 60% efficiency◆ 7"
     },
     {
       "name": "tier 1 refused while poor",
@@ -191,7 +191,7 @@
     {
       "name": "rig updates to 10h / 70%",
       "ok": true,
-      "detail": "🛠Current rig10h offline · 70% efficiency◆40"
+      "detail": "🛠Current rig10h offline · 70% efficiency◆ 40"
     },
     {
       "name": "upgraded cap is used by the claim",
@@ -204,19 +204,24 @@
       "detail": "+8400 (expect 8400)"
     },
     {
-      "name": "roster shows each activity",
+      "name": "roster lists the crew",
       "ok": true,
-      "detail": "🌿 Foraging | 🌿 Foraging · 3h 00m 00s"
+      "detail": "resting"
     },
     {
-      "name": "parked character shows its away time",
+      "name": "crew tile says what they are doing",
       "ok": true,
-      "detail": "🌿 Foraging · 3h 00m 00s"
+      "detail": "resting"
     },
     {
-      "name": "action buttons say RUN and ADD",
+      "name": "action button says RUN",
       "ok": true,
-      "detail": "RUN / ADD"
+      "detail": "RUN"
+    },
+    {
+      "name": "rows carry no queue controls",
+      "ok": true,
+      "detail": "no ADD, no stepper"
     },
     {
       "name": "switching to a parked character reports its time",
@@ -239,39 +244,49 @@
       "detail": "2160"
     },
     {
-      "name": "parked characters show their last action",
+      "name": "crew tile shows what they work",
       "ok": true,
-      "detail": "🌿 Foraging · 20s"
+      "detail": "resting"
     },
     {
-      "name": "any character can be taken over instantly",
-      "ok": true,
-      "detail": "RookHERO"
-    },
-    {
-      "name": "tapping the active character opens its sheet",
+      "name": "tapping crew opens their sheet",
       "ok": true,
       "detail": "sheet shown"
     },
     {
       "name": "sheet shows character stats",
       "ok": true,
-      "detail": "RookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 77"
+      "detail": "RookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 0%"
     },
     {
-      "name": "stepper reaches 3",
+      "name": "taking over makes that crew the hero",
       "ok": true,
-      "detail": "3"
+      "detail": "Rook"
     },
     {
-      "name": "queue stores the quantity",
+      "name": "rows have no stepper",
       "ok": true,
-      "detail": "now🌿 Pick Herbs∞1🌿 Pick Herbs×3✕"
+      "detail": "no stepper"
     },
     {
-      "name": "queue shows what is running now",
+      "name": "rows have no ADD button",
       "ok": true,
-      "detail": "now🌿 Pick Herbs∞"
+      "detail": "no ADD"
+    },
+    {
+      "name": "there is no queue strip",
+      "ok": true,
+      "detail": "no queue"
+    },
+    {
+      "name": "header names the skill and its level",
+      "ok": true,
+      "detail": "FORAGING LV 1"
+    },
+    {
+      "name": "header carries an xp bar",
+      "ok": true,
+      "detail": "xpbar"
     },
     {
       "name": "no circular ring left in the card",
@@ -299,19 +314,19 @@
       "detail": "+4 herbs in 1.3s (x1 would be 0)"
     },
     {
-      "name": "card is minimal (no stat grid)",
+      "name": "the action card is gone",
       "ok": true,
-      "detail": "0 stats"
+      "detail": "no card"
     },
     {
-      "name": "action card is visible after creating a character",
+      "name": "middle shows categorised counts",
       "ok": true,
-      "detail": "visible=true"
+      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
     },
     {
-      "name": "tapping a queued action deletes it",
+      "name": "counts list the inventory",
       "ok": true,
-      "detail": "2 -> 1"
+      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
     },
     {
       "name": "delve tab shows keys, floor and win chance",
@@ -336,12 +351,12 @@
     {
       "name": "winning climbs the floor",
       "ok": true,
-      "detail": "floor 4 after retries"
+      "detail": "floor 5 after retries"
     },
     {
       "name": "loot piles up unbanked",
       "ok": true,
-      "detail": "+60 gold "
+      "detail": "+92 gold "
     },
     {
       "name": "a wipe keeps half the pile",
@@ -384,9 +399,14 @@
       "detail": "MaeveWitch · tier 1Total level10Best atA"
     },
     {
-      "name": "shop lists three items",
+      "name": "shop lists its rows",
       "ok": true,
-      "detail": "3"
+      "detail": "10 rows (3 supplies + crew + rig ladder)"
+    },
+    {
+      "name": "rig ladder is inside the shop",
+      "ok": true,
+      "detail": "cold store rows present"
     },
     {
       "name": "buying a key costs 45 gold",
@@ -414,9 +434,14 @@
       "detail": "hero row"
     },
     {
-      "name": "roster marks the hero",
+      "name": "hero box names the hero",
       "ok": true,
-      "detail": "HERO tag"
+      "detail": "Maeve"
+    },
+    {
+      "name": "hero is not listed among the crew",
+      "ok": true,
+      "detail": "2"
     },
     {
       "name": "an assigned character produces while you play",
@@ -429,7 +454,7 @@
       "detail": "2 of 2 working "
     },
     {
-      "name": "assigned characters are tagged CREW",
+      "name": "working crew are marked in the list",
       "ok": true,
       "detail": "2"
     },

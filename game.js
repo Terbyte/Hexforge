@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = '0.12.1';
+  var BUILD = '0.13.0';
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -122,7 +122,9 @@
     { id: 'patrol',  skill: 'delve',  name: 'Patrol Road',   icon: '🚩', sec: 15, lvl: 3, give: { gold: 14 } }
   ];
 
-  var TABS = ['forage', 'alch', 'sell', 'tasks', 'rig', 'delve', 'crew'];
+  var TABS = ['forage', 'alch', 'sell', 'crew', 'tasks', 'shop', 'delve'];
+  var CREW_BASE_SLOTS = 15;
+  var CREW_SLOT_PRICE = 120;
 
   // ---- helpers ----
   var $ = function (id) { return document.getElementById(id); };
@@ -166,6 +168,7 @@
       gold: 0,
       keys: 0,
       sigils: 0,
+      crewSlots: CREW_BASE_SLOTS,
       run: null,          // { floor, unbanked:{gold,herb,sigil} }
       rig: 0,
       speed: 1,
@@ -202,6 +205,7 @@
     if (!S.account) S.account = { name: 'Wanderer', created: S.t || Date.now() };
     if (S.active == null || !S.chars[S.active]) S.active = 0;
     if (typeof S.rig !== 'number' || !OFFLINE_LADDER[S.rig]) S.rig = 0;
+    if (typeof S.crewSlots !== 'number') S.crewSlots = CREW_BASE_SLOTS;
     if (!S.speed) S.speed = 1;
     if (!S.tasks || !Array.isArray(S.tasks.list)) S.tasks = { list: [], next: Date.now() + TASK_REFRESH_MS };
     while (S.tasks.list.length < TASK_SLOTS) S.tasks.list.push(makeTask(S.chars[S.active]));
@@ -707,124 +711,82 @@
 
   function renderRoster() {
     var box = $('roster');
-    var sig = S.chars.map(function (c) { return c.name + c.cls; }).join('|') + '#' + S.chars.length;
+    if (!box) return;
+    var crew = [];
+    S.chars.forEach(function (c, i) { if (i !== S.active) crew.push({ c: c, i: i }); });
+
+    var sig = crew.map(function (o) {
+      return o.c.name + o.c.clsKey + (o.c.crew || '-');
+    }).join('|');
     if (box.dataset.sig !== sig) {
       box.dataset.sig = sig;
       box.innerHTML = '';
-      S.chars.forEach(function (c, i) {
+      crew.forEach(function (o) {
         var b = document.createElement('button');
-        b.className = 'rost';
-        b.innerHTML = '<b>' + artImg(c.clsKey, c.icon, 'tiny') + ' ' + c.name + '</b>' +
-                      '<span class="rst-cls">' + c.cls + '</span>' +
-                      '<span class="rst-act"></span>';
-        b.onclick = function () { switchChar(i); };
+        b.className = 'rost' + (o.c.crew ? ' working' : '');
+        b.dataset.idx = String(o.i);
+        b.innerHTML = '<b>' + artImg(o.c.clsKey, o.c.icon, 'tiny') + ' ' + o.c.name + '</b>' +
+                      '<span class="rst-cls">' + o.c.cls + '</span>' +
+                      '<span class="rst-act">' + (o.c.crew ? CREW_LABEL[o.c.crew] : 'resting') + '</span>';
+        b.onclick = function () { openCharSheet(o.i); };
         box.appendChild(b);
       });
-      if (S.chars.length < SLOT_FREE) {
-        var add = document.createElement('button');
-        add.className = 'rost add';
-        add.innerHTML = '<b><span class="plus">+</span><span class="addword">New character</span></b>' +
-                        '<small>' + (SLOT_FREE - S.chars.length) + ' slot left</small>';
-        add.onclick = function () { showCreate(); };
-        box.appendChild(add);
+      if (!crew.length) {
+        var em = document.createElement('p');
+        em.className = 'rail-note';
+        em.textContent = 'No crew yet — press HIRE.';
+        box.appendChild(em);
       }
     }
-    Array.prototype.forEach.call(box.children, function (b, i) {
-      if (b.classList.contains('add')) return;
-      var c = S.chars[i];
-      b.classList.toggle('on', i === S.active);
-      b.classList.toggle('locked', i !== S.active && lockLeft(c) > 0);
 
-      // HERO / CREW tag has to follow state, not only the first build
-      var nameEl = b.querySelector('b');
-      var tag = nameEl.querySelector('.rtag');
-      var want = i === S.active ? 'HERO' : (c.crew ? 'CREW' : null);
-      if (want) {
-        if (!tag) {
-          tag = document.createElement('em');
-          tag.className = 'rtag';
-          nameEl.appendChild(tag);
-        }
-        tag.textContent = want;
-        tag.className = 'rtag' + (want === 'CREW' ? ' crew' : '');
-      } else if (tag) {
-        tag.remove();
-      }
-
-      var act = b.querySelector('.rst-act');
-      var txt = rosterActivity(c, i);
-      if (act.textContent !== txt) act.textContent = txt;
-    });
+    var note = $('crewSlots');
+    if (note) {
+      note.textContent = crew.length + ' / ' + S.crewSlots + ' crew';
+      note.classList.toggle('full', crew.length >= S.crewSlots);
+    }
   }
 
   function renderCard() {
     var ch = cm();
-    var a = ch.act ? actionById(ch.act.id) : null;
+    var a = ch && ch.act ? actionById(ch.act.id) : null;
+    var nameEl = $('actName'), skillEl = $('topSkill');
+    var fill = $('progFill'), xp = $('xpFill');
+    var actBtn = $('btnAct'), stopBtn = $('btnStop');
+
+    if (!ch) {
+      if (nameEl) nameEl.textContent = 'No hero yet';
+      if (skillEl) skillEl.textContent = '';
+      if (fill) fill.style.width = '0%';
+      if (actBtn) actBtn.disabled = true;
+      if (stopBtn) stopBtn.style.display = 'none';
+      return;
+    }
 
     if (a) {
       var sec = secOf(a);
-      var elapsed = Math.max(0, (Date.now() - ch.act.started) / 1000);
-      var pct = Math.max(0, Math.min(1, elapsed / sec));
-      $('kSkill').textContent = SKILLS[a.skill].name.toUpperCase();
-      $('kLvl').textContent = 'LV ' + ch.skills[a.skill].lvl;
-      $('actName').textContent = a.name;
-      $('actName').classList.remove('idle');
-      $('actMeta').textContent = giveText(a) + (a.cost ? ' · costs ' + costText(a.cost) : '');
-      $('progFill').parentNode.classList.remove('idle');
-      $('progFill').style.width = (pct * 100).toFixed(1) + '%';
-      $('progFill').style.background = 'linear-gradient(90deg,#4fbf85,' + SKILLS[a.skill].colour + ')';
-      $('progLeft').textContent = Math.max(0, sec - elapsed).toFixed(1) + 's left of ' + sec.toFixed(1) + 's';
-      $('progPct').textContent = Math.round(pct * 100) + '%';
-      $('btnAct').textContent = 'RUNNING';
-      $('btnAct').disabled = true;
-      $('btnStop').style.display = '';
-
-      var st = ch.skills[a.skill];
-      var need = xpNeed(st.lvl);
-      var perCycleXp = xpGainFor(a);
-      var perMin = (60 / sec) * perCycleXp;
-      var yieldTxt = giveText(a).replace(/\+/g, '').trim();
-      statCells([
-        ['PER CYCLE', yieldTxt],
-        ['XP / CYCLE', '+' + perCycleXp],
-        ['XP / MIN', '+' + Math.round(perMin)],
-        ['CYCLES THIS RUN', String((ch.act && ch.act.done) || 0)]
-      ]);
-      var xf = $('xpFill'), xt = $('xpTxt');
-      if (xf) xf.style.width = Math.min(100, (st.xp / need) * 100) + '%';
-      if (xt) xt.textContent = 'next level ' + Math.floor(st.xp) + ' / ' + need;
+      var pct = Math.max(0, Math.min(1, (Date.now() - ch.act.started) / (sec * 1000)));
+      if (nameEl) nameEl.textContent = a.name + ' · ' + Math.round(pct * 100) + '%';
+      if (skillEl) skillEl.textContent = SKILLS[a.skill].name.toUpperCase() + ' LV ' + ch.skills[a.skill].lvl;
+      if (fill) {
+        fill.parentNode.classList.remove('idle');
+        fill.style.width = (pct * 100).toFixed(1) + '%';
+        fill.style.background = 'linear-gradient(90deg,#4fbf85,' + SKILLS[a.skill].colour + ')';
+      }
+      if (actBtn) { actBtn.textContent = '■'; actBtn.disabled = true; }
+      if (stopBtn) stopBtn.style.display = '';
     } else {
-      $('kSkill').textContent = 'STANDBY';
       var lastA = ch.last ? actionById(ch.last) : null;
-      $('actName').textContent = lastA ? lastA.name : 'No action running';
-      $('actName').classList.add('idle');
-      $('actMeta').textContent = lastA
-        ? 'last: ' + giveText(lastA) + ' every ' + secOf(lastA) + 's'
-        : 'pick an action below and press RUN';
-      $('kLvl').textContent = '';
-      $('progLeft').textContent = lastA ? 'ready to resume' : 'nothing running';
-      $('progPct').textContent = '—';
-      $('progFill').style.width = '0%';
-      $('progFill').parentNode.classList.add('idle');
-      var last = ch.last ? actionById(ch.last) : null;
-      var canResume = !!last && ch.skills[last.skill].lvl >= last.lvl && (!last.cost || canPay(last.cost));
-      $('btnAct').textContent = canResume ? 'RESUME' : 'START';
-      $('btnAct').disabled = !canResume;
-      $('btnStop').style.display = 'none';
-
-      var kk = S.tab === 'alch' ? 'alch' : 'forage';
-      var st2 = ch.skills[kk];
-      var need2 = xpNeed(st2.lvl);
-      statCells([
-        ['FORAGING', 'LV ' + ch.skills.forage.lvl],
-        ['ALCHEMY', 'LV ' + ch.skills.alch.lvl],
-        ['GOLD', fmt(S.gold)],
-        ['SIGILS', fmt(S.sigils)]
-      ]);
-      var xf2 = $('xpFill'), xt2 = $('xpTxt');
-      if (xf2) xf2.style.width = Math.min(100, (st2.xp / need2) * 100) + '%';
-      if (xt2) xt2.textContent = SKILLS[kk].name + ' LV ' + st2.lvl;
+      if (nameEl) nameEl.textContent = lastA ? 'Ready · ' + lastA.name : 'Doing nothing…';
+      if (skillEl) skillEl.textContent = 'TOTAL LV ' + totalLevel(ch);
+      if (fill) { fill.style.width = '0%'; fill.parentNode.classList.add('idle'); }
+      var canResume = !!lastA && ch.skills[lastA.skill].lvl >= lastA.lvl && (!lastA.cost || canPay(lastA.cost));
+      if (actBtn) { actBtn.textContent = '▶'; actBtn.disabled = !canResume; }
+      if (stopBtn) stopBtn.style.display = 'none';
     }
+
+    var kk = (a && a.skill) || (S.tab === 'alch' ? 'alch' : S.tab === 'delve' ? 'delve' : 'forage');
+    var st = ch.skills[kk];
+    if (xp) xp.style.width = Math.min(100, (st.xp / xpNeed(st.lvl)) * 100) + '%';
   }
 
   function statCells(pairs) {
@@ -840,42 +802,7 @@
 
 
   function renderQueue() {
-    var ch = cm();
-    var box = $('queue');
-    var sig = (ch.act ? ch.act.id : '-') + '|' +
-              ch.queue.map(function (q) { return q.id + 'x' + q.n; }).join(',');
-    if (box.dataset.sig !== sig) {
-      box.dataset.sig = sig;
-      box.innerHTML = '';
-      var running = ch.act ? actionById(ch.act.id) : null;
-      if (running) {
-        var cur = document.createElement('span');
-        cur.className = 'qitem now';
-        cur.innerHTML = '<em>now</em><b>' + running.icon + ' ' + running.name + '</b><em class="left">∞</em>';
-        box.appendChild(cur);
-      }
-      if (!ch.queue.length) {
-        var e = document.createElement('span');
-        e.className = 'qitem';
-        e.innerHTML = '<em>' + (running ? 'nothing waiting' : 'queue empty · set a qty and press ADD') + '</em>';
-        box.appendChild(e);
-      }
-      ch.queue.forEach(function (q, idx) {
-        var a = actionById(q.id);
-        var s = document.createElement('span');
-        s.className = 'qitem tap';
-        s.dataset.i = String(idx);
-        s.innerHTML = '<em>' + (idx + 1) + '</em><b>' + (a ? a.icon + ' ' + a.name : q.id) + '</b>' +
-                      '<em>×' + q.n + '</em><span class="x">✕</span>';
-        s.title = 'Tap to remove';
-        box.appendChild(s);
-      });
-    }
-    var leftEl = box.querySelector('.qitem.now .left');
-    if (leftEl) {
-      var l = (ch.act && ch.act.left !== null && ch.act.left !== undefined) ? ch.act.left + ' left' : '∞';
-      if (leftEl.textContent !== l) leftEl.textContent = l;
-    }
+    return;   // this build has no queue
   }
 
 
@@ -916,7 +843,6 @@
         row.className = 'row' + (locked ? ' locked' : '');
         var meta = secOf(a) + 's · ' + giveText(a) + (a.cost ? ' · ' + costText(a.cost) : '');
         if (locked) meta = 'unlocks at ' + SKILLS[sk].name + ' LV ' + a.lvl;
-        var q = QTY[a.id] || 1;
         if (locked) {
           row.innerHTML =
             '<div class="ticon">' + artImg(a.id, a.icon) + '</div>' +
@@ -931,30 +857,12 @@
           '<div class="rbody"><div class="rname">' + a.name + '</div>' +
           '<div class="rmeta' + (short && !locked ? ' short' : '') + '">' +
           (short && !locked ? 'needs ' + shortOf(a.cost).join(', ') : meta) + '</div>' +
-          '<div class="rctl">' +
-            '<button class="step" data-step="-1" aria-label="one fewer">−</button>' +
-            '<span class="qty">' + q + '</span>' +
-            '<button class="step" data-step="1" aria-label="one more">+</button>' +
-            '<button class="rbtn go">' + (locked ? 'LOCKED' : short ? 'NO MATS' : 'RUN') + '</button>' +
-            '<button class="rbtn qadd" title="Add this many to the queue">ADD</button>' +
-          '</div></div>';
+          '</div>' +
+          '<button class="rbtn go">' + (locked ? 'LOCKED' : short ? 'NO MATS' : 'RUN') + '</button>';
 
         var runBtn = row.querySelector('.go');
-        var addBtn = row.querySelector('.qadd');
-        var qtyEl = row.querySelector('.qty');
         runBtn.disabled = locked || short;
         runBtn.onclick = function () { startAction(a.id, true); };
-        addBtn.disabled = locked || short;
-        addBtn.onclick = function () { addToQueue(a.id, QTY[a.id] || 1); };
-
-        Array.prototype.forEach.call(row.querySelectorAll('.step'), function (sb) {
-          sb.disabled = locked;
-          sb.onclick = function () {
-            var step = Number(sb.dataset.step);
-            QTY[a.id] = Math.max(1, Math.min(99, (QTY[a.id] || 1) + step));
-            qtyEl.textContent = QTY[a.id];
-          };
-        });
         panel.appendChild(row);
       });
     });
@@ -1037,39 +945,63 @@
     });
   }
 
-  function renderRig() {
-    var panel = $('panelRig');
+  function renderShop() {
+    var panel = $('panelShop');
     if (!panel) return;
-    var sig = 'rig' + S.rig + ':' + S.sigils;
+    var sig = 'shop:' + S.rig + ':' + S.sigils + ':' + S.gold + ':' + S.crewSlots;
     if (panel.dataset.sig === sig) return;
     panel.dataset.sig = sig;
-
-    var cur = OFFLINE_LADDER[S.rig];
-    var head = document.createElement('div');
-    head.className = 'row';
-    head.innerHTML = '<div class="ticon">🛠</div>' +
-      '<div class="rbody"><div class="rname">Current rig</div>' +
-      '<div class="rmeta">' + cur.h + 'h offline · ' + Math.round(cur.eff * 100) + '% efficiency</div></div>' +
-      '<span class="chip sig"><i>◆</i><b>' + fmt(S.sigils) + '</b></span>';
     panel.innerHTML = '';
-    panel.appendChild(head);
 
+    function section(title) {
+      var s = document.createElement('div');
+      s.className = 'shopsec';
+      s.textContent = title;
+      panel.appendChild(s);
+    }
+    function row(iconArt, name, meta, label, enabled, onClick) {
+      var r = document.createElement('div');
+      r.className = 'row';
+      r.innerHTML = '<div class="ticon">' + iconArt + '</div>' +
+        '<div class="rbody"><div class="rname">' + name + '</div>' +
+        '<div class="rmeta">' + meta + '</div></div>' +
+        '<button class="rbtn' + (enabled ? ' go' : '') + '">' + label + '</button>';
+      var b = r.querySelector('button');
+      b.disabled = !enabled;
+      b.onclick = onClick;
+      panel.appendChild(r);
+    }
+
+    section('Supplies');
+    SHOP.forEach(function (it) {
+      var afford = S.gold >= it.price;
+      row(artImg(it.icon, ''), it.label, it.price + ' gold',
+          afford ? 'BUY' : 'NEED', afford, function () { buyShop(it.id); });
+    });
+
+    section('Crew');
+    var crewAfford = S.gold >= CREW_SLOT_PRICE;
+    row('👥', '+5 crew slots', S.crewSlots + ' now · ' + CREW_SLOT_PRICE + ' gold',
+        crewAfford ? 'BUY' : 'NEED', crewAfford, function () {
+          S.gold -= CREW_SLOT_PRICE;
+          S.crewSlots += 5;
+          save(); render();
+          flashHint('Crew slots: ' + S.crewSlots);
+        });
+
+    section('Cold store (offline)');
+    var cur = OFFLINE_LADDER[S.rig];
+    row('🛠', 'Current rig', cur.h + 'h offline · ' + Math.round(cur.eff * 100) + '% efficiency',
+        '◆ ' + fmt(S.sigils), false, function () {});
     OFFLINE_LADDER.forEach(function (t, i) {
       if (i === 0) return;
       var owned = i <= S.rig;
       var next = i === S.rig + 1;
       var afford = S.sigils >= t.cost;
-      var row = document.createElement('div');
-      row.className = 'row' + (owned ? ' locked' : '');
-      var state = owned ? 'OWNED' : next ? (afford ? 'BUY' : 'NEED') : 'LOCKED';
-      row.innerHTML = '<div class="ticon">' + (owned ? '✓' : '⏳') + '</div>' +
-        '<div class="rbody"><div class="rname">Cold Store +' + i + '</div>' +
-        '<div class="rmeta">' + t.h + 'h at ' + Math.round(t.eff * 100) + '% · ' + t.cost + ' ◆</div></div>' +
-        '<button class="rbtn' + (next && afford ? ' go' : '') + '">' + state + '</button>';
-      var b = row.querySelector('button');
-      b.disabled = owned || !next || !afford;
-      b.onclick = function () { buyRig(); };
-      panel.appendChild(row);
+      row(owned ? '✓' : '⏳', 'Cold Store +' + i,
+          t.h + 'h at ' + Math.round(t.eff * 100) + '% · ' + t.cost + ' ◆',
+          owned ? 'OWNED' : next ? (afford ? 'BUY' : 'NEED') : 'LOCKED',
+          !owned && next && afford, function () { buyRig(); });
     });
   }
 
@@ -1236,23 +1168,20 @@
 
   function renderEmpty() {
     renderRoster();
-    var card = $('card');
-    if (card) card.style.display = 'none';
-    ['panelForage', 'panelAlch', 'panelSell', 'panelTasks', 'panelRig', 'panelDelve'].forEach(function (id) {
+    ['panelForage', 'panelAlch', 'panelSell', 'panelTasks', 'panelDelve', 'panelCrew', 'panelShop'].forEach(function (id) {
       var el = $(id); if (el) el.classList.add('hidden');
     });
-    var q = $('queue'); if (q) q.innerHTML = '';
     var hint = $('hint');
-    if (hint) hint.textContent = 'Create a character to begin.';
-    var legend = $('legend'); if (legend) legend.style.display = 'none';
-    var t = $('topTask'); if (t) t.textContent = 'No character';
-    var f = $('topFill'); if (f) f.style.width = '0%';
-    var n = $('topName'); if (n) n.textContent = S.account ? S.account.name : '—';
-    var l = $('topLvl'); if (l) l.textContent = 'NO CHARACTER';
+    if (hint) hint.textContent = 'Name your hero to begin.';
+    var t = $('actName'); if (t) t.textContent = 'No hero';
+    var s = $('topSkill'); if (s) s.textContent = '';
+    var f = $('progFill'); if (f) f.style.width = '0%';
     var sig = $('wSig'); if (sig) sig.textContent = fmt(S.sigils);
     var wg = $('wGold'); if (wg) wg.textContent = fmt(S.gold);
     var wh = $('wHerb'); if (wh) wh.textContent = fmt(have('herb'));
     var wp = $('wPot'); if (wp) wp.textContent = fmt(have('potion'));
+    renderHeroBox();
+    renderCounts();
     var cp = $('createPanel'), wl = $('welcome');
     if (cp && !cp.classList.contains('show') && (!wl || !wl.classList.contains('show'))) showCreate();
   }
@@ -1277,9 +1206,52 @@
   function renderSideLevels() {
     var ch = cm();
     var f = $('lvForage'), al = $('lvAlch'), d = $('lvDelve');
-    if (f) f.textContent = ch.skills.forage.lvl;
-    if (al) al.textContent = ch.skills.alch.lvl;
-    if (d) d.textContent = ch.skills.delve.lvl;
+    if (f) f.textContent = 'LV ' + ch.skills.forage.lvl;
+    if (al) al.textContent = 'LV ' + ch.skills.alch.lvl;
+    if (d) d.textContent = 'LV ' + ch.skills.delve.lvl;
+  }
+
+  function renderHeroBox() {
+    var ch = cm();
+    var art = $('heroArt'), nm = $('heroName'), cl = $('heroCls'), xp = $('heroXp'), lv = $('heroLvl');
+    if (!art) return;
+    if (!ch) {
+      art.innerHTML = '<span class="hph">?</span>';
+      if (nm) nm.textContent = 'No hero';
+      if (cl) cl.textContent = 'create one to begin';
+      if (xp) xp.style.width = '0%';
+      if (lv) lv.textContent = '';
+      return;
+    }
+    var c = CLASSES[ch.clsKey] || CLASSES.beginner;
+    art.innerHTML = artImg(ch.clsKey, ch.icon);
+    if (nm) nm.textContent = ch.name;
+    if (cl) cl.textContent = c.name;
+    if (lv) lv.textContent = 'TOTAL LV ' + totalLevel(ch);
+    var st = ch.skills[(ch.act && ch.act.skill) || 'forage'];
+    if (xp) xp.style.width = Math.min(100, (st.xp / xpNeed(st.lvl)) * 100) + '%';
+  }
+
+  function renderCounts() {
+    var box = $('midCounts');
+    if (!box) return;
+    var sig = [have('herb'), have('potion'), have('key'), S.gold, S.sigils].join('|');
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    function cell(art, label, val, cls) {
+      return '<div class="cnt ' + (cls || '') + '">' + artImg(art, '') +
+        '<div><b>' + fmt(val) + '</b><span>' + label + '</span></div></div>';
+    }
+    box.innerHTML =
+      '<div class="cntgroup"><em>Materials</em>' +
+        cell('herb', 'Herbs', have('herb')) +
+        cell('potion', 'Potions', have('potion')) +
+        cell('key', 'Keys', have('key')) +
+      '</div>' +
+      '<div class="cntgroup"><em>Currency</em>' +
+        cell('gold', 'Gold', S.gold, 'gold') +
+        cell('sigil', 'Sigils', S.sigils, 'sig') +
+      '</div>';
   }
 
   function renderRight() {
@@ -1417,19 +1389,16 @@
 
   function render() {
     if (!cm()) return renderEmpty();
-    var cardEl = $('card');
-    if (cardEl) cardEl.style.display = '';   // renderEmpty hides it; bring it back
     renderRoster();
     renderWallet();
     renderCard();
-    renderQueue();
-    renderTop();
+    renderCounts();
+    renderHeroBox();
     renderSideLevels();
     renderRight();
-    renderSideInv();
     renderPanels();
     renderTasks();
-    renderRig();
+    renderShop();
     renderDelve();
     renderCrew();
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
@@ -1465,47 +1434,58 @@
   function showCreate() {
     var panel = $('createPanel');
     if (!panel) return;
-    var grid = $('classGrid');
     newClass = 'beginner';
-    grid.innerHTML = classCards(['beginner', 'witch', 'knight', 'ranger', 'mage'], newClass,
-      function (k) { return k !== 'beginner'; }) +
-      '<p class="cnote">Tier 2 — ' + TIER2.map(function (t) { return t.name; }).join(', ') +
-      ' — is planned for later.</p>';
-    Array.prototype.forEach.call(grid.querySelectorAll('.ccard'), function (b) {
-      if (b.disabled) return;
-      b.onclick = function () {
-        newClass = b.dataset.cls;
-        Array.prototype.forEach.call(grid.querySelectorAll('.ccard'), function (o) {
-          o.classList.toggle('on', o === b);
-        });
-      };
-    });
     var dice = $('nameDice');
     if (dice) dice.onclick = function () {
       var el = $('newName');
       if (el) { el.value = randomName(); el.focus(); }
     };
-    var note = $('createNote');
-    if (note) {
-      var slots = SLOT_FREE - S.chars.length;
-      note.textContent = S.chars.length ? (slots + ' slot' + (slots === 1 ? '' : 's') + ' left') : 'Everything saves in this browser.';
-    }
     panel.classList.add('show');
     setTimeout(function () { var n = $('newName'); if (n) n.focus(); }, 120);
   }
 
   function createCharacter() {
-    if (S.chars.length >= SLOT_FREE) { flashHint('All ' + SLOT_FREE + ' slots are used'); return; }
+    if (S.chars.length >= 1) { flashHint('You already have a hero — hire crew instead'); return; }
     var nameEl = $('newName');
     var name = (nameEl && nameEl.value || '').trim().slice(0, 14) || randomName();
-    S.chars.push(blankChar(name, newClass));
-    S.active = S.chars.length - 1;
+    S.chars.push(blankChar(name, 'beginner'));
+    S.active = 0;
     S.run = null;
     if (nameEl) nameEl.value = '';
     $('createPanel').classList.remove('show');
     save();
     render();
-    flashHint(name + ' the ' + CLASSES[newClass].name + ' has joined');
+    flashHint(name + ' the Beginner has joined — hire crew to work the skills');
+  }
+
+  function openHire() {
+    var panel = $('hirePanel');
+    if (!panel) return;
+    var crew = S.chars.length - 1;
+    if (crew >= S.crewSlots) {
+      flashHint('Crew slots full (' + S.crewSlots + ') — buy more in the Shop');
+      return;
+    }
+    var sub = $('hireSub');
+    if (sub) sub.textContent = 'Crew work skills for you. ' + (S.crewSlots - crew) + ' of ' + S.crewSlots + ' slots free.';
+    var nm = $('hireName');
+    if (nm) nm.value = randomName();
+    panel.classList.add('show');
+    setTimeout(function () { if (nm) nm.select(); }, 120);
+  }
+
+  function doHire() {
+    var crew = S.chars.length - 1;
+    if (crew >= S.crewSlots) { flashHint('No free crew slots'); return; }
+    var nm = $('hireName');
+    var name = (nm && nm.value || '').trim().slice(0, 14) || randomName();
+    var c = blankChar(name, 'beginner');
+    c.crew = null;
+    c.crewAt = Date.now();
+    S.chars.push(c);
+    $('hirePanel').classList.remove('show');
+    save(); render();
+    flashHint(name + ' hired — assign a skill in the Crew tab');
   }
 
   function canSpecialise(ch) {
@@ -1599,15 +1579,15 @@
     Array.prototype.forEach.call(document.querySelectorAll('#devPanel [data-jump]'), function (b) {
       b.onclick = function () { devJump(Number(b.dataset.jump)); };
     });
-    $('queue').addEventListener('click', function (e) {
+    var qEl = $('queue');
+    if (qEl) qEl.addEventListener('click', function (e) {
       var chip = e.target.closest ? e.target.closest('[data-i]') : null;
       if (!chip) return;
       var i = Number(chip.dataset.i);
       var ch = cm();
-      if (!ch.queue[i]) return;
+      if (!ch.queue || !ch.queue[i]) return;
       ch.queue.splice(i, 1);
       save(); render();
-      flashHint('Removed from queue');
     });
   }
 
@@ -1764,6 +1744,13 @@
     var bootCh = cm();
     if (bootCh && bootCh.act && bootCh.act.id === 'delve') bootCh.act.started = Date.now();
     while (S.tasks.list.length < TASK_SLOTS) S.tasks.list.push(makeTask(S.chars[S.active]));
+
+    var hb = $('hireBtn'); if (hb) hb.onclick = openHire;
+    var hOk = $('hireOk'); if (hOk) hOk.onclick = doHire;
+    var hNo = $('hireCancel'); if (hNo) hNo.onclick = function () { $('hirePanel').classList.remove('show'); };
+    var hDice = $('hireDice'); if (hDice) hDice.onclick = function () { var n = $('hireName'); if (n) n.value = randomName(); };
+    var hPanel = $('hirePanel');
+    if (hPanel) hPanel.addEventListener('click', function (e) { if (e.target === hPanel) hPanel.classList.remove('show'); });
 
     $('btnStop').onclick = function () { stopAction(); save(); };
     $('btnAct').onclick = function () {

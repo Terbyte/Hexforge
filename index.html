@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HEXFORGE — idle craft &amp; covenant</title>
-<meta name="description" content="HEXFORGE — a browser idle RPG. Forage, brew, and grow a covenant of characters while the forge runs overnight.">
+<meta name="description" content="HEXFORGE — a browser idle RPG. Run a den: one hero, a crew of workers, and a forge that keeps going while you sleep.">
 <meta name="theme-color" content="#07060b">
 <meta property="og:title" content="HEXFORGE — idle craft, combat &amp; covenant">
-<meta property="og:description" content="A browser idle RPG. Forage, brew, delve the Wispwood, and grow a roster of characters that keep working while you are away.">
+<meta property="og:description" content="A browser idle RPG. One hero, a crew of workers, and a forge that keeps going while you are away.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://hexforge.luministudio.my/">
 <meta property="og:image" content="https://hexforge.luministudio.my/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='48' font-size='48'>🜏</text></svg>">
-<link rel="stylesheet" href="style.css?v=0.12.1">
+<link rel="stylesheet" href="style.css?v=0.13.0">
 <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -26,13 +26,17 @@
     </div>
 
     <div class="topact">
-      <span class="tlabel" id="topTask">Doing nothing…</span>
-      <div class="tbar"><i id="topFill"></i></div>
+      <div class="trow">
+        <span class="tlabel" id="actName">Doing nothing…</span>
+        <span class="tskill" id="topSkill">—</span>
+      </div>
+      <div class="tbar"><i id="progFill"></i></div>
+      <div class="txpbar"><i id="xpFill"></i></div>
     </div>
 
-    <div class="who">
-      <span class="wname" id="topName">Maeve</span>
-      <span class="wlvl" id="topLvl">Total LV 3</span>
+    <div class="tbtns">
+      <button class="mini" id="btnAct" title="Resume">▶</button>
+      <button class="mini" id="btnStop" title="Stop">■</button>
     </div>
 
     <div class="wallet">
@@ -47,76 +51,59 @@
   <div class="shell">
 
     <aside class="side" id="side">
+      <div class="herobox" id="heroBox">
+        <div class="hport" id="heroArt"></div>
+        <div class="hinfo">
+          <b id="heroName">—</b>
+          <span id="heroCls">no hero yet</span>
+          <div class="hxp"><i id="heroXp"></i></div>
+          <em id="heroLvl"></em>
+        </div>
+      </div>
+
+      <div class="rail-sec">Crew <button class="hire" id="hireBtn">+ HIRE</button></div>
+      <div class="rail-chars" id="roster"></div>
+      <p class="rail-note" id="crewSlots"></p>
+
       <div class="side-nav" id="sideNav">
-      <div class="side-sec">Skills</div>
-      <button class="tab" data-tab="forage"><span class="tic">🌿</span><span class="tname">Foraging</span><em class="tval" id="lvForage">1</em></button>
-      <button class="tab" data-tab="alch"><span class="tic">⚗️</span><span class="tname">Alchemy</span><em class="tval" id="lvAlch">1</em></button>
-      <button class="tab" data-tab="delve"><span class="tic">⚔️</span><span class="tname">Combat</span><em class="tval" id="lvDelve">1</em></button>
+        <div class="side-sec">Skills</div>
+        <button class="tab" data-tab="forage"><span class="tic">🌿</span><span class="tname">Foraging</span><em class="tval" id="lvForage">LV 1</em></button>
+        <button class="tab" data-tab="alch"><span class="tic">⚗️</span><span class="tname">Alchemy</span><em class="tval" id="lvAlch">LV 1</em></button>
+        <button class="tab" data-tab="delve"><span class="tic">⚔️</span><span class="tname">Combat</span><em class="tval" id="lvDelve">LV 1</em></button>
 
-      <div class="side-sec">Workshop</div>
-      <button class="tab" data-tab="sell"><span class="tic">🪙</span><span class="tname">Trade</span></button>
-      <button class="tab" data-tab="rig"><span class="tic">🛠</span><span class="tname">Rig</span></button>
-      <button class="tab" data-tab="crew"><span class="tic">👥</span><span class="tname">Crew</span></button>
+        <div class="side-sec">Den</div>
+        <button class="tab" data-tab="sell"><span class="tic">🪙</span><span class="tname">Trade</span></button>
+        <button class="tab" data-tab="crew"><span class="tic">👥</span><span class="tname">Crew</span></button>
+        <button class="tab" data-tab="shop"><span class="tic">🏪</span><span class="tname">Shop</span></button>
 
-      <div class="side-sec">Other</div>
-      <button class="tab" data-tab="tasks"><span class="tic">📜</span><span class="tname">Contracts</span><span class="badge" id="taskBadge"></span></button>
+        <div class="side-sec">Other</div>
+        <button class="tab" data-tab="tasks"><span class="tic">📜</span><span class="tname">Contracts</span><span class="badge" id="taskBadge"></span></button>
       </div>
 
-      <div class="side-foot">
-        <span>Everything saves locally</span>
-      </div>
+      <div class="side-foot"><span>Everything saves locally</span></div>
     </aside>
 
     <main class="main">
-      <div class="card" id="card">
-        <div class="cardtop">
-          <span class="kicker" id="kSkill">FORAGING</span>
-          <span class="lvl" id="kLvl">LV 1</span>
-        </div>
-        <div class="acthead">
-          <div class="actname" id="actName">Pick Herbs</div>
-          <div class="actmeta" id="actMeta">6s · +2 herbs</div>
-        </div>
-        <div class="progwrap">
-          <div class="prog"><i id="progFill"></i></div>
-          <div class="progtop"><span id="progLeft">—</span><span id="progPct">0%</span></div>
-        </div>
-        <div class="cardbtns">
-          <button class="btn primary" id="btnAct">START</button>
-          <button class="btn ghost" id="btnStop">STOP</button>
-        </div>
-      </div>
-
-      <div class="queue" id="queue"></div>
-
-      <p class="legend" id="legend">RUN starts the action now · ADD puts it in the queue</p>
+      <section class="counts" id="midCounts"></section>
 
       <div class="panel" id="panelForage"></div>
       <div class="panel hidden" id="panelAlch"></div>
       <div class="panel hidden" id="panelSell"></div>
       <div class="panel hidden" id="panelTasks"></div>
-      <div class="panel hidden" id="panelRig"></div>
       <div class="panel hidden" id="panelDelve"></div>
       <div class="panel hidden" id="panelCrew"></div>
+      <div class="panel hidden" id="panelShop"></div>
 
-      <p class="hint" id="hint">Pick an action. The queue keeps running while you are away.</p>
+      <p class="hint" id="hint">Pick an action. Crew keep working while you are away.</p>
     </main>
 
     <aside class="right" id="right">
       <div class="rtabs">
         <button class="rtab active" data-r="char">Character</button>
         <button class="rtab" data-r="inv">Inventory</button>
-        <button class="rtab" data-r="shop">Shop</button>
       </div>
       <div class="rpanel" id="rChar"></div>
       <div class="rpanel hidden" id="rInv"></div>
-      <div class="rpanel hidden" id="rShop"></div>
-
-      <div class="rail-sec">Characters</div>
-      <div class="rail-chars" id="roster"></div>
-
-      <div class="rail-sec">Inventory</div>
-      <div class="rail-inv" id="sideInv"></div>
     </aside>
 
   </div>
@@ -132,39 +119,55 @@
   <div class="modal">
     <div class="moon">🔮</div>
     <p class="kicker-w">WELCOME TO HEXFORGE</p>
-    <h2>Your rig runs while you sleep</h2>
-    <p class="msub">Forage, brew, delve. Two characters, one working at a time — the other keeps earning while parked.</p>
+    <h2>One hero. A den full of workers.</h2>
+    <p class="msub">Name your hero, give them a skill, then hire crew to keep the den running while you are away.</p>
     <p class="goal">🎯 Clear the Wispwood and take down the first boss</p>
     <ol class="steps">
-      <li><b>Pick Herbs</b> — tap RUN on the Foraging tab. Herbs fund everything.</li>
-      <li><b>Brew &amp; sell</b> — turn herbs into potions on Alchemy, sell on Trade.</li>
+      <li><b>Name your hero</b> — the only character you create by hand.</li>
+      <li><b>Train a skill to LV 3</b> — that unlocks it for your crew.</li>
+      <li><b>Hire crew</b> — 15 slots to start, more in the Shop.</li>
       <li><b>Delve</b> — keys drop while foraging. Bank your loot before you wipe.</li>
-      <li><b>Switch characters</b> — the one you leave keeps working for 3+ hours.</li>
     </ol>
     <button class="btn primary wide" id="welStart">START</button>
     <p class="fine">Everything saves in this browser. No account needed.</p>
   </div>
 </div>
 
-<!-- create character -->
+<!-- create hero -->
 <div class="overlay" id="createPanel">
   <div class="modal">
     <div class="moon">✦</div>
-    <h2>Create a character</h2>
-    <p class="msub">Pick a class — it sets your bonuses for the whole run.</p>
-    <label class="field"><span>Name</span>
+    <h2>Name your hero</h2>
+    <p class="msub">One hero per account. Crew are hired later — they name themselves.</p>
+    <label class="field"><span>Hero name</span>
       <div class="nameRow">
         <input id="newName" maxlength="14" placeholder="Maeve" autocomplete="off">
         <button id="nameDice" class="dice" title="Random name" aria-label="Random name">🎲</button>
       </div>
     </label>
-    <div class="classgrid" id="classGrid"></div>
-    <button class="btn primary wide" id="createBtn">CREATE CHARACTER</button>
-    <p class="fine" id="createNote">You can create another once this one is going.</p>
+    <p class="fine">Starts as a Beginner. Pick a path at total level 10.</p>
+    <button class="btn primary wide" id="createBtn">BEGIN</button>
   </div>
 </div>
 
-<!-- character sheet (read-only until unlocked) -->
+<!-- hire crew -->
+<div class="overlay" id="hirePanel">
+  <div class="modal">
+    <div class="moon">👥</div>
+    <h2>Hire crew</h2>
+    <p class="msub" id="hireSub"></p>
+    <label class="field"><span>Name</span>
+      <div class="nameRow">
+        <input id="hireName" maxlength="14" autocomplete="off">
+        <button id="hireDice" class="dice" title="Random name" aria-label="Random name">🎲</button>
+      </div>
+    </label>
+    <button class="btn primary wide" id="hireOk">HIRE</button>
+    <button class="btn ghost wide" id="hireCancel">CANCEL</button>
+  </div>
+</div>
+
+<!-- character sheet -->
 <div class="overlay" id="charPanel">
   <div class="modal">
     <div id="charBody"></div>
@@ -234,6 +237,6 @@
     });
   }
 </script>
-<script src="game.js?v=0.12.1"></script>
+<script src="game.js?v=0.13.0"></script>
 </body>
 </html>

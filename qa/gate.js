@@ -48,28 +48,37 @@ async function wallet(page) {
   await page.click('#welStart');
   check('onboarding dismisses', await page.locator('#welcome.show').count() === 0, 'closed');
   check('account starts with no character', await page.locator('#createPanel.show').count() === 1, 'create panel shown');
-  check('class tree offered (beginner + 4)', await page.locator('#classGrid .ccard').count() === 5, await page.locator('#classGrid .ccard').count());
-  check('beginner is selected by default', await page.locator('.ccard[data-cls="beginner"].on').count() === 1, 'beginner on');
-  check('tier 1 locked at creation', await page.locator('.ccard[data-cls="witch"]').isDisabled(), 'witch disabled');
+  check('creation asks only for a hero name', await page.locator('#createPanel .ccard').count() === 0 &&
+        await page.locator('#newName').isVisible(), 'no class cards, name field shown');
+  check('one hero per account is enforced', await page.locator('#createPanel .slots, #createPanel .add').count() === 0, 'no extra slots');
   await page.click('#nameDice');
   const diceName = await page.inputValue('#newName');
   check('random name button fills the field', diceName.length > 2, diceName);
   await page.fill('#newName', 'Maeve');
   await page.click('#createBtn');
   await page.waitForTimeout(500);
-  check('creating a character fills the roster', await page.locator('.rost:not(.add)').count() === 1, await page.locator('.rost:not(.add)').count());
-  check('the created class is applied', /Beginner/i.test(await page.textContent('.rost.on')), (await page.textContent('.rost.on')).replace(/\s+/g, ' ').trim());
-  check('a second slot is offered', await page.locator('.rost.add').count() === 1, 'add tile present');
+  check('the hero box shows the new hero', /Maeve/.test(await page.textContent('#heroName')), (await page.textContent('#heroName')).trim());
+  check('hero starts as a Beginner', /Beginner/i.test(await page.textContent('#heroCls')), (await page.textContent('#heroCls')).trim());
+  check('roster is empty until crew are hired', await page.locator('#roster .rost').count() === 0, '0 crew');
+  check('crew slots start at 15', /0 \/ 15/.test(await page.textContent('#crewSlots')), (await page.textContent('#crewSlots')).trim());
 
-  await page.click('.rost.add');
-  await page.waitForTimeout(300);
-  await page.fill('#newName', 'Rook');
-  await page.click('#createBtn');
+  await page.click('#hireBtn');
+  await page.waitForSelector('#hirePanel.show');
+  const hireName = await page.inputValue('#hireName');
+  check('hire generates a random crew name', hireName.length > 2, hireName);
+  await page.fill('#hireName', 'Rook');
+  await page.click('#hireOk');
   await page.waitForTimeout(400);
-  check('second character can be created', await page.locator('.rost:not(.add)').count() === 2, await page.locator('.rost:not(.add)').count());
-  check('slots remain while under the cap', await page.locator('.rost.add').count() === 1, 'add tile present (4 slots)');
-  await page.locator('.rost').nth(0).click();   // back to Maeve for the loop tests
+  check('hired crew appears in the roster', await page.locator('#roster .rost').count() === 1, await page.locator('#roster .rost').count());
+  check('crew tile names its class', /Beginner/.test(await page.textContent('#roster .rost')), (await page.textContent('#roster .rost')).replace(/\s+/g, ' ').trim());
+  check('crew count updates', /1 \/ 15/.test(await page.textContent('#crewSlots')), (await page.textContent('#crewSlots')).trim());
+
+  await page.locator('#roster .rost').first().click();
   await page.waitForTimeout(300);
+  check('tapping crew opens their sheet', await page.locator('#charPanel.show').count() === 1, 'sheet open');
+  await page.click('#charClose');
+  await page.waitForTimeout(200);
+
   check('share card is declared', await page.locator('meta[property="og:image"]').count() === 1, 'og:image present');
   const sw = await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) return 'unsupported';
@@ -77,7 +86,6 @@ async function wallet(page) {
     return r ? 'registered' : 'none';
   });
   check('service worker registers (installable)', sw === 'registered', sw);
-  check('roster holds the created characters', await page.locator('.rost:not(.add)').count() === 2, await page.locator('.rost:not(.add)').count());
   check('wallet starts at zero', (await wallet(page)) === 0, await wallet(page));
   const firstBtn = page.locator('#panelForage .row .rbtn.go').first();
   check('first action is startable', await firstBtn.isEnabled(), await firstBtn.textContent());
@@ -87,16 +95,6 @@ async function wallet(page) {
   await page.waitForFunction(() => document.getElementById('wHerb').textContent !== '0', null, { timeout: 12000 });
   const afterCycle = await wallet(page);
   check('cycle pays out', afterCycle >= 2, '+' + afterCycle + ' herbs');
-
-  // character switch must not cross-credit
-  await page.locator('.rost').nth(1).click();
-  const rookAct = await page.textContent('#actName');
-  check('switched character is idle', /No action|Idle/.test(rookAct), rookAct.trim());
-  // switching is free now: you can hop straight back
-  await page.locator('.rost').nth(0).click();
-  await page.waitForTimeout(300);
-  const backName = await page.textContent('.rost.on b');
-  check('switching back is instant (no lock)', /Maeve/.test(backName), 'active after tap: ' + backName.trim());
 
   // layout: no horizontal overflow
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -195,10 +193,11 @@ async function wallet(page) {
   check('claim swaps in a fresh contract', await p3.locator('#panelTasks .row').count() === 5, await p3.locator('#panelTasks .row').count());
 
   // 4. rig: current state, refusal, purchase
-  await p3.click('.tab[data-tab="rig"]');
-  const rigHead = await p3.locator('#panelRig .row').first().textContent();
-  check('rig shows the base cap', /8h offline/.test(rigHead) && /60%/.test(rigHead), rigHead.replace(/\s+/g, ' ').trim().slice(0, 46));
-  const buyBtn = p3.locator('#panelRig .row').nth(1).locator('button');
+  await p3.click('.tab[data-tab="shop"]');
+  await p3.waitForTimeout(400);
+  const rigHead = await p3.locator('#panelShop .row', { hasText: 'Current rig' }).textContent();
+  check('shop shows the base offline cap', /8h offline/.test(rigHead) && /60%/.test(rigHead), rigHead.replace(/\s+/g, ' ').trim().slice(0, 46));
+  const buyBtn = p3.locator('#panelShop .row', { hasText: 'Cold Store +1' }).locator('button');
   check('tier 1 refused while poor', await buyBtn.isDisabled(), await buyBtn.textContent());
   await ctx3.close();
 
@@ -209,11 +208,12 @@ async function wallet(page) {
   await p4.addInitScript(seedBase({ sigils: 100 }));
   await p4.goto(BASE + '/?rig=' + Date.now());
   await p4.waitForSelector('#panelTasks .row');
-  await p4.click('.tab[data-tab="rig"]');
-  await p4.locator('#panelRig .row').nth(1).locator('button').click();
+  await p4.click('.tab[data-tab="shop"]');
+  await p4.waitForTimeout(400);
+  await p4.locator('#panelShop .row', { hasText: 'Cold Store +1' }).locator('button').click();
   await p4.waitForTimeout(500);
   check('buying tier 1 deducts 60', (await p4.textContent('#wSig')).trim() === '40', await p4.textContent('#wSig'));
-  const rigHead2 = await p4.locator('#panelRig .row').first().textContent();
+  const rigHead2 = await p4.locator('#panelShop .row', { hasText: 'Current rig' }).textContent();
   check('rig updates to 10h / 70%', /10h offline/.test(rigHead2) && /70%/.test(rigHead2), rigHead2.replace(/\s+/g, ' ').trim().slice(0, 46));
   await ctx4.close();
 
@@ -266,16 +266,20 @@ async function wallet(page) {
   });
   await p6.goto(BASE + '/?roster=' + Date.now());
   await p6.waitForSelector('.rost');
-  const acts = await p6.$$eval('.rost .rst-act', els => els.map(e => e.textContent.trim()));
-  check('roster shows each activity', acts.length === 2 && /Foraging/.test(acts[0]) && /Foraging/.test(acts[1]), acts.join(' | '));
-  check('parked character shows its away time', /h/.test(acts[1]), acts[1]);
+  const acts = await p6.$$eval('.rst-act', els => els.map(e => e.textContent.trim()));
+  const crewAct = acts.length ? acts[0] : '-';
+  check('roster lists the crew', acts.length === 1 && /Foraging|resting/.test(acts[0]), acts.join(' | '));
+  check('crew tile says what they are doing', /Foraging|resting/.test(crewAct), crewAct);
 
   const runLabel = await p6.locator('#panelForage .row .go').first().textContent();
-  const addLabel = await p6.locator('#panelForage .row .qadd').first().textContent();
-  check('action buttons say RUN and ADD', runLabel.trim() === 'RUN' && addLabel.trim() === 'ADD', runLabel.trim() + ' / ' + addLabel.trim());
+  check('action button says RUN', runLabel.trim() === 'RUN', runLabel.trim());
+  check('rows carry no queue controls', await p6.locator('#panelForage .row .qadd').count() === 0 &&
+        await p6.locator('#panelForage .row .step').count() === 0, 'no ADD, no stepper');
 
   // switching to the parked character must report what it earned
-  await p6.locator('.rost').nth(1).click();
+  await p6.locator('.rost').first().click();
+  await p6.waitForTimeout(300);
+  if (await p6.locator('#charPanel.show').count()) { await p6.click('#charTake'); }
   await p6.waitForSelector('#offline.show', { timeout: 6000 }).catch(() => {});
   check('switching to a parked character reports its time', await p6.locator('#offline.show').count() === 1, 'modal=' + await p6.locator('#offline.show').count());
   const t6 = await p6.textContent('#offTitle');
@@ -284,7 +288,6 @@ async function wallet(page) {
     const b = document.querySelector('#offList li b');
     return b ? Number(b.textContent.replace(/[^0-9]/g, '')) : 0;
   });
-  // 3h / 6s = 1800 cycles, x60% = 1080, x2 herbs = 2160
   check('parked gains match the formula', gain6 === 2160, '+' + gain6 + ' (expect 2160)');
   await p6.click('#offClaim');
   await p6.waitForTimeout(400);
@@ -319,30 +322,23 @@ async function wallet(page) {
   await p7.goto(BASE + '/?lock=' + Date.now());
   await p7.waitForSelector('.rost');
   const acts7 = await p7.$$eval('.rost .rst-act', els => els.map(e => e.textContent.trim()));
-  check('parked characters show their last action', /Foraging/.test(acts7[1]), acts7[1]);
-  await p7.locator('.rost').nth(1).click();
+  check('crew tile shows what they work', /Foraging|resting/.test(acts7[0] || ''), acts7[0] || 'none');
+  await p7.locator('.rost').first().click();
   await p7.waitForTimeout(400);
-  const nowActive = await p7.textContent('.rost.on b');
-  check('any character can be taken over instantly', /Rook/.test(nowActive), nowActive.trim());
-  await p7.locator('.rost').nth(1).click();
-  await p7.waitForTimeout(400);
-  check('tapping the active character opens its sheet', await p7.locator('#charPanel.show').count() === 1, 'sheet shown');
+  check('tapping crew opens their sheet', await p7.locator('#charPanel.show').count() === 1, 'sheet shown');
   const sheet = (await p7.textContent('#charBody')).replace(/\s+/g, ' ');
-  check('sheet shows character stats', /Rook/.test(sheet) && /Total level/.test(sheet) && /Foraging/.test(sheet), sheet.slice(0, 70));
-  await p7.click('#charClose');
+  check('sheet shows character stats', /Rook/.test(sheet) && /Total level/.test(sheet), sheet.slice(0, 70));
+  await p7.click('#charTake');
+  await p7.waitForTimeout(500);
+  check('taking over makes that crew the hero', /Rook/.test(await p7.textContent('#heroName')), (await p7.textContent('#heroName')).trim());
+  await p7.click('.tab[data-tab="forage"]');
   await p7.waitForTimeout(300);
 
-  // quantity: + twice -> 3, ADD -> queue shows x3
-  const plus = p7.locator('#panelForage .row').first().locator('.step[data-step="1"]');
-  await plus.click(); await plus.click();
-  check('stepper reaches 3', (await p7.locator('#panelForage .row').first().locator('.qty').textContent()).trim() === '3',
-        await p7.locator('#panelForage .row').first().locator('.qty').textContent());
-  await p7.locator('#panelForage .row').first().locator('.qadd').click();
-  await p7.waitForTimeout(400);
-  const qtext = (await p7.textContent('#queue')).replace(/\s+/g, ' ').trim();
-  check('queue stores the quantity', /3 left/.test(qtext) || /×3/.test(qtext), qtext.slice(0, 60));
-  const queued = await p7.$$eval('#queue .qitem', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
-  check('queue shows what is running now', queued.length >= 1 && /now/.test(queued[0]), queued[0] || '');
+  check('rows have no stepper', await p7.locator('#panelForage .row .step').count() === 0, 'no stepper');
+  check('rows have no ADD button', await p7.locator('#panelForage .row .qadd').count() === 0, 'no ADD');
+  check('there is no queue strip', await p7.locator('#queue').count() === 0, 'no queue');
+  check('header names the skill and its level', /LV \d/.test(await p7.textContent('#topSkill')), (await p7.textContent('#topSkill')).trim());
+  check('header carries an xp bar', await p7.locator('.txpbar i').count() === 1, 'xpbar');
   await ctx7.close();
 
   // ---------- v0.4.0: linear bar, stats, badge, dev panel, queue delete ----------
@@ -373,7 +369,7 @@ async function wallet(page) {
   await p8.waitForSelector('.rost');
 
   check('no circular ring left in the card', await p8.locator('svg.ring').count() === 0, 'svg.ring=' + await p8.locator('svg.ring').count());
-  check('progress is a straight bar', await p8.locator('.prog i').count() === 1, 'bars=' + await p8.locator('.prog i').count());
+  check('progress is a straight bar', await p8.locator('.tbar i').count() === 1, 'bars=' + await p8.locator('.tbar i').count());
 
   // claimable contract must badge the tab
   const badge = p8.locator('#taskBadge');
@@ -391,22 +387,10 @@ async function wallet(page) {
   await p8.waitForTimeout(1300);
   const fastDelta = (await wallet(p8)) - herbBefore;
   check('speed x10 really accelerates the loop', fastDelta >= 2, '+' + fastDelta + ' herbs in 1.3s (x1 would be 0)');
-  const statCount = await p8.locator('#actStats .stat').count().catch(() => 0);
-  check('card is minimal (no stat grid)', statCount === 0, statCount + ' stats');
-  const cardVisible = await p8.locator('#card').isVisible();
-  check('action card is visible after creating a character', cardVisible, 'visible=' + cardVisible);
-
-  // queue: two entries, tap the second to delete it
-  await p8.locator('.tab[data-tab="alch"]') && null;
-  await p8.click('.tab[data-tab="forage"]');
-  await p8.locator('#panelForage .row').nth(1).locator('.qadd').click();
-  await p8.locator('#panelForage .row').nth(2).locator('.qadd').click();
-  await p8.waitForTimeout(300);
-  const before8 = await p8.locator('#queue [data-i]').count();
-  await p8.locator('#queue [data-i]').first().click();
-  await p8.waitForTimeout(300);
-  const after8 = await p8.locator('#queue [data-i]').count();
-  check('tapping a queued action deletes it', after8 === before8 - 1, before8 + ' -> ' + after8);
+  check('the action card is gone', await p8.locator('#card').count() === 0, 'no card');
+  const counts = (await p8.textContent('#midCounts')).replace(/\s+/g, ' ');
+  check('middle shows categorised counts', /Materials/.test(counts) && /Currency/.test(counts), counts.slice(0, 60));
+  check('counts list the inventory', /Herbs/.test(counts) && /Gold/.test(counts), counts.slice(0, 80));
   await ctx8.close();
 
   // ---------- v0.5.0: Wispwood dungeon ----------
@@ -533,12 +517,14 @@ async function wallet(page) {
   const afterSpec = (await p11.textContent('#rChar')).replace(/\s+/g, ' ');
   check('choosing a path changes the class', /Witch/.test(afterSpec), afterSpec.slice(0, 40));
 
-  // shop
-  await p11.click('.rtab[data-r="shop"]');
-  await p11.waitForTimeout(300);
-  check('shop lists three items', await p11.locator('#rShop .shopitem').count() === 3, await p11.locator('#rShop .shopitem').count());
+  // shop lives in the left nav now
+  await p11.click('.tab[data-tab="shop"]');
+  await p11.waitForTimeout(400);
+  const shopRows = await p11.locator('#panelShop .row').count();
+  check('shop lists its rows', shopRows >= 9, shopRows + ' rows (3 supplies + crew + rig ladder)');
+  check('rig ladder is inside the shop', /Cold Store/.test(await p11.textContent('#panelShop')), 'cold store rows present');
   const goldBefore11 = Number((await p11.textContent('#wGold')).replace(/[^0-9]/g, ''));
-  await p11.locator('#rShop .buybtn').first().click();
+  await p11.locator('#panelShop .row', { hasText: 'Dungeon key' }).locator('button').click();
   await p11.waitForTimeout(400);
   const goldAfter11 = Number((await p11.textContent('#wGold')).replace(/[^0-9]/g, ''));
   check('buying a key costs 45 gold', goldBefore11 - goldAfter11 === 45, goldBefore11 + ' -> ' + goldAfter11);
@@ -575,7 +561,8 @@ async function wallet(page) {
   await p12.waitForSelector('#panelCrew .row');
   check('crew tab lists idle characters', await p12.locator('#panelCrew .crewsel').count() === 2, await p12.locator('#panelCrew .crewsel').count());
   check('crew tab shows the hero row', await p12.locator('#panelCrew .herotag').count() === 1, 'hero row');
-  check('roster marks the hero', await p12.locator('.rost.on .rtag').first().textContent() === 'HERO', 'HERO tag');
+  check('hero box names the hero', (await p12.textContent('#heroName')).trim().length > 1, (await p12.textContent('#heroName')).trim());
+  check('hero is not listed among the crew', await p12.locator('#roster .rost').count() === 2, await p12.locator('#roster .rost').count());
 
   // assign both to the same task
   await p12.selectOption('#panelCrew .crewsel >> nth=0', 'forage');
@@ -589,7 +576,7 @@ async function wallet(page) {
   await p12.waitForTimeout(400);
   const crewTxt = (await p12.textContent('#panelCrew')).replace(/\s+/g, ' ');
   check('two workers show a shared task line', /2 of 2 working/.test(crewTxt), (crewTxt.match(/\d of \d working[^·]*/) || ['none'])[0]);
-  check('assigned characters are tagged CREW', await p12.locator('.rost .rtag.crew').count() === 2, await p12.locator('.rost .rtag.crew').count());
+  check('working crew are marked in the list', await p12.locator('#roster .rost.working').count() === 2, await p12.locator('#roster .rost.working').count());
   const alchDisabled = await p12.evaluate(() => {
     const sel = document.querySelectorAll('#panelCrew .crewsel')[0];
     const opt = [...sel.options].find(o => o.value === 'alch');

@@ -147,7 +147,9 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .rail-chars .rost.add{
   display:flex;align-items:center;justify-content:center;gap:6px;
   flex:0 0 34px;height:34px;min-height:34px;padding:0;text-align:center;
+  border:1px dashed var(--line2);background:transparent;
 }
+.rail-chars .rost.add b{border:0;background:none;padding:0;font-weight:600}
 .rail-chars .rost.add b{font-size:11px}
 .rail-chars .rost.add small{display:none}
 .rail-inv{display:flex;flex-direction:column;gap:2px}
@@ -323,7 +325,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .ico{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
 .ico.tiny{display:inline-block;width:22px;height:22px;border-radius:4px;
   vertical-align:-6px;margin-right:3px}
-.chipico{width:15px;height:15px;border-radius:3px;display:inline-block}
+.chipico{width:17px;height:17px;border-radius:4px;display:inline-block;background:#1a1428}
 .invrow .ico, .ritem .ico{display:inline-block;width:15px;height:15px;border-radius:3px;vertical-align:-3px}
 .shopitem .ico{width:18px;height:18px;vertical-align:-4px}
 .cico{display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px}

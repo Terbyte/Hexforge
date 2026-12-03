@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T11:40:09.197Z",
+  "when": "2026-12-03T11:42:02.988Z",
   "pass": true,
   "checks": [
     {
@@ -46,7 +46,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Rhea"
+      "detail": "Nyra"
     },
     {
       "name": "creating a character fills the roster",
@@ -361,7 +361,7 @@
     {
       "name": "a wipe keeps half the pile",
       "ok": true,
-      "detail": "gold=510 expected 510"
+      "detail": "gold=50 expected 50"
     },
     {
       "name": "a wipe ends the run",

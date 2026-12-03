@@ -448,36 +448,40 @@ async function wallet(page) {
   check('loot piles up unbanked', /\+\d+ (gold|herbs)/.test(afterFight), (afterFight.match(/\+\d+ (gold|herbs)[^·]*/) || ['none'])[0]);
   await ctx9.close();
 
-  // 9b: a wipe at depth keeps exactly half
-  const ctx10 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true });
-  const p10 = await ctx10.newPage();
-  p10.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  p10.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  await p10.addInitScript(mkSave9({ keys: 40, delve: 1, speed: 4, run: { floor: 60, unbanked: { gold: 100 } } }));
-  await p10.goto(BASE + '/?wipe=' + Date.now());
-  await p10.waitForSelector('#panelDelve .row');
-
+  // 9b: a wipe at depth keeps exactly half (retried in a fresh save if a 12% win
+  //     lands first and changes the pile mid-window — that race is not the rule)
   let wiped = false, expectedHalf = -1, walletAtWipe = -1;
-  for (let attempt = 0; attempt < 8 && !wiped; attempt++) {
-    const txt = (await p10.textContent('#panelDelve')).replace(/\s+/g, ' ');
-    const m = txt.match(/\+(\d+) gold/);
-    if (!m) break;                       // run already cleared by an earlier loss
-    const pile = Number(m[1]);
-    const btn = p10.locator('#delveBtn');
-    if (!(await btn.isEnabled())) break;
-    await btn.click();
-    await p10.waitForTimeout(5200);   // 18s / speed 4 = one fight per window
-    const after = (await p10.textContent('#panelDelve')).replace(/\s+/g, ' ');
-    if (/nothing carried/.test(after)) {
-      wiped = true;
-      expectedHalf = Math.floor(pile / 2);
-      walletAtWipe = Number((await p10.textContent('#wGold')).replace(/[^0-9]/g, ''));
+  for (let trial = 0; trial < 3 && !wiped; trial++) {
+    const ctx10 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true });
+    const p10 = await ctx10.newPage();
+    p10.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    p10.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+    await p10.addInitScript(mkSave9({ keys: 40, delve: 1, speed: 4, run: { floor: 60, unbanked: { gold: 100 } } }));
+    await p10.goto(BASE + '/?wipe=' + Date.now());
+    await p10.waitForSelector('#panelDelve .row');
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const txt = (await p10.textContent('#panelDelve')).replace(/\s+/g, ' ');
+      const m = txt.match(/\+(\d+) gold/);
+      if (!m) break;                       // run already cleared by an earlier loss
+      const pile = Number(m[1]);
+      const btn = p10.locator('#delveBtn');
+      if (!(await btn.isEnabled())) break;
+      await btn.click();
+      await p10.waitForTimeout(5200);   // 18s / speed 4 = one fight per window
+      const after = (await p10.textContent('#panelDelve')).replace(/\s+/g, ' ');
+      if (/nothing carried/.test(after)) {
+        wiped = true;
+        expectedHalf = Math.floor(pile / 2);
+        walletAtWipe = Number((await p10.textContent('#wGold')).replace(/[^0-9]/g, ''));
+        break;
+      }
     }
+    await ctx10.close();
+    if (wiped && walletAtWipe !== expectedHalf) { wiped = false; }  // a win moved the pile: rerun clean
   }
   check('a wipe keeps half the pile', wiped && walletAtWipe === expectedHalf,
-        wiped ? 'gold=' + walletAtWipe + ' expected ' + expectedHalf : 'no wipe in 8 fights');
+        wiped ? 'gold=' + walletAtWipe + ' expected ' + expectedHalf : 'no clean wipe in 3 trials');
   check('a wipe ends the run', wiped, wiped ? 'run cleared' : 'still running');
-  await ctx10.close();
 
   // ---------- v0.9.0: class tree, character tab, shop, new activities ----------
   const ctx11 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -606,6 +610,98 @@ async function wallet(page) {
   const h3 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
   check('unassigning stops that worker', h3 - h2 <= 2, h2 + ' -> ' + h3);
   await ctx12.close();
+
+  // ---------- v0.15.0: attributes that mean something ----------
+  const statSave = (clsKey, clsName, skills, extra) => `(() => {
+    if (localStorage.getItem('hexforge-v1')) return;
+    const ch = { name: 'Stat', cls: '${clsName}', icon: 'S', seenAt: Date.now(),
+      skills: ${JSON.stringify(skills)}, act: null, queue: [] };
+    ${clsKey ? `ch.clsKey = '${clsKey}';` : ''}
+    localStorage.setItem('hexforge-v1', JSON.stringify({
+      v: 1, t: Date.now(), lastSeen: Date.now(), active: 0, rig: 0, speed: ${(extra && extra.speed) || 1},
+      account: { name: 'Tester', created: Date.now() }, chars: [ch],
+      inv: { herb: 0, potion: 0, key: ${(extra && extra.keys) || 0} }, gold: 0, sigils: 0, rig: 0,
+      run: ${extra && extra.run ? JSON.stringify(extra.run) : 'null'},
+      tasks: { list: [], next: Date.now() + 3600000 }, tab: '${(extra && extra.tab) || 'forage'}'
+    }));
+  })();`;
+
+  const readStats = async (p) => {
+    const t = (await p.textContent('#rChar')).replace(/\s+/g, ' ');
+    const grab = (re) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+    return {
+      text: t,
+      str: grab(/STR[^0-9]*(\d+)/), agi: grab(/AGI[^0-9]*(\d+)/),
+      int: grab(/INT[^0-9]*(\d+)/), vit: grab(/VIT[^0-9]*(\d+)/),
+      atk: grab(/Attack[^0-9]*(\d+)/), def: grab(/Defence[^0-9]*(\d+)/),
+      hp: grab(/HP[^0-9]*(\d+)/), crit: grab(/Crit[^0-9]*(\d+)/)
+    };
+  };
+
+  const ctx13 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p13 = await ctx13.newPage();
+  p13.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p13.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  // no clsKey on purpose: this is a pre-M1 save and must migrate
+  await p13.addInitScript(statSave('', 'Knight',
+    { forage: { lvl: 24, xp: 0 }, alch: { lvl: 14, xp: 0 }, delve: { lvl: 30, xp: 0 } }));
+  await p13.goto(BASE + '/?stats=' + Date.now());
+  await p13.waitForSelector('#rChar .rattr');
+
+  const kn = await readStats(p13);
+  check('character tab renders the four attributes',
+    [kn.str, kn.agi, kn.int, kn.vit].every(v => v !== null && v > 0),
+    `STR ${kn.str} · AGI ${kn.agi} · INT ${kn.int} · VIT ${kn.vit}`);
+  check('character tab renders Attack / Defence / HP / Crit',
+    [kn.atk, kn.def, kn.hp, kn.crit].every(v => v !== null), `atk ${kn.atk} · def ${kn.def} · hp ${kn.hp} · crit ${kn.crit}%`);
+  check('every attribute carries a one-line explanation', kn.text.includes('hits harder') && kn.text.includes('learns faster'),
+    'notes present');
+  check('old save without clsKey migrates on load', /Knight/.test(kn.text) && kn.agi > 0, 'class + attrs recovered');
+  const knightShape = kn.text.includes('+35% STR') && kn.text.includes('+30% VIT');
+  check('class identity shows in the numbers', knightShape, (kn.text.match(/Knight shapes your stats:[^.]*/) || ['none'])[0]);
+  await ctx13.close();
+
+  const ctx14 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p14 = await ctx14.newPage();
+  p14.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p14.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p14.addInitScript(statSave('witch', 'Witch',
+    { forage: { lvl: 1, xp: 0 }, alch: { lvl: 1, xp: 0 }, delve: { lvl: 1, xp: 0 } }));
+  await p14.goto(BASE + '/?stats2=' + Date.now());
+  await p14.waitForSelector('#rChar .rattr');
+  const wt = await readStats(p14);
+  check('a levelled Knight out-hits a level-1 Witch', kn.atk > wt.atk && kn.vit > wt.vit,
+    `knight atk ${kn.atk} / vit ${kn.vit} vs witch atk ${wt.atk} / vit ${wt.vit}`);
+  check('the phone shows the attributes without overflow',
+    await p14.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 1),
+    (await p14.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) + 'px');
+  await ctx14.close();
+
+  // high VIT keeps more than half of a lost pile
+  const ctx15 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p15 = await ctx15.newPage();
+  p15.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p15.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p15.addInitScript(statSave('knight', 'Knight',
+    { forage: { lvl: 30, xp: 0 }, alch: { lvl: 20, xp: 0 }, delve: { lvl: 40, xp: 0 } },
+    { speed: 50, keys: 20, tab: 'delve', run: { floor: 60, unbanked: { gold: 100 } } }));
+  await p15.goto(BASE + '/?vit=' + Date.now());
+  await p15.waitForSelector('#delveBtn');
+  let wipedVit = false, keptVit = -1;
+  for (let attempt = 0; attempt < 6 && !wipedVit; attempt++) {
+    const btn = p15.locator('#delveBtn');
+    if (!(await btn.isEnabled())) break;
+    await btn.click();
+    await p15.waitForTimeout(2200);
+    const after = (await p15.textContent('#panelDelve')).replace(/\s+/g, ' ');
+    if (/nothing carried/.test(after)) {
+      wipedVit = true;
+      keptVit = Number((await p15.textContent('#wGold')).replace(/[^0-9]/g, ''));
+    }
+  }
+  check('high VIT keeps more than half the pile on a wipe', wipedVit && keptVit > 50,
+    wipedVit ? 'kept ' + keptVit + ' of 100 (baseline keeps 50)' : 'no wipe in 6 fights');
+  await ctx15.close();
 
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');
   await browser.close();

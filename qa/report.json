@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T13:54:24.556Z",
+  "when": "2026-12-03T16:12:17.791Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Kestrel"
+      "detail": "Sable"
     },
     {
       "name": "the hero box shows the new hero",
@@ -66,7 +66,7 @@
     {
       "name": "hire generates a random crew name",
       "ok": true,
-      "detail": "Tobin"
+      "detail": "Mira"
     },
     {
       "name": "hired crew appears in the roster",
@@ -226,7 +226,7 @@
     {
       "name": "crew tile has a live progress bar",
       "ok": true,
-      "detail": "11%"
+      "detail": "4%"
     },
     {
       "name": "action button says RUN",
@@ -326,17 +326,17 @@
     {
       "name": "middle shows categorised counts",
       "ok": true,
-      "detail": "Materials44Herbs0Potions1KeysCurrency0Gold0Sigils"
+      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
     },
     {
       "name": "counts list the inventory",
       "ok": true,
-      "detail": "Materials44Herbs0Potions1KeysCurrency0Gold0Sigils"
+      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
     },
     {
       "name": "delve tab shows keys, floor and win chance",
       "ok": true,
-      "detail": "Wispwoodfloor 4 · boss 2 · 84% · pw 98🔑6💰Unbanked+100 gold"
+      "detail": "Wispwoodfloor 4 · boss 2 · 84% · pw 101🔑6💰Unbanked+100 gol"
     },
     {
       "name": "carried loot is shown before banking",
@@ -451,7 +451,7 @@
     {
       "name": "a worker assigned by + produces while you play",
       "ok": true,
-      "detail": "2 -> 9"
+      "detail": "2 -> 8"
     },
     {
       "name": "two workers show a shared line",
@@ -481,7 +481,47 @@
     {
       "name": "unassigning stops that worker",
       "ok": true,
-      "detail": "17 -> 17"
+      "detail": "18 -> 18"
+    },
+    {
+      "name": "character tab renders the four attributes",
+      "ok": true,
+      "detail": "STR 83 · AGI 48 · INT 31 · VIT 55"
+    },
+    {
+      "name": "character tab renders Attack / Defence / HP / Crit",
+      "ok": true,
+      "detail": "atk 231 · def 85 · hp 200 · crit 21%"
+    },
+    {
+      "name": "every attribute carries a one-line explanation",
+      "ok": true,
+      "detail": "notes present"
+    },
+    {
+      "name": "old save without clsKey migrates on load",
+      "ok": true,
+      "detail": "class + attrs recovered"
+    },
+    {
+      "name": "class identity shows in the numbers",
+      "ok": true,
+      "detail": "Knight shapes your stats: +35% STR, -5% AGI, -15% INT, +30% VIT"
+    },
+    {
+      "name": "a levelled Knight out-hits a level-1 Witch",
+      "ok": true,
+      "detail": "knight atk 231 / vit 55 vs witch atk 14 / vit 6"
+    },
+    {
+      "name": "the phone shows the attributes without overflow",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "high VIT keeps more than half the pile on a wipe",
+      "ok": true,
+      "detail": "kept 67 of 100 (baseline keeps 50)"
     },
     {
       "name": "no console or page errors",

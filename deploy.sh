@@ -12,4 +12,4 @@ export CLOUDFLARE_ACCOUNT_ID=da80b938b98fa9a18730421d21400bd6
 
 node --check game.js
 npx --yes wrangler@4 pages deploy . --project-name=hexforge --branch=main --commit-dirty=true 2>&1 | tail -3
-echo "deployed $(grep -o "BUILD = '[^']*'" game.js | head -1)"
+echo "deployed $(grep -o 'BUILD = "[^"]*"' game.js | head -1)"

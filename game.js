@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = "0.14.0";
+  var BUILD = "0.15.0";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -51,19 +51,24 @@
   var CLASSES = {
     beginner: { name: 'Beginner', icon: '🧭', tier: 0, best: 'Everything, weakly',
                 blurb: 'No bonuses, no penalties. Pick a path at total level 10.',
-                xp: { alch: 1, forage: 1, delve: 1 }, key: 1, power: 1 },
+                xp: { alch: 1, forage: 1, delve: 1 }, key: 1, power: 1,
+                attr: { str: 1.0, agi: 1.0, int: 1.0, vit: 1.0 } },
     witch:    { name: 'Witch',  icon: '🧙', tier: 1, best: 'Alchemy · brewing',
                 blurb: '+25% alchemy xp, so potions come faster and fund everything.',
-                xp: { alch: 1.25, forage: 1.0, delve: 1.0 }, key: 1.0, power: 1.0 },
+                xp: { alch: 1.25, forage: 1.0, delve: 1.0 }, key: 1.0, power: 1.0,
+                attr: { str: 0.90, agi: 1.0, int: 1.35, vit: 1.0 } },
     knight:   { name: 'Knight', icon: '🛡', tier: 1, best: 'Combat · Wispwood',
                 blurb: '+25% delve xp and +18% attack — pushes to deeper floors.',
-                xp: { alch: 1.0, forage: 1.0, delve: 1.25 }, key: 1.0, power: 1.18 },
+                xp: { alch: 1.0, forage: 1.0, delve: 1.25 }, key: 1.0, power: 1.18,
+                attr: { str: 1.35, agi: 0.95, int: 0.85, vit: 1.30 } },
     ranger:   { name: 'Ranger', icon: '🏹', tier: 1, best: 'Foraging · keys',
                 blurb: '+20% foraging xp and nearly double key drops, so runs never stall.',
-                xp: { alch: 1.0, forage: 1.2, delve: 1.0 }, key: 1.9, power: 1.0 },
+                xp: { alch: 1.0, forage: 1.2, delve: 1.0 }, key: 1.9, power: 1.0,
+                attr: { str: 0.95, agi: 1.35, int: 1.0, vit: 1.10 } },
     mage:     { name: 'Mage',   icon: '🔮', tier: 1, best: 'Everything, evenly',
                 blurb: '+12% to all three skills and a small attack bonus.',
-                xp: { alch: 1.12, forage: 1.12, delve: 1.12 }, key: 1.0, power: 1.08 }
+                xp: { alch: 1.12, forage: 1.12, delve: 1.12 }, key: 1.0, power: 1.08,
+                attr: { str: 1.10, agi: 1.10, int: 1.10, vit: 1.10 } }
   };
   // tier 2 is designed, not built — the UI shows it as planned
   var TIER2 = [
@@ -145,7 +150,7 @@
   // ---- state ----
   function blankChar(name, clsKey, icon) {
     var c = CLASSES[clsKey] || CLASSES.beginner;
-    return {
+    var ch = {
       name: name, cls: c.name, clsKey: (CLASSES[clsKey] ? clsKey : 'beginner'), icon: icon || c.icon,
       skills: { forage: { lvl: 1, xp: 0 }, alch: { lvl: 1, xp: 0 }, delve: { lvl: 1, xp: 0 } },
       act: null,          // { id, started, repeat }
@@ -155,6 +160,8 @@
       seenAt: Date.now(), // last moment this character was the active one
       queue: []
     };
+    syncAttrs(ch);
+    return ch;
   }
   function blankState() {
     return {
@@ -223,6 +230,7 @@
         var match = Object.keys(CLASSES).filter(function (k) { return CLASSES[k].name === c.cls; })[0];
         c.clsKey = match || 'witch';
       }
+      syncAttrs(c);   // migration: old saves get their attributes computed on load
     });
     return true;
   }
@@ -321,6 +329,67 @@
       st.xp -= xpNeed(st.lvl);
       st.lvl += 1;
     }
+    syncAttrs(ch);
+  }
+
+  // ---- attributes ----
+  // STR/AGI/INT/VIT grow with the three skills, then the class shapes them.
+  // Beginner is the flat baseline so picking a path at total level 10 feels real.
+  function attrBase(ch) {
+    var f = (ch.skills.forage && ch.skills.forage.lvl) || 1;
+    var a = (ch.skills.alch && ch.skills.alch.lvl) || 1;
+    var d = (ch.skills.delve && ch.skills.delve.lvl) || 1;
+    return {
+      str: 4 + 1.6 * d + 0.4 * f,
+      agi: 4 + 1.2 * f + 0.6 * d,
+      int: 4 + 1.8 * a + 0.3 * f,
+      vit: 4 + 1.1 * d + 0.4 * a
+    };
+  }
+  function attrs(ch) {
+    var c = CLASSES[ch && ch.clsKey] || CLASSES.beginner;
+    var m = c.attr || { str: 1, agi: 1, int: 1, vit: 1 };
+    var b = attrBase(ch || { skills: {} });
+    return {
+      STR: Math.round(b.str * m.str),
+      AGI: Math.round(b.agi * m.agi),
+      INT: Math.round(b.int * m.int),
+      VIT: Math.round(b.vit * m.vit)
+    };
+  }
+  function stats(ch) {
+    var A = attrs(ch);
+    return {
+      atk: Math.round(A.STR * 1.9 + A.AGI * 0.8),
+      def: Math.round(A.VIT * 1.2 + A.AGI * 0.4),
+      hp: Math.round(24 + A.VIT * 3.2),
+      crit: Math.round((5 + A.AGI * 0.35) * 10) / 10
+    };
+  }
+  function syncAttrs(ch) {
+    ch.attrs = attrs(ch);
+    ch.stats = stats(ch);
+    return ch.attrs;
+  }
+  function classShape(c) {
+    var m = (c && c.attr) || {};
+    var out = [];
+    ['str', 'agi', 'int', 'vit'].forEach(function (k) {
+      var v = m[k] || 1;
+      if (v > 1.001) out.push('+' + Math.round((v - 1) * 100) + '% ' + k.toUpperCase());
+      else if (v < 0.999) out.push(Math.round((v - 1) * 100) + '% ' + k.toUpperCase());
+    });
+    return out.join(', ') || 'balanced';
+  }
+  // VIT softens a wipe: half of the pile survives at baseline, up to three quarters
+  function wipeKeep(ch) {
+    var vit = attrs(ch).VIT;
+    return Math.min(0.75, 0.5 + Math.max(0, (vit - 6) / 96) * 0.25);
+  }
+  // AGI shortens a delve cycle: 1s at 40 AGI, 2s at 80, 3s at 120
+  function agiShave(ch) {
+    if (!ch) return 0;
+    return Math.min(3, Math.floor(attrs(ch).AGI / 40));
   }
   function xpGainFor(a) {
     return Math.round(6 + a.sec * 0.55 + (a.lvl || 1));
@@ -328,8 +397,7 @@
 
   // ---- dungeon ----
   function power(ch) {
-    var base = 6 + (ch.skills.forage.lvl || 1) * 2 + (ch.skills.alch.lvl || 1) * 1.5 + (ch.skills.delve.lvl || 1) * 3;
-    return base * classBonus(ch, 'power');
+    return stats(ch).atk * classBonus(ch, 'power');
   }
   function floorHp(floor) {
     var boss = floor % DUNGEON.bossEvery === 0;
@@ -363,12 +431,13 @@
       return { win: true, boss: boss, floor: floor, loot: loot };
     }
 
-    // defeat: half the pile is lost, the rest is banked and the run ends
+    // defeat: VIT decides how much of the pile survives; the rest is lost and the run ends
+    var keep = wipeKeep(ch);
     var lost = {};
     for (var k2 in S.run.unbanked) {
-      var half = Math.floor(S.run.unbanked[k2] / 2);
-      lost[k2] = S.run.unbanked[k2] - half;
-      if (half > 0) add(k2, half);
+      var kept = Math.floor(S.run.unbanked[k2] * keep);
+      lost[k2] = S.run.unbanked[k2] - kept;
+      if (kept > 0) add(k2, kept);
     }
     var endedAt = floor;
     S.run = null;
@@ -499,7 +568,11 @@
   }
 
   // ---- the action engine ----
-  function secOf(a) { return Math.max(SPEED_FLOOR, a.sec / (S.speed || 1)); }
+  function secOf(a, ch) {
+    var sec = a.sec;
+    if (ch && a.fight) sec = Math.max(6, sec - agiShave(ch));
+    return Math.max(SPEED_FLOOR, sec / (S.speed || 1));
+  }
 
   function startAction(id, repeat) {
     var ch = cm();
@@ -559,7 +632,7 @@
       var a = actionById(ch.act.id);
       if (!a) { ch.act = null; }
       else {
-        var ms = secOf(a) * 1000;
+        var ms = secOf(a, ch) * 1000;
         var guard = 0;
         while (now - ch.act.started >= ms && guard++ < MAX_CATCHUP) {
           if (!completeOne(ch, a)) { ch.act = null; break; }
@@ -787,7 +860,7 @@
     }
 
     if (a) {
-      var sec = secOf(a);
+      var sec = secOf(a, ch);
       var pct = Math.max(0, Math.min(1, (Date.now() - ch.act.started) / (sec * 1000)));
       if (nameEl) nameEl.textContent = a.name + ' · ' + Math.round(pct * 100) + '%';
       if (skillEl) skillEl.textContent = SKILLS[a.skill].name.toUpperCase() + ' LV ' + ch.skills[a.skill].lvl;
@@ -1139,7 +1212,8 @@
     var run = S.run;
     var floor = run ? run.floor : 1;
     var sig = [have('key'), floor, run ? JSON.stringify(run.unbanked) : '-', Math.round(winChance(ch) * 100),
-               Math.round(power(ch)), ch.skills.delve.lvl].join('|');
+               Math.round(power(ch)), ch.skills.delve.lvl, Math.round((1 - wipeKeep(ch)) * 100),
+               Math.round(secOf(actionById('delve'), ch))].join('|');
     if (panel.dataset.sig === sig) return;
     panel.dataset.sig = sig;
 
@@ -1163,7 +1237,8 @@
       '<div class="row' + (pile.length ? ' now-row' : '') + '">' +
         '<div class="ticon">💰</div>' +
         '<div class="rbody"><div class="rname">Unbanked</div>' +
-        '<div class="rmeta">' + (pile.length ? pile.join(' · ') + ' · lost 50% on a wipe' : 'nothing carried — start a run') + '</div></div>' +
+        '<div class="rmeta">' + (pile.length ? pile.join(' · ') + ' · a wipe costs you ' +
+          Math.round((1 - wipeKeep(ch)) * 100) + '%' : 'nothing carried — start a run') + '</div></div>' +
         '<button class="rbtn' + (pile.length ? ' go' : '') + '" id="bankBtn"' + (pile.length ? '' : ' disabled') + '>BANK</button>' +
       '</div>'
     );
@@ -1173,7 +1248,8 @@
       '<div class="row">' +
         '<div class="ticon">' + artImg('delve', '⚔️') + '</div>' +
         '<div class="rbody"><div class="rname">Descend</div>' +
-        '<div class="rmeta' + (have('key') < 1 ? ' short' : '') + '">18s · enemy ' + Math.round(hp) + ' hp · ' +
+        '<div class="rmeta' + (have('key') < 1 ? ' short' : '') + '">' +
+        Math.round(secOf(actionById('delve'), ch)) + 's · enemy ' + Math.round(hp) + ' hp · ' +
         (run && isBossFloor(floor) ? 'BOSS floor' : 'floor ' + (run ? floor : 1)) + ' · costs 1 key</div>' +
         '<div class="rctl">' +
           '<button class="rbtn go" id="delveBtn"' + (have('key') < 1 ? ' disabled' : '') + '>' +
@@ -1243,7 +1319,7 @@
       $('topFill').style.width = '0%';
       return;
     }
-    var sec = secOf(a);
+    var sec = secOf(a, ch);
     var pct = Math.max(0, Math.min(1, (Date.now() - ch.act.started) / (sec * 1000)));
     taskEl.textContent = a.name + ' · ' + SKILLS[a.skill].name + ' · ' + Math.round(pct * 100) + '%';
     $('topFill').style.width = (pct * 100).toFixed(1) + '%';
@@ -1314,10 +1390,16 @@
     if (box) {
       var c = CLASSES[ch.clsKey] || CLASSES.beginner;
       var need = xpNeed(ch.skills.forage.lvl);
+      var A = attrs(ch), D = stats(ch);
       var sig = ch.name + ch.clsKey + totalLevel(ch) + ch.skills.forage.xp + S.gold + S.sigils +
-                (canSpecialise(ch) ? '1' : '0');
+                (canSpecialise(ch) ? '1' : '0') +
+                [A.STR, A.AGI, A.INT, A.VIT, D.atk, D.def, D.hp, D.crit].join(',');
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
+        function attrRow(key, val, note) {
+          return '<div class="rattr"><span><b>' + key + '</b><em>' + note + '</em></span>' +
+                 '<i>' + val + '</i></div>';
+        }
         box.innerHTML =
           '<div class="charhead"><span class="cicon">' + artImg(ch.clsKey, ch.icon) + '</span>' +
             '<div><b>' + ch.name + '</b><span>' + c.name +
@@ -1327,6 +1409,19 @@
           '<div class="ritem"><span>Best at</span><b>' + c.best + '</b></div>' +
           '<div class="ritem"><span>🪙 Gold</span><b>' + fmt(S.gold) + '</b></div>' +
           '<div class="ritem"><span>◆ Sigils</span><b>' + fmt(S.sigils) + '</b></div>' +
+          '<div class="rsec">Attributes</div>' +
+          attrRow('STR', A.STR, 'attack — hits harder') +
+          attrRow('AGI', A.AGI, 'speed · crit — faster delves') +
+          attrRow('INT', A.INT, 'skill xp — learns faster') +
+          attrRow('VIT', A.VIT, 'hp · keeps more loot on a wipe') +
+          '<div class="rsec">Derived</div>' +
+          '<div class="ritem"><span>Attack</span><b>' + Math.round(power(ch)) + '</b></div>' +
+          '<div class="ritem"><span>Defence</span><b>' + D.def + '</b></div>' +
+          '<div class="ritem"><span>HP</span><b>' + D.hp + '</b></div>' +
+          '<div class="ritem"><span>Crit</span><b>' + D.crit.toFixed(1) + '%</b></div>' +
+          '<p class="rnote">' + (c.tier === 0
+            ? 'Beginner is the flat baseline — picking a path changes these numbers.'
+            : c.name + ' shapes your stats: ' + classShape(c) + '.') + '</p>' +
           (canSpecialise(ch)
             ? '<button class="btn primary wide" id="specBtn">CHOOSE YOUR PATH</button>'
             : '') +

@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 97/97 checks · https://hexforge.luministudio.my
-run 2026-12-03 13:54 UTC
+**PASS** · 105/105 checks · https://hexforge.luministudio.my
+run 2026-12-03 16:12 UTC
 
 ## What was proven by playing it
 
@@ -12,12 +12,12 @@ run 2026-12-03 13:54 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Kestrel
+- ✅ **random name button fills the field** — Sable
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner · TOTAL LV 3
 - ✅ **roster is empty until crew are hired** — 0 crew
 - ✅ **crew slots start at 15** — 0 / 15 crew
-- ✅ **hire generates a random crew name** — Tobin
+- ✅ **hire generates a random crew name** — Mira
 - ✅ **hired crew appears in the roster** — 1
 - ✅ **crew tile names its class** — RookBeginnerresting
 - ✅ **crew count updates** — 1 / 15 crew
@@ -49,7 +49,7 @@ run 2026-12-03 13:54 UTC
 - ✅ **upgraded efficiency pays out** — +8400 (expect 8400)
 - ✅ **roster lists the crew** — 1 tiles
 - ✅ **crew tile says what they work** — RookKnightForaging+1020/hr
-- ✅ **crew tile has a live progress bar** — 11%
+- ✅ **crew tile has a live progress bar** — 4%
 - ✅ **action button says RUN** — RUN
 - ✅ **rows carry no queue controls** — no ADD, no stepper
 - ✅ **crew produce while you were away** — +780 herbs (expect ~780)
@@ -69,9 +69,9 @@ run 2026-12-03 13:54 UTC
 - ✅ **developer panel opens** — open
 - ✅ **speed x10 really accelerates the loop** — +4 herbs in 1.3s (x1 would be 0)
 - ✅ **the action card is gone** — no card
-- ✅ **middle shows categorised counts** — Materials44Herbs0Potions1KeysCurrency0Gold0Sigils
-- ✅ **counts list the inventory** — Materials44Herbs0Potions1KeysCurrency0Gold0Sigils
-- ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 98🔑6💰Unbanked+100 gold
+- ✅ **middle shows categorised counts** — Materials44Herbs0Potions0KeysCurrency0Gold0Sigils
+- ✅ **counts list the inventory** — Materials44Herbs0Potions0KeysCurrency0Gold0Sigils
+- ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 101🔑6💰Unbanked+100 gol
 - ✅ **carried loot is shown before banking** — +100 gold 
 - ✅ **BANK moves the pile into the wallet** — gold=100
 - ✅ **BANK ends the run** — run cleared
@@ -94,13 +94,21 @@ run 2026-12-03 13:54 UTC
 - ✅ **hero box names the hero** — Maeve
 - ✅ **hero is not listed among the crew** — 2
 - ✅ **crew start unassigned** — 0 of 2
-- ✅ **a worker assigned by + produces while you play** — 2 -> 9
+- ✅ **a worker assigned by + produces while you play** — 2 -> 8
 - ✅ **two workers show a shared line** — 2 of 2 working 
 - ✅ **working crew are marked in the list** — 2
 - ✅ **crew cannot work a skill the hero has not levelled** — alchemy locked (hero LV 1)
 - ✅ **crew class can be changed** — RookBeginnerWitchKnightRangerMageWrenBeginnerWitch
 - ✅ **per-hour rate is shown per worker** — +1020/hr | +714/hr
-- ✅ **unassigning stops that worker** — 17 -> 17
+- ✅ **unassigning stops that worker** — 18 -> 18
+- ✅ **character tab renders the four attributes** — STR 83 · AGI 48 · INT 31 · VIT 55
+- ✅ **character tab renders Attack / Defence / HP / Crit** — atk 231 · def 85 · hp 200 · crit 21%
+- ✅ **every attribute carries a one-line explanation** — notes present
+- ✅ **old save without clsKey migrates on load** — class + attrs recovered
+- ✅ **class identity shows in the numbers** — Knight shapes your stats: +35% STR, -5% AGI, -15% INT, +30% VIT
+- ✅ **a levelled Knight out-hits a level-1 Witch** — knight atk 231 / vit 55 vs witch atk 14 / vit 6
+- ✅ **the phone shows the attributes without overflow** — 0px
+- ✅ **high VIT keeps more than half the pile on a wipe** — kept 67 of 100 (baseline keeps 50)
 - ✅ **no console or page errors** — none
 
 ## Look at these

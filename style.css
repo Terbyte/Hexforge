@@ -230,6 +230,15 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .ritem b{font-family:var(--mono);color:var(--ink);font-weight:600}
 .rsec{font-size:8.5px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;
   padding:6px 2px 2px}
+/* attributes — label + one-line meaning on the left, value on the right */
+.rattr{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:6px 9px;background:#0d0b15;border:1px solid var(--line);border-radius:6px}
+.rattr>span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rattr b{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:#d9cfff}
+.rattr em{font-style:normal;font-size:8.5px;color:var(--dim);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.rattr i{font-family:var(--mono);font-style:normal;font-size:13px;font-weight:700;
+  color:var(--ink);min-width:24px;text-align:right}
 
 /* ---------------- roster ---------------- */
 /* characters + inventory live under the right rail */

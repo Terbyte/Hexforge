@@ -838,6 +838,124 @@ async function wallet(page) {
         dropSeen ? 'EQUIP row present' : '—');
   check('drop tier follows depth (floor 5 → T1)', !!dropSeen && dropSeen.tier === 1, dropSeen ? 'T' + dropSeen.tier : '—');
 
+  // ---------- v0.17.0 (M3): the bag and selling ----------
+  const mkItem = (id, tier, rarity, atk) => ({ id, slot: 'weapon', tier, rarity,
+    name: rarity.charAt(0).toUpperCase() + rarity.slice(1) + ' Blade T' + tier,
+    atk, def: 0, hp: 0 });
+  const goldNow = async (p) => {
+    const t = (await p.textContent('#wGold')).trim();
+    return t.endsWith('k') ? Math.round(parseFloat(t) * 1000) : (parseInt(t.replace(/[^0-9]/g, ''), 10) || 0);
+  };
+
+  const ctx20 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p20 = await ctx20.newPage();
+  p20.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p20.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p20.addInitScript(gearSave(EMPTY_GEAR, [mkItem('b1', 1, 'common', 6), mkItem('b3', 3, 'epic', 40), mkItem('b2', 2, 'rare', 18)]));
+  await p20.goto(BASE + '/?bag0=' + Date.now());
+  await p20.waitForSelector('#rChar .rattr');
+  await p20.click('.rtab[data-r="bag"]');
+  await p20.waitForTimeout(300);
+  const bagRows = await p20.$$eval('#rBag .bagrow', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+  check('the bag tab lists every unequipped item', bagRows.length === 3, bagRows.length + ' rows');
+  check('the bag sorts by tier, deepest first', /T3/.test(bagRows[0] || '') && /T2/.test(bagRows[1] || '') && /T1/.test(bagRows[2] || ''),
+    bagRows.map(r => (r.match(/T\d/) || ['?'])[0]).join(' → '));
+  const bagCols = await p20.$$eval('#rBag .bagrow', els => els.map(e => e.getAttribute('style') || ''));
+  check('rarity colour reaches the row', /#c08bff/i.test(bagCols[0]) && /#6fc3ff/i.test(bagCols[1]) && /#9d97b5/i.test(bagCols[2]),
+    'epic/rare/common borders');
+  check('an empty-ish bag states its size', /3 \/ 24/.test((await p20.textContent('#rBag')).replace(/\s+/g, ' ')),
+    (await p20.textContent('#rBag .bagtop')).replace(/\s+/g, ' ').trim());
+
+  // tap a row → detail card with stats, tier, sell value, EQUIP / SELL
+  await p20.locator('#rBag .bagrow').first().click();
+  await p20.waitForTimeout(250);
+  const detail = (await p20.textContent('#rBag .bagdetail')).replace(/\s+/g, ' ').trim();
+  check('tapping an item opens a detail card', /Epic Blade T3/.test(detail), detail.slice(0, 60));
+  check('the detail card states stats, tier and rarity', /\+40 Attack/.test(detail) && /T3/.test(detail) && /Epic/.test(detail), detail);
+  check('the detail card shows a sell value', /Sell value\s*\d+/.test(detail), (detail.match(/Sell value\s*\d+/) || ['none'])[0]);
+  check('the detail card offers EQUIP and SELL',
+    await p20.locator('#rBag .bagdetail [data-eq]').count() === 1 && await p20.locator('#rBag .bagdetail [data-sell]').count() === 1,
+    'both buttons present');
+
+  const sellLabel = (await p20.textContent('#rBag .bagdetail [data-sell]')).replace(/\s+/g, ' ').trim();
+  const shownGold = parseInt((sellLabel.match(/(\d+)/) || [0, 0])[1], 10);
+  const sellGoldBefore = await goldNow(p20);
+  await p20.click('#rBag .bagdetail [data-sell]');
+  await p20.waitForTimeout(400);
+  const sellGoldAfter = await goldNow(p20);
+  const rowsAfterSell = await p20.locator('#rBag .bagrow').count();
+  check('SELL pays exactly the gold it showed', sellGoldAfter - sellGoldBefore === shownGold && shownGold > 0,
+    `showed ${shownGold}, gold ${sellGoldBefore} → ${sellGoldAfter}`);
+  check('the sold row disappears', rowsAfterSell === 2 && !/Epic Blade T3/.test(await p20.textContent('#rBag')),
+    rowsAfterSell + ' rows left');
+  await p20.reload();
+  await p20.waitForSelector('#rChar .rattr');
+  await p20.click('.rtab[data-r="bag"]');
+  await p20.waitForTimeout(300);
+  check('a sale survives a reload', await p20.locator('#rBag .bagrow').count() === 2 && await goldNow(p20) === sellGoldAfter,
+    `${await p20.locator('#rBag .bagrow').count()} rows · ${await goldNow(p20)} gold`);
+
+  // equip straight from the bag detail
+  const atkBeforeEquip = (await readStats(p20)).atk;
+  await p20.locator('#rBag .bagrow').first().click();
+  await p20.waitForTimeout(200);
+  const firstIsT2 = /Rare Blade T2/.test(await p20.textContent('#rBag .bagdetail'));
+  await p20.click('#rBag .bagdetail [data-eq]');
+  await p20.waitForTimeout(400);
+  const atkAfterEquip = (await readStats(p20)).atk;
+  check('EQUIP in the bag applies the item', firstIsT2 && atkAfterEquip - atkBeforeEquip === 18 && await p20.locator('#rBag .bagdetail').count() === 0,
+    `atk ${atkBeforeEquip} → ${atkAfterEquip} (+18)`);
+  await ctx20.close();
+
+  // empty bag explains where gear comes from
+  const ctx21 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p21 = await ctx21.newPage();
+  p21.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p21.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p21.addInitScript(gearSave(EMPTY_GEAR, []));
+  await p21.goto(BASE + '/?bag1=' + Date.now());
+  await p21.waitForSelector('#rChar .rattr');
+  await p21.click('.rtab[data-r="bag"]');
+  await p21.waitForTimeout(300);
+  check('an empty bag says how gear drops', /boss floor/i.test(await p21.textContent('#rBag .bagempty')),
+    (await p21.textContent('#rBag .bagempty')).replace(/\s+/g, ' ').trim().slice(0, 56));
+  check('the phone shows the bag tab without overflow',
+    await p21.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 1),
+    (await p21.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) + 'px');
+  await ctx21.close();
+
+  // the 24-item cap: warning in the UI, and a won boss floor cannot push past it
+  const capBag = [];
+  for (let i = 0; i < 24; i++) capBag.push(mkItem('c' + i, 1 + (i % 5), i % 3 === 0 ? 'rare' : 'common', 4 + i));
+  let capResult = null;
+  for (let trial = 0; trial < 3 && !capResult; trial++) {
+    const ctx22 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const p22 = await ctx22.newPage();
+    p22.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    p22.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+    await p22.addInitScript(gearSave(EMPTY_GEAR, capBag, { speed: 50, keys: 12, tab: 'delve', run: { floor: 5, unbanked: {} } }));
+    await p22.goto(BASE + '/?cap=' + Date.now());
+    await p22.waitForSelector('#rChar .rattr');
+    await p22.click('.rtab[data-r="bag"]');
+    await p22.waitForTimeout(250);
+    const capTxt = (await p22.textContent('#rBag')).replace(/\s+/g, ' ');
+    const warned = /24 \/ 24/.test(capTxt) && /Bag full/i.test(capTxt);
+    await p22.click('#delveBtn').catch(() => {});
+    // a full bag refuses the boss drop: the hint says so and the list never grows
+    let refused = false, grew = false, hint = '';
+    for (let t = 0; t < 24 && !refused; t++) {
+      await p22.waitForTimeout(450);
+      if (await p22.locator('#rBag .bagrow').count() > 24) grew = true;
+      hint = (await p22.textContent('#hint')) || hint;
+      if (/Bag full/i.test(hint)) refused = true;
+    }
+    if (refused) capResult = { warned, grew, bag: 24, hint: hint.slice(0, 60) };
+    await ctx22.close();
+  }
+  check('a full bag shows a 24 / 24 warning', !!capResult && capResult.warned, capResult ? 'counter + warning' : 'no win in 3 tries');
+  check('a full bag refuses a boss drop', !!capResult && !capResult.grew && /Bag full/i.test(capResult.hint),
+    capResult ? capResult.hint || 'no refusal hint captured' : 'no win in 3 tries');
+
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');
   await browser.close();
 

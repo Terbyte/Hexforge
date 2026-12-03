@@ -60,3 +60,30 @@ Each session appends below.
   per icon and M2 did not need it; the pre-existing "winning climbs the floor" check was
   racing speed ×50 (a read always landed right after the wipe) so it now polls the panel and
   restarts the run instead of sampling once.
+
+## 04:05 — M3 bag + selling
+- **Bag tab** added to the right rail (Character | Gear | **Bag** | Inventory). It lists every
+  unequipped piece for the active character, **sorted by tier (deepest first), then rarity,
+  then stat value**, with the rarity colour on the row border, glyph and rarity word.
+- **Item detail:** tapping a row opens a card with the slot glyph, name, rarity · tier · slot,
+  `+N Attack/Defence/HP`, a comparison to what is equipped in that slot ("+22 over your
+  Ironsworn" / "nothing equipped in this slot"), the **sell value**, and **EQUIP / SELL n 🪙**.
+  Tapping the row again (or ✕) closes it; equipping from the detail closes it too.
+- **Selling pays gold** `round(statValue × (1.5 + 0.5·tier) × (0.9 + 0.1·rarityMult))`, so a
+  T2 rare +18 blade fetched 48, a T3 epic +40 fetched 139 in the gate. Gold lands immediately,
+  the row disappears, and the sale survives a reload (gate proves gold 0 → 139 → reload → 139).
+- **Cap 24** (was a silent 40, never reached in play): the Bag header shows `n / 24` plus a
+  fill bar that turns red, and at 24 a warning banner appears. A won boss floor with a full bag
+  no longer drops silently — the hint reads "Bag full (24/24) — sell gear in the Bag tab" and the
+  bag stays at 24 (gate proves this by playing a floor-5 boss at ×50).
+- Gear tab keeps a 3-row bag preview (still one-tap EQUIP) and links to the Bag tab for the rest.
+- gate: **136/136 PASS** (16 new) · build **0.17.0** · deployed, and re-verified on production
+  (BASE=https://hexforge.luministudio.my → GATE PASSED).
+- new gate checks: bag lists every loose item · tier sort T3→T2→T1 · rarity colour on the row ·
+  `n / 24` counter · tap opens detail · detail states stats/tier/rarity · sell value shown ·
+  EQUIP+SELL present · SELL pays exactly the shown gold · sold row disappears · sale survives a
+  reload · EQUIP from the bag applies the item (+18) · empty bag says how gear drops · phone bag
+  tab 0px overflow · 24/24 warning · full bag refuses a boss drop.
+- known gaps: no sort/filter toggle (fixed order only), no bulk "sell all commons", and the
+  detail card is inline rather than a bottom sheet — the M4 mobile pass may want a sheet. Gear
+  still uses glyph tiles, not generated art (unchanged from M2).

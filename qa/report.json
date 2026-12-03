@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T18:15:48.196Z",
+  "when": "2026-12-03T20:14:11.378Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Tobin"
+      "detail": "Rhea"
     },
     {
       "name": "the hero box shows the new hero",
@@ -66,7 +66,7 @@
     {
       "name": "hire generates a random crew name",
       "ok": true,
-      "detail": "Rook"
+      "detail": "Galen"
     },
     {
       "name": "hired crew appears in the roster",
@@ -451,7 +451,7 @@
     {
       "name": "a worker assigned by + produces while you play",
       "ok": true,
-      "detail": "2 -> 8"
+      "detail": "2 -> 9"
     },
     {
       "name": "two workers show a shared line",
@@ -481,7 +481,7 @@
     {
       "name": "unassigning stops that worker",
       "ok": true,
-      "detail": "18 -> 18"
+      "detail": "17 -> 17"
     },
     {
       "name": "character tab renders the four attributes",
@@ -586,7 +586,7 @@
     {
       "name": "a boss floor always drops a gear item",
       "ok": true,
-      "detail": "Aegis Mail common T1"
+      "detail": "Bulwark Plate rare T1"
     },
     {
       "name": "the drop shows up in the gear tab",
@@ -597,6 +597,86 @@
       "name": "drop tier follows depth (floor 5 → T1)",
       "ok": true,
       "detail": "T1"
+    },
+    {
+      "name": "the bag tab lists every unequipped item",
+      "ok": true,
+      "detail": "3 rows"
+    },
+    {
+      "name": "the bag sorts by tier, deepest first",
+      "ok": true,
+      "detail": "T3 → T2 → T1"
+    },
+    {
+      "name": "rarity colour reaches the row",
+      "ok": true,
+      "detail": "epic/rare/common borders"
+    },
+    {
+      "name": "an empty-ish bag states its size",
+      "ok": true,
+      "detail": "Bag3 / 24"
+    },
+    {
+      "name": "tapping an item opens a detail card",
+      "ok": true,
+      "detail": "⚔Epic Blade T3Epic · T3 · Weapon✕+40 Attacknothing equipped "
+    },
+    {
+      "name": "the detail card states stats, tier and rarity",
+      "ok": true,
+      "detail": "⚔Epic Blade T3Epic · T3 · Weapon✕+40 Attacknothing equipped in this slotSell value139 🪙EQUIPSELL 139 🪙"
+    },
+    {
+      "name": "the detail card shows a sell value",
+      "ok": true,
+      "detail": "Sell value139"
+    },
+    {
+      "name": "the detail card offers EQUIP and SELL",
+      "ok": true,
+      "detail": "both buttons present"
+    },
+    {
+      "name": "SELL pays exactly the gold it showed",
+      "ok": true,
+      "detail": "showed 139, gold 0 → 139"
+    },
+    {
+      "name": "the sold row disappears",
+      "ok": true,
+      "detail": "2 rows left"
+    },
+    {
+      "name": "a sale survives a reload",
+      "ok": true,
+      "detail": "2 rows · 139 gold"
+    },
+    {
+      "name": "EQUIP in the bag applies the item",
+      "ok": true,
+      "detail": "atk 231 → 249 (+18)"
+    },
+    {
+      "name": "an empty bag says how gear drops",
+      "ok": true,
+      "detail": "Nothing loose. Win in the Wispwood — every boss floor dr"
+    },
+    {
+      "name": "the phone shows the bag tab without overflow",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "a full bag shows a 24 / 24 warning",
+      "ok": true,
+      "detail": "counter + warning"
+    },
+    {
+      "name": "a full bag refuses a boss drop",
+      "ok": true,
+      "detail": "Bag full (24/24) — sell gear in the Bag tab"
     },
     {
       "name": "no console or page errors",

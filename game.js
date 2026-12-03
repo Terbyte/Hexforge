@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = "0.16.0";
+  var BUILD = "0.17.0";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -148,7 +148,8 @@
       mage: ['Star Shard', 'Ley Crystal', 'Arcane Eye']
     }
   };
-  var GEAR_BAG_MAX = 40;
+  var GEAR_BAG_MAX = 24;          // M3: hard inventory cap, warned when full
+  var bagSel = null;              // which bag row's detail card is open (not saved)
 
   // ---- actions ----
   var ACTIONS = [
@@ -517,6 +518,7 @@
     ch.bag.splice(at, 1);
     if (prev) ch.bag.push(prev);
     ch.gear[it.slot] = it;
+    if (bagSel === it.id) bagSel = null;
     syncAttrs(ch);
     save(); render();
     flashHint('Equipped ' + it.name + ' · +' + gearValue(it) + ' ' + slotStatLabel(it.slot));
@@ -538,6 +540,30 @@
   }
   function slotStatLabel(slotId) { return slotDef(slotId).statLabel; }
 
+  // ---- selling (M3) ----
+  // What a piece fetches from the fence: its stat value, scaled by tier and a small
+  // rarity bump. Deliberately well below the shop prices so foraging stays the income.
+  function sellValue(it) {
+    if (!it) return 0;
+    var R = RARITY[it.rarity] || RARITY.common;
+    var base = gearValue(it) * (1.5 + 0.5 * (it.tier || 1));
+    return Math.max(1, Math.round(base * (0.9 + R.mult * 0.1)));
+  }
+  function sellGear(id) {
+    var ch = cm();
+    if (!ch || !ch.bag) return;
+    var at = -1;
+    for (var i = 0; i < ch.bag.length; i++) if (ch.bag[i].id === id) { at = i; break; }
+    if (at < 0) return;
+    var it = ch.bag[at];
+    var paid = sellValue(it);
+    ch.bag.splice(at, 1);
+    S.gold += paid;
+    if (bagSel === id) bagSel = null;
+    save(); render();
+    flashHint('Sold ' + it.name + ' for ' + paid + ' gold');
+  }
+
   function resolveFight(ch) {
     if (!S.run) S.run = { floor: 1, unbanked: {} };
     var floor = S.run.floor;
@@ -556,14 +582,19 @@
       if (Math.random() < 0.15) S.run.unbanked.sigil = (S.run.unbanked.sigil || 0) + 2;
       S.run.floor = floor + 1;
 
-      // gear drop: boss floors always, plain floors 30%
+      // gear drop: boss floors always, plain floors 30%; a full bag refuses the drop loudly
       var drop = null;
-      if ((boss || Math.random() < DUNGEON.dropChance) && ch.bag && ch.bag.length < GEAR_BAG_MAX) {
-        var slotId = GEAR_SLOTS[Math.floor(Math.random() * GEAR_SLOTS.length)].id;
-        drop = makeGear(floor, ch.clsKey || 'beginner', slotId, pickRarity(boss));
-        ch.bag.push(drop);
-        flashHint('Loot: ' + drop.name + ' · ' + RARITY[drop.rarity].name + ' T' + drop.tier +
-                  ' · +' + gearValue(drop) + ' ' + slotStatLabel(drop.slot));
+      var wantsDrop = boss || Math.random() < DUNGEON.dropChance;
+      if (wantsDrop && ch.bag) {
+        if (ch.bag.length >= GEAR_BAG_MAX) {
+          flashHint('Bag full (' + ch.bag.length + '/' + GEAR_BAG_MAX + ') — sell gear in the Bag tab');
+        } else {
+          var slotId = GEAR_SLOTS[Math.floor(Math.random() * GEAR_SLOTS.length)].id;
+          drop = makeGear(floor, ch.clsKey || 'beginner', slotId, pickRarity(boss));
+          ch.bag.push(drop);
+          flashHint('Loot: ' + drop.name + ' · ' + RARITY[drop.rarity].name + ' T' + drop.tier +
+                    ' · +' + gearValue(drop) + ' ' + slotStatLabel(drop.slot));
+        }
       }
       return { win: true, boss: boss, floor: floor, loot: loot, drop: drop };
     }
@@ -1690,8 +1721,8 @@
 
     var loose = (ch.bag || []).slice();
     if (loose.length) {
-      html.push('<div class="rsec">In the bag</div>');
-      loose.slice(0, 6).forEach(function (it) {
+      html.push('<div class="rsec">In the bag · ' + loose.length + '/' + GEAR_BAG_MAX + '</div>');
+      loose.sort(bagSort).slice(0, 3).forEach(function (it) {
         var R = RARITY[it.rarity] || RARITY.common;
         var s = slotDef(it.slot);
         html.push('<button class="gitem" data-eq="' + it.id + '">' +
@@ -1699,9 +1730,9 @@
             '<em> · T' + it.tier + ' · +' + gearValue(it) + ' ' + s.statLabel + '</em></span>' +
           '<u>EQUIP</u></button>');
       });
-      if (ch.bag.length > 6) {
-        html.push('<p class="rnote">' + (ch.bag.length - 6) +
-          ' more piece(s) wait for the Bag tab.</p>');
+      if (ch.bag.length > 3) {
+        html.push('<p class="rnote">' + (ch.bag.length - 3) +
+          ' more piece(s) in the Bag tab.</p>');
       }
     }
     html.push('<p class="rnote">Gear is per character and stays through a wipe.</p>');
@@ -1709,6 +1740,93 @@
     box.innerHTML = html.join('');
     Array.prototype.forEach.call(box.querySelectorAll('[data-un]'), function (b) {
       b.onclick = function () { unequipGear(b.dataset.un); };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-eq]'), function (b) {
+      b.onclick = function () { equipGear(b.dataset.eq); };
+    });
+  }
+
+  // ---- Bag tab (M3): everything unequipped, sorted by tier, tap for detail ----
+  var RARITY_RANK = { common: 0, rare: 1, epic: 2 };
+  function bagSort(a, b) {
+    if ((b.tier || 1) !== (a.tier || 1)) return (b.tier || 1) - (a.tier || 1);
+    var ra = RARITY_RANK[a.rarity] || 0, rb = RARITY_RANK[b.rarity] || 0;
+    if (ra !== rb) return rb - ra;
+    return gearValue(b) - gearValue(a);
+  }
+
+  function renderBag() {
+    var box = $('rBag');
+    if (!box) return;
+    var ch = cm();
+    if (!ch) return;
+    var bag = (ch.bag || []).slice();
+    var sig = bag.map(function (it) { return it.id + ':' + it.tier + ':' + it.rarity + ':' + gearValue(it); }).join(',') +
+              '#' + bagSel + '#' + S.gold;
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+
+    var full = bag.length >= GEAR_BAG_MAX;
+    var html = [];
+    html.push('<div class="bagtop"><span>Bag</span><b class="' + (full ? 'full' : '') + '">' +
+      bag.length + ' / ' + GEAR_BAG_MAX + '</b></div>');
+    html.push('<div class="bagbar"><i style="width:' + Math.min(100, Math.round(bag.length / GEAR_BAG_MAX * 100)) +
+      '%" class="' + (full ? 'full' : '') + '"></i></div>');
+    if (full) html.push('<p class="bagwarn">Bag full — no new drops until you sell or equip something.</p>');
+
+    // detail card for the tapped item
+    var sel = null;
+    for (var si = 0; si < bag.length; si++) if (bag[si].id === bagSel) sel = bag[si];
+    if (bagSel && !sel) bagSel = null;
+    if (sel) {
+      var R = RARITY[sel.rarity] || RARITY.common;
+      var sd = slotDef(sel.slot);
+      var equipped = ch.gear && ch.gear[sel.slot];
+      var diff = equipped ? gearValue(sel) - gearValue(equipped) : gearValue(sel);
+      var diffTxt = !equipped ? 'nothing equipped in this slot'
+        : diff > 0 ? '+' + diff + ' over your ' + equipped.name
+        : diff < 0 ? diff + ' vs your ' + equipped.name
+        : 'same as your ' + equipped.name;
+      html.push('<div class="bagdetail" style="border-color:' + R.col + '55">' +
+        '<div class="bdtop"><span class="bglyph" style="color:' + R.col + '">' + sd.glyph + '</span>' +
+          '<div class="bdt"><b>' + sel.name + '</b><span style="color:' + R.col + '">' + R.name +
+            ' · T' + sel.tier + ' · ' + sd.name + '</span></div>' +
+          '<button class="gbtn" data-close="1" aria-label="Close">✕</button></div>' +
+        '<div class="bdstat">+' + gearValue(sel) + ' ' + sd.statLabel + '</div>' +
+        '<p class="bdnote">' + diffTxt + '</p>' +
+        '<div class="bdrow"><span>Sell value</span><b>' + sellValue(sel) + ' 🪙</b></div>' +
+        '<div class="bdbtns">' +
+          '<button class="btn primary" data-eq="' + sel.id + '">EQUIP</button>' +
+          '<button class="btn" data-sell="' + sel.id + '">SELL ' + sellValue(sel) + ' 🪙</button>' +
+        '</div></div>');
+    }
+
+    html.push('<div class="rsec">Unequipped gear' + (bag.length ? ' · ' + bag.length : '') + '</div>');
+    if (!bag.length) {
+      html.push('<p class="bagempty">Nothing loose. Win in the Wispwood — every boss floor drops ' +
+        'a piece, and plain floors drop 30% of the time.</p>');
+    } else {
+      bag.sort(bagSort).forEach(function (it) {
+        var R2 = RARITY[it.rarity] || RARITY.common;
+        var s2 = slotDef(it.slot);
+        html.push('<button class="bagrow' + (bagSel === it.id ? ' on' : '') + '" data-bg="' + it.id + '"' +
+          ' style="border-left-color:' + R2.col + '">' +
+          '<span class="bglyph" style="color:' + R2.col + '">' + s2.glyph + '</span>' +
+          '<span class="bmain"><b>' + it.name + '</b><em>T' + it.tier + ' · <i style="color:' + R2.col + '">' +
+            R2.name + '</i> · +' + gearValue(it) + ' ' + s2.statLabel + '</em></span>' +
+          '<span class="bsell">' + sellValue(it) + ' 🪙</span></button>');
+      });
+    }
+    html.push('<p class="rnote">Sell prices scale with tier and rarity. Equipped gear is never sold.</p>');
+    box.innerHTML = html.join('');
+
+    Array.prototype.forEach.call(box.querySelectorAll('[data-bg]'), function (b) {
+      b.onclick = function () { bagSel = (bagSel === b.dataset.bg ? null : b.dataset.bg); render(); };
+    });
+    var cb = box.querySelector('[data-close]');
+    if (cb) cb.onclick = function () { bagSel = null; render(); };
+    Array.prototype.forEach.call(box.querySelectorAll('[data-sell]'), function (b) {
+      b.onclick = function () { sellGear(b.dataset.sell); };
     });
     Array.prototype.forEach.call(box.querySelectorAll('[data-eq]'), function (b) {
       b.onclick = function () { equipGear(b.dataset.eq); };
@@ -1725,7 +1843,7 @@
         Array.prototype.forEach.call(document.querySelectorAll('.rtab'), function (o) {
           o.classList.toggle('active', o === b);
         });
-        ['char', 'inv', 'gear', 'shop'].forEach(function (r) {
+        ['char', 'inv', 'gear', 'bag', 'shop'].forEach(function (r) {
           var el = $('r' + r.charAt(0).toUpperCase() + r.slice(1));
           if (el) el.classList.toggle('hidden', b.dataset.r !== r);
         });
@@ -1768,6 +1886,7 @@
     renderSideLevels();
     renderRight();
     renderGear();
+    renderBag();
     renderPanels();
     renderTasks();
     renderShop();

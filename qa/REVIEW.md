@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 120/120 checks · https://hexforge.luministudio.my
-run 2026-12-03 18:15 UTC
+**PASS** · 136/136 checks · https://hexforge.luministudio.my
+run 2026-12-03 20:14 UTC
 
 ## What was proven by playing it
 
@@ -12,12 +12,12 @@ run 2026-12-03 18:15 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Tobin
+- ✅ **random name button fills the field** — Rhea
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner · TOTAL LV 3
 - ✅ **roster is empty until crew are hired** — 0 crew
 - ✅ **crew slots start at 15** — 0 / 15 crew
-- ✅ **hire generates a random crew name** — Rook
+- ✅ **hire generates a random crew name** — Galen
 - ✅ **hired crew appears in the roster** — 1
 - ✅ **crew tile names its class** — RookBeginnerresting
 - ✅ **crew count updates** — 1 / 15 crew
@@ -94,13 +94,13 @@ run 2026-12-03 18:15 UTC
 - ✅ **hero box names the hero** — Maeve
 - ✅ **hero is not listed among the crew** — 2
 - ✅ **crew start unassigned** — 0 of 2
-- ✅ **a worker assigned by + produces while you play** — 2 -> 8
+- ✅ **a worker assigned by + produces while you play** — 2 -> 9
 - ✅ **two workers show a shared line** — 2 of 2 working 
 - ✅ **working crew are marked in the list** — 2
 - ✅ **crew cannot work a skill the hero has not levelled** — alchemy locked (hero LV 1)
 - ✅ **crew class can be changed** — RookBeginnerWitchKnightRangerMageWrenBeginnerWitch
 - ✅ **per-hour rate is shown per worker** — +1020/hr | +714/hr
-- ✅ **unassigning stops that worker** — 18 -> 18
+- ✅ **unassigning stops that worker** — 17 -> 17
 - ✅ **character tab renders the four attributes** — STR 83 · AGI 48 · INT 31 · VIT 55
 - ✅ **character tab renders Attack / Defence / HP / Crit** — atk 231 · def 85 · hp 200 · crit 21%
 - ✅ **every attribute carries a one-line explanation** — notes present
@@ -121,9 +121,25 @@ run 2026-12-03 18:15 UTC
 - ✅ **equipping survives a reload** — atk 249 after reload
 - ✅ **unequipping survives a reload** — atk 231 now, 231 after reload (base 231)
 - ✅ **the phone shows the gear tab without overflow** — 0px
-- ✅ **a boss floor always drops a gear item** — Aegis Mail common T1
+- ✅ **a boss floor always drops a gear item** — Bulwark Plate rare T1
 - ✅ **the drop shows up in the gear tab** — EQUIP row present
 - ✅ **drop tier follows depth (floor 5 → T1)** — T1
+- ✅ **the bag tab lists every unequipped item** — 3 rows
+- ✅ **the bag sorts by tier, deepest first** — T3 → T2 → T1
+- ✅ **rarity colour reaches the row** — epic/rare/common borders
+- ✅ **an empty-ish bag states its size** — Bag3 / 24
+- ✅ **tapping an item opens a detail card** — ⚔Epic Blade T3Epic · T3 · Weapon✕+40 Attacknothing equipped 
+- ✅ **the detail card states stats, tier and rarity** — ⚔Epic Blade T3Epic · T3 · Weapon✕+40 Attacknothing equipped in this slotSell value139 🪙EQUIPSELL 139 🪙
+- ✅ **the detail card shows a sell value** — Sell value139
+- ✅ **the detail card offers EQUIP and SELL** — both buttons present
+- ✅ **SELL pays exactly the gold it showed** — showed 139, gold 0 → 139
+- ✅ **the sold row disappears** — 2 rows left
+- ✅ **a sale survives a reload** — 2 rows · 139 gold
+- ✅ **EQUIP in the bag applies the item** — atk 231 → 249 (+18)
+- ✅ **an empty bag says how gear drops** — Nothing loose. Win in the Wispwood — every boss floor dr
+- ✅ **the phone shows the bag tab without overflow** — 0px
+- ✅ **a full bag shows a 24 / 24 warning** — counter + warning
+- ✅ **a full bag refuses a boss drop** — Bag full (24/24) — sell gear in the Bag tab
 - ✅ **no console or page errors** — none
 
 ## Look at these

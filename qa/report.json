@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T11:27:52.048Z",
+  "when": "2026-12-03T11:31:05.873Z",
   "pass": true,
   "checks": [
     {
@@ -46,7 +46,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Sable"
+      "detail": "Nyra"
     },
     {
       "name": "creating a character fills the roster",

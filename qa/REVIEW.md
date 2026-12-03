@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
 **PASS** · 89/89 checks · https://hexforge.luministudio.my
-run 2026-12-03 11:27 UTC
+run 2026-12-03 11:31 UTC
 
 ## What was proven by playing it
 
@@ -13,7 +13,7 @@ run 2026-12-03 11:27 UTC
 - ✅ **class tree offered (beginner + 4)** — 5
 - ✅ **beginner is selected by default** — beginner on
 - ✅ **tier 1 locked at creation** — witch disabled
-- ✅ **random name button fills the field** — Sable
+- ✅ **random name button fills the field** — Nyra
 - ✅ **creating a character fills the roster** — 1
 - ✅ **the created class is applied** — MaeveBeginneridle · no action
 - ✅ **a second slot is offered** — add tile present

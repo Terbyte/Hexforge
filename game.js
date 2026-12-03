@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = '0.11.1';
+  var BUILD = '0.11.2';
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -39,7 +39,8 @@
   var ART = {
     pick: 'i_pick', root: 'i_root', moon: 'i_moon', thicket: 'i_thicket', snare: 'i_snare',
     tonic: 'i_tonic', elixir: 'i_elixir', philtre: 'i_philtre', delve: 'i_delve', patrol: 'i_patrol',
-    beginner: 'c_beginner', witch: 'c_witch', knight: 'c_knight', ranger: 'c_ranger', mage: 'c_mage'
+    beginner: 'c_beginner', witch: 'c_witch', knight: 'c_knight', ranger: 'c_ranger', mage: 'c_mage',
+    herb: 'i_pick', potion: 'i_tonic', key: 'm_key', gold: 'm_gold', sigil: 'm_sigil'
   };
   function artImg(key, fallback, cls) {
     var f = ART[key];
@@ -1250,12 +1251,12 @@
         inv.dataset.sig = isig;
         inv.innerHTML =
           '<div class="rsec">Materials</div>' +
-          rightItem('🌿', 'Herbs', have('herb')) +
-          rightItem('🧪', 'Potions', have('potion')) +
-          rightItem('🔑', 'Keys', have('key')) +
+          rightItem('herb', 'Herbs', have('herb')) +
+          rightItem('potion', 'Potions', have('potion')) +
+          rightItem('key', 'Keys', have('key')) +
           '<div class="rsec">Currency</div>' +
-          rightItem('🪙', 'Gold', S.gold) +
-          rightItem('◆', 'Sigils', S.sigils) +
+          rightItem('gold', 'Gold', S.gold) +
+          rightItem('sigil', 'Sigils', S.sigils) +
           '<div class="rsec">Skills</div>' +
           ['forage', 'alch', 'delve'].map(function (k) {
             var st = ch.skills[k];
@@ -1272,7 +1273,7 @@
         shop.dataset.sig = ssig;
         shop.innerHTML = '<div class="rsec">Buy</div>' + SHOP.map(function (it) {
           var afford = S.gold >= it.price;
-          return '<div class="ritem shopitem"><span>' + it.icon + ' ' + it.label +
+          return '<div class="ritem shopitem"><span>' + artImg(it.icon, '') + ' ' + it.label +
                  '<em>' + it.price + ' 🪙</em></span>' +
                  '<button class="buybtn" data-id="' + it.id + '"' + (afford ? '' : ' disabled') + '>BUY</button></div>';
         }).join('') +
@@ -1285,9 +1286,9 @@
   }
 
   var SHOP = [
-    { id: 'key',    icon: '🔑', label: 'Dungeon key', price: 45, give: { key: 1 } },
-    { id: 'potion', icon: '🧪', label: '2 potions',   price: 30, give: { potion: 2 } },
-    { id: 'herb',   icon: '🌿', label: '50 herbs',    price: 40, give: { herb: 50 } }
+    { id: 'key',    icon: 'key',    label: 'Dungeon key', price: 45, give: { key: 1 } },
+    { id: 'potion', icon: 'potion', label: '2 potions',   price: 30, give: { potion: 2 } },
+    { id: 'herb',   icon: 'herb',   label: '50 herbs',    price: 40, give: { herb: 50 } }
   ];
 
   function buyShop(id) {
@@ -1299,8 +1300,8 @@
     flashHint('Bought ' + item.label);
   }
 
-  function rightItem(icon, label, val) {
-    return '<div class="ritem"><span>' + icon + ' ' + label + '</span><b>' + fmt(val) + '</b></div>';
+  function rightItem(key, label, val) {
+    return '<div class="ritem"><span>' + artImg(key, '') + ' ' + label + '</span><b>' + fmt(val) + '</b></div>';
   }
 
   function wireRightTabs() {
@@ -1324,14 +1325,14 @@
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
     var rows = [
-      ['🌿', 'Herbs', have('herb')],
-      ['🧪', 'Potions', have('potion')],
-      ['🔑', 'Keys', have('key')],
-      ['🪙', 'Gold', S.gold],
-      ['◆', 'Sigils', S.sigils]
+      ['herb', 'Herbs', have('herb')],
+      ['potion', 'Potions', have('potion')],
+      ['key', 'Keys', have('key')],
+      ['gold', 'Gold', S.gold],
+      ['sigil', 'Sigils', S.sigils]
     ];
     box.innerHTML = rows.map(function (r) {
-      return '<div class="invrow"><span>' + r[0] + ' ' + r[1] + '</span><b>' + fmt(r[2]) + '</b></div>';
+      return '<div class="invrow"><span>' + artImg(r[0], '') + ' ' + r[1] + '</span><b>' + fmt(r[2]) + '</b></div>';
     }).join('');
   }
 

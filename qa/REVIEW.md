@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
 **PASS** · 96/96 checks · https://hexforge.luministudio.my
-run 2026-12-03 13:22 UTC
+run 2026-12-03 13:30 UTC
 
 ## What was proven by playing it
 
@@ -12,12 +12,12 @@ run 2026-12-03 13:22 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Sorrel
+- ✅ **random name button fills the field** — Dorian
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner
 - ✅ **roster is empty until crew are hired** — 0 crew
 - ✅ **crew slots start at 15** — 0 / 15 crew
-- ✅ **hire generates a random crew name** — Kestrel
+- ✅ **hire generates a random crew name** — Dorian
 - ✅ **hired crew appears in the roster** — 1
 - ✅ **crew tile names its class** — RookBeginnerresting
 - ✅ **crew count updates** — 1 / 15 crew
@@ -93,12 +93,12 @@ run 2026-12-03 13:22 UTC
 - ✅ **crew tab shows the hero row** — hero row
 - ✅ **hero box names the hero** — Maeve
 - ✅ **hero is not listed among the crew** — 2
-- ✅ **an assigned character produces while you play** — 1 -> 8
+- ✅ **an assigned character produces while you play** — 1 -> 9
 - ✅ **two workers show a shared task line** — 2 of 2 working 
 - ✅ **working crew are marked in the list** — 2
-- ✅ **crew cannot work a skill the hero has not levelled** — alchemy locked (hero LV 2)
+- ✅ **crew cannot work a skill the hero has not levelled** — alchemy locked (hero LV 1)
 - ✅ **crew class can be changed** — Rook Witch
-- ✅ **per-hour rate is shown per worker** — plays the action card · +15% xp · forage 5 · alch 2 · combat 2 | 2 of 2 working 
+- ✅ **per-hour rate is shown per worker** — plays the action card · +15% xp · forage 5 · alch 1 · combat 2 | 2 of 2 working 
 - ✅ **unassigning stops that worker** — 17 -> 17
 - ✅ **no console or page errors** — none
 

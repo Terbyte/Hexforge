@@ -547,7 +547,7 @@ async function wallet(page) {
   await p12.addInitScript(() => {
     if (localStorage.getItem('hexforge-v1')) return;
     const mk = (n, cls) => ({ name: n, cls: cls, clsKey: 'beginner', icon: '🧭', seenAt: Date.now(),
-      skills: { forage: { lvl: 5, xp: 0 }, alch: { lvl: 2, xp: 0 }, delve: { lvl: 2, xp: 0 } },
+      skills: { forage: { lvl: 5, xp: 0 }, alch: { lvl: 1, xp: 0 }, delve: { lvl: 2, xp: 0 } },
       act: null, crew: null, crewBuf: {}, crewAt: Date.now(), queue: [] });
     localStorage.setItem('hexforge-v1', JSON.stringify({
       v: 1, t: Date.now(), lastSeen: Date.now(), active: 0, rig: 0, speed: 50,
@@ -582,7 +582,7 @@ async function wallet(page) {
     const opt = [...sel.options].find(o => o.value === 'alch');
     return opt ? opt.disabled : null;
   });
-  check('crew cannot work a skill the hero has not levelled', alchDisabled === true, 'alchemy locked (hero LV 2)');
+  check('crew cannot work a skill the hero has not levelled', alchDisabled === true, 'alchemy locked (hero LV 1)');
 
   // crew class is changeable
   await p12.selectOption('#panelCrew .crewcls >> nth=0', 'witch');

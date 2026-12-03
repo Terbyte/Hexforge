@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T13:22:42.054Z",
+  "when": "2026-12-03T13:30:35.161Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Sorrel"
+      "detail": "Dorian"
     },
     {
       "name": "the hero box shows the new hero",
@@ -66,7 +66,7 @@
     {
       "name": "hire generates a random crew name",
       "ok": true,
-      "detail": "Kestrel"
+      "detail": "Dorian"
     },
     {
       "name": "hired crew appears in the roster",
@@ -446,7 +446,7 @@
     {
       "name": "an assigned character produces while you play",
       "ok": true,
-      "detail": "1 -> 8"
+      "detail": "1 -> 9"
     },
     {
       "name": "two workers show a shared task line",
@@ -461,7 +461,7 @@
     {
       "name": "crew cannot work a skill the hero has not levelled",
       "ok": true,
-      "detail": "alchemy locked (hero LV 2)"
+      "detail": "alchemy locked (hero LV 1)"
     },
     {
       "name": "crew class can be changed",
@@ -471,7 +471,7 @@
     {
       "name": "per-hour rate is shown per worker",
       "ok": true,
-      "detail": "plays the action card · +15% xp · forage 5 · alch 2 · combat 2 | 2 of 2 working "
+      "detail": "plays the action card · +15% xp · forage 5 · alch 1 · combat 2 | 2 of 2 working "
     },
     {
       "name": "unassigning stops that worker",

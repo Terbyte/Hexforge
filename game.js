@@ -79,7 +79,7 @@
   var CREW_XP = 0.35;                 // crew earn a third of the xp a hero would
   var HERO_XP = 1.15;                 // the character you play earns 15% more
   var CREW_TASK = { forage: 'pick', alch: 'tonic', delve: 'patrol' };
-  var CREW_UNLOCK_LV = 3;             // the hero must reach this in a skill first
+  var CREW_UNLOCK_LV = 2;             // the hero must earn the first level of a skill
   var CREW_LABEL = { forage: 'Foraging', alch: 'Alchemy', delve: 'Combat' };
 
   var RANDOM_NAMES = [
@@ -1011,8 +1011,10 @@
     var idle = [];
     S.chars.forEach(function (c, i) { if (i !== S.active) idle.push({ c: c, i: i }); });
 
-    var sig = idle.map(function (o) { return o.c.name + (o.c.crew || '-') + o.c.crewAt; }).join('|') +
-              '|' + S.rig + '|' + (S.speed || 1);
+    var heroNow = cm();
+    var unlockSig = heroNow ? (heroNow.skills.forage.lvl + '.' + heroNow.skills.alch.lvl + '.' + heroNow.skills.delve.lvl) : '0';
+    var sig = idle.map(function (o) { return o.c.name + (o.c.crew || '-') + o.c.crewAt + o.c.clsKey; }).join('|') +
+              '|' + S.rig + '|' + (S.speed || 1) + '|' + unlockSig;
     if (panel.dataset.sig === sig) return;
     panel.dataset.sig = sig;
 

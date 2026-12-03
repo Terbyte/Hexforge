@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T13:36:45.827Z",
+  "when": "2026-12-03T13:54:24.556Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Orin"
+      "detail": "Kestrel"
     },
     {
       "name": "the hero box shows the new hero",
@@ -51,7 +51,7 @@
     {
       "name": "hero starts as a Beginner",
       "ok": true,
-      "detail": "Beginner"
+      "detail": "Beginner · TOTAL LV 3"
     },
     {
       "name": "roster is empty until crew are hired",
@@ -66,7 +66,7 @@
     {
       "name": "hire generates a random crew name",
       "ok": true,
-      "detail": "Fenn"
+      "detail": "Tobin"
     },
     {
       "name": "hired crew appears in the roster",
@@ -84,9 +84,19 @@
       "detail": "1 / 15 crew"
     },
     {
-      "name": "tapping crew opens their sheet",
+      "name": "crew tiles are read-only",
       "ok": true,
-      "detail": "sheet open"
+      "detail": "no sheet opens"
+    },
+    {
+      "name": "crew tile carries a background bar",
+      "ok": true,
+      "detail": "bar present"
+    },
+    {
+      "name": "hero sits in the right rail",
+      "ok": true,
+      "detail": "hero on the right"
     },
     {
       "name": "share card is declared",
@@ -206,12 +216,17 @@
     {
       "name": "roster lists the crew",
       "ok": true,
-      "detail": "resting"
+      "detail": "1 tiles"
     },
     {
-      "name": "crew tile says what they are doing",
+      "name": "crew tile says what they work",
       "ok": true,
-      "detail": "resting"
+      "detail": "RookKnightForaging+1020/hr"
+    },
+    {
+      "name": "crew tile has a live progress bar",
+      "ok": true,
+      "detail": "11%"
     },
     {
       "name": "action button says RUN",
@@ -224,44 +239,34 @@
       "detail": "no ADD, no stepper"
     },
     {
-      "name": "switching to a parked character reports its time",
+      "name": "crew produce while you were away",
       "ok": true,
-      "detail": "modal=1"
+      "detail": "+780 herbs (expect ~780)"
     },
     {
-      "name": "report names that character",
+      "name": "crew listed as read-only tiles",
       "ok": true,
-      "detail": "Rook kept working"
+      "detail": "1 tiles"
     },
     {
-      "name": "parked gains match the formula",
+      "name": "unlocked skill has a crew counter",
       "ok": true,
-      "detail": "+2160 (expect 2160)"
+      "detail": "2 buttons"
     },
     {
-      "name": "parked claim credits the bank",
+      "name": "locked skills show the hero gate",
       "ok": true,
-      "detail": "2160"
+      "detail": "lock note present"
     },
     {
-      "name": "crew tile shows what they work",
+      "name": "plus assigns a worker",
       "ok": true,
-      "detail": "resting"
+      "detail": "1 of 1 working"
     },
     {
-      "name": "tapping crew opens their sheet",
+      "name": "minus frees the worker",
       "ok": true,
-      "detail": "sheet shown"
-    },
-    {
-      "name": "sheet shows character stats",
-      "ok": true,
-      "detail": "RookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 0%"
-    },
-    {
-      "name": "taking over makes that crew the hero",
-      "ok": true,
-      "detail": "Rook"
+      "detail": "0 of 1 working"
     },
     {
       "name": "rows have no stepper",
@@ -281,7 +286,7 @@
     {
       "name": "header names the skill and its level",
       "ok": true,
-      "detail": "FORAGING LV 1"
+      "detail": "TOTAL LV 7"
     },
     {
       "name": "header carries an xp bar",
@@ -321,12 +326,12 @@
     {
       "name": "middle shows categorised counts",
       "ok": true,
-      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
+      "detail": "Materials44Herbs0Potions1KeysCurrency0Gold0Sigils"
     },
     {
       "name": "counts list the inventory",
       "ok": true,
-      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
+      "detail": "Materials44Herbs0Potions1KeysCurrency0Gold0Sigils"
     },
     {
       "name": "delve tab shows keys, floor and win chance",
@@ -351,12 +356,12 @@
     {
       "name": "winning climbs the floor",
       "ok": true,
-      "detail": "floor 4 after retries"
+      "detail": "floor 5 after retries"
     },
     {
       "name": "loot piles up unbanked",
       "ok": true,
-      "detail": "+60 gold "
+      "detail": "+92 gold "
     },
     {
       "name": "a wipe keeps half the pile",
@@ -424,11 +429,6 @@
       "detail": "patrol row present"
     },
     {
-      "name": "crew tab lists idle characters",
-      "ok": true,
-      "detail": "2"
-    },
-    {
       "name": "crew tab shows the hero row",
       "ok": true,
       "detail": "hero row"
@@ -444,12 +444,17 @@
       "detail": "2"
     },
     {
-      "name": "an assigned character produces while you play",
+      "name": "crew start unassigned",
       "ok": true,
-      "detail": "1 -> 8"
+      "detail": "0 of 2"
     },
     {
-      "name": "two workers show a shared task line",
+      "name": "a worker assigned by + produces while you play",
+      "ok": true,
+      "detail": "2 -> 9"
+    },
+    {
+      "name": "two workers show a shared line",
       "ok": true,
       "detail": "2 of 2 working "
     },
@@ -466,12 +471,12 @@
     {
       "name": "crew class can be changed",
       "ok": true,
-      "detail": "Rook Witch"
+      "detail": "RookBeginnerWitchKnightRangerMageWrenBeginnerWitch"
     },
     {
       "name": "per-hour rate is shown per worker",
       "ok": true,
-      "detail": "plays the action card · +15% xp · forage 5 · alch 1 · combat 2 | 2 of 2 working "
+      "detail": "+1020/hr | +714/hr"
     },
     {
       "name": "unassigning stops that worker",

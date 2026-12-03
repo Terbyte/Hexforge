@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://hexforge.luministudio.my/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='48' font-size='48'>🜏</text></svg>">
-<link rel="stylesheet" href="style.css?v=0.13.1">
+<link rel="stylesheet" href="style.css?v=0.14.0">
 <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -51,16 +51,6 @@
   <div class="shell">
 
     <aside class="side" id="side">
-      <div class="herobox" id="heroBox">
-        <div class="hport" id="heroArt"></div>
-        <div class="hinfo">
-          <b id="heroName">—</b>
-          <span id="heroCls">no hero yet</span>
-          <div class="hxp"><i id="heroXp"></i></div>
-          <em id="heroLvl"></em>
-        </div>
-      </div>
-
       <div class="rail-sec">Crew <button class="hire" id="hireBtn">+ HIRE</button></div>
       <div class="rail-chars" id="roster"></div>
       <p class="rail-note" id="crewSlots"></p>
@@ -98,6 +88,16 @@
     </main>
 
     <aside class="right" id="right">
+      <div class="herobox" id="heroBox">
+        <div class="hport" id="heroArt"></div>
+        <div class="hinfo">
+          <b id="heroName">—</b>
+          <span id="heroCls">no hero yet</span>
+          <div class="hxp"><i id="heroXp"></i></div>
+          <div class="hstats" id="heroStats"></div>
+        </div>
+      </div>
+
       <div class="rtabs">
         <button class="rtab active" data-r="char">Character</button>
         <button class="rtab" data-r="inv">Inventory</button>
@@ -237,6 +237,6 @@
     });
   }
 </script>
-<script src="game.js?v=0.13.1"></script>
+<script src="game.js?v=0.14.0"></script>
 </body>
 </html>

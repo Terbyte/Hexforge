@@ -75,9 +75,9 @@ async function wallet(page) {
 
   await page.locator('#roster .rost').first().click();
   await page.waitForTimeout(300);
-  check('tapping crew opens their sheet', await page.locator('#charPanel.show').count() === 1, 'sheet open');
-  await page.click('#charClose');
-  await page.waitForTimeout(200);
+  check('crew tiles are read-only', await page.locator('#charPanel.show').count() === 0, 'no sheet opens');
+  check('crew tile carries a background bar', await page.locator('#roster .cprog i').count() === 1, 'bar present');
+  check('hero sits in the right rail', await page.evaluate(() => !!document.querySelector('.right #heroBox')), 'hero on the right');
 
   check('share card is declared', await page.locator('meta[property="og:image"]').count() === 1, 'og:image present');
   const sw = await page.evaluate(async () => {
@@ -249,9 +249,9 @@ async function wallet(page) {
         { name: 'Maeve', cls: 'Witch', icon: 'W', seenAt: Date.now(),
           skills: { forage: { lvl: 1, xp: 0 }, alch: { lvl: 1, xp: 0 } },
           act: { id: 'pick', started: Date.now(), repeat: true }, queue: [] },
-        { name: 'Rook', cls: 'Knight', icon: 'R', seenAt: Date.now() - 3 * H,
+        { name: 'Rook', cls: 'Knight', icon: 'R', seenAt: Date.now() - H,
           skills: { forage: { lvl: 1, xp: 0 }, alch: { lvl: 1, xp: 0 } },
-          act: { id: 'pick', started: Date.now() - 3 * H, repeat: true }, queue: [] }
+          crew: 'forage', crewAt: Date.now() - H, act: null, queue: [] }
       ],
       inv: { herb: 0, potion: 0 }, gold: 0, sigils: 0, rig: 0,
       tasks: { list: [
@@ -265,33 +265,26 @@ async function wallet(page) {
     }));
   });
   await p6.goto(BASE + '/?roster=' + Date.now());
-  await p6.waitForSelector('.rost');
-  const acts = await p6.$$eval('.rst-act', els => els.map(e => e.textContent.trim()));
-  const crewAct = acts.length ? acts[0] : '-';
-  check('roster lists the crew', acts.length === 1 && /Foraging|resting/.test(acts[0]), acts.join(' | '));
-  check('crew tile says what they are doing', /Foraging|resting/.test(crewAct), crewAct);
+  await p6.waitForSelector('.crewtile');
+  const tiles = await p6.locator('#roster .crewtile').count();
+  check('roster lists the crew', tiles === 1, tiles + ' tiles');
+  const meta = (await p6.textContent('#roster .crewtile')).replace(/\s+/g, ' ').trim();
+  check('crew tile says what they work', /Foraging/.test(meta), meta.slice(0, 40));
+  const barW = await p6.evaluate(() => {
+    const b = document.querySelector('#roster .cprog i');
+    return b ? b.style.width : 'none';
+  });
+  check('crew tile has a live progress bar', /%/.test(barW), barW);
 
   const runLabel = await p6.locator('#panelForage .row .go').first().textContent();
   check('action button says RUN', runLabel.trim() === 'RUN', runLabel.trim());
   check('rows carry no queue controls', await p6.locator('#panelForage .row .qadd').count() === 0 &&
         await p6.locator('#panelForage .row .step').count() === 0, 'no ADD, no stepper');
 
-  // switching to the parked character must report what it earned
-  await p6.locator('.rost').first().click();
-  await p6.waitForTimeout(300);
-  if (await p6.locator('#charPanel.show').count()) { await p6.click('#charTake'); }
-  await p6.waitForSelector('#offline.show', { timeout: 6000 }).catch(() => {});
-  check('switching to a parked character reports its time', await p6.locator('#offline.show').count() === 1, 'modal=' + await p6.locator('#offline.show').count());
-  const t6 = await p6.textContent('#offTitle');
-  check('report names that character', /Rook/.test(t6), t6.trim());
-  const gain6 = await p6.evaluate(() => {
-    const b = document.querySelector('#offList li b');
-    return b ? Number(b.textContent.replace(/[^0-9]/g, '')) : 0;
-  });
-  check('parked gains match the formula', gain6 === 2160, '+' + gain6 + ' (expect 2160)');
-  await p6.click('#offClaim');
-  await p6.waitForTimeout(400);
-  check('parked claim credits the bank', (await wallet(p6)) === 2160, await wallet(p6));
+  // an hour of crew foraging settles into the bank on load: 3600s/6s * 2 herbs
+  const banked = await wallet(p6);
+  // 3600s / 6s = 600 cycles, x2 herbs, x0.65 for a LV1 worker = 780
+  check('crew produce while you were away', banked >= 760 && banked <= 800, '+' + banked + ' herbs (expect ~780)');
   await ctx6.close();
 
   // ---------- v0.3.0: 1-minute lock + quantity queue ----------
@@ -321,16 +314,20 @@ async function wallet(page) {
   });
   await p7.goto(BASE + '/?lock=' + Date.now());
   await p7.waitForSelector('.rost');
-  const acts7 = await p7.$$eval('.rost .rst-act', els => els.map(e => e.textContent.trim()));
-  check('crew tile shows what they work', /Foraging|resting/.test(acts7[0] || ''), acts7[0] || 'none');
-  await p7.locator('.rost').first().click();
+  const crewTiles = await p7.locator('#roster .crewtile').count();
+  check('crew listed as read-only tiles', crewTiles === 1, crewTiles + ' tiles');
+  await p7.click('.tab[data-tab="crew"]');
   await p7.waitForTimeout(400);
-  check('tapping crew opens their sheet', await p7.locator('#charPanel.show').count() === 1, 'sheet shown');
-  const sheet = (await p7.textContent('#charBody')).replace(/\s+/g, ' ');
-  check('sheet shows character stats', /Rook/.test(sheet) && /Total level/.test(sheet), sheet.slice(0, 70));
-  await p7.click('#charTake');
+  check('unlocked skill has a crew counter', await p7.locator('#panelCrew .cgbtn').count() === 2, await p7.locator('#panelCrew .cgbtn').count() + ' buttons');
+  check('locked skills show the hero gate', /hero LV 1\/2/.test(await p7.textContent('#panelCrew')), 'lock note present');
+  await p7.locator('#panelCrew .crewgrp').first().locator('.cgbtn[data-d="1"]').click();
   await p7.waitForTimeout(500);
-  check('taking over makes that crew the hero', /Rook/.test(await p7.textContent('#heroName')), (await p7.textContent('#heroName')).trim());
+  const assigned = (await p7.textContent('#panelCrew')).replace(/\s+/g, ' ');
+  check('plus assigns a worker', /1 of 1 working/.test(assigned), (assigned.match(/\d of \d working/) || ['none'])[0]);
+  await p7.locator('#panelCrew .crewgrp').first().locator('.cgbtn[data-d="-1"]').click();
+  await p7.waitForTimeout(500);
+  const freed = (await p7.textContent('#panelCrew')).replace(/\s+/g, ' ');
+  check('minus frees the worker', /0 of 1 working/.test(freed), (freed.match(/\d of \d working/) || ['none'])[0]);
   await p7.click('.tab[data-tab="forage"]');
   await p7.waitForTimeout(300);
 
@@ -559,30 +556,31 @@ async function wallet(page) {
   });
   await p12.goto(BASE + '/?crew=' + Date.now());
   await p12.waitForSelector('#panelCrew .row');
-  check('crew tab lists idle characters', await p12.locator('#panelCrew .crewsel').count() === 2, await p12.locator('#panelCrew .crewsel').count());
   check('crew tab shows the hero row', await p12.locator('#panelCrew .herotag').count() === 1, 'hero row');
   check('hero box names the hero', (await p12.textContent('#heroName')).trim().length > 1, (await p12.textContent('#heroName')).trim());
   check('hero is not listed among the crew', await p12.locator('#roster .rost').count() === 2, await p12.locator('#roster .rost').count());
+  check('crew start unassigned', /0 of 2 working/.test(await p12.textContent('#panelCrew')), '0 of 2');
 
-  // assign both to the same task
-  await p12.selectOption('#panelCrew .crewsel >> nth=0', 'forage');
-  await p12.waitForTimeout(400);
+  // forging has the + / - counter because the hero is LV 5 there
+  const forgeGrp = p12.locator('#panelCrew .crewgrp').first();
+  await forgeGrp.locator('.cgbtn[data-d="1"]').click();
+  await p12.waitForTimeout(500);
   const h0 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
   await p12.waitForTimeout(1500);
   const h1 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
-  check('an assigned character produces while you play', h1 > h0, h0 + ' -> ' + h1);
+  check('a worker assigned by + produces while you play', h1 > h0, h0 + ' -> ' + h1);
 
-  await p12.selectOption('#panelCrew .crewsel >> nth=1', 'forage');
-  await p12.waitForTimeout(400);
+  await forgeGrp.locator('.cgbtn[data-d="1"]').click();
+  await p12.waitForTimeout(500);
   const crewTxt = (await p12.textContent('#panelCrew')).replace(/\s+/g, ' ');
-  check('two workers show a shared task line', /2 of 2 working/.test(crewTxt), (crewTxt.match(/\d of \d working[^·]*/) || ['none'])[0]);
+  check('two workers show a shared line', /2 of 2 working/.test(crewTxt), (crewTxt.match(/\d of \d working[^·]*/) || ['none'])[0]);
   check('working crew are marked in the list', await p12.locator('#roster .rost.working').count() === 2, await p12.locator('#roster .rost.working').count());
-  const alchDisabled = await p12.evaluate(() => {
-    const sel = document.querySelectorAll('#panelCrew .crewsel')[0];
-    const opt = [...sel.options].find(o => o.value === 'alch');
-    return opt ? opt.disabled : null;
+  const alchLocked = await p12.evaluate(() => {
+    const grps = [...document.querySelectorAll('#panelCrew .crewgrp')];
+    const alch = grps.find(g => /Alchemy/.test(g.textContent));
+    return alch ? /hero LV 1\/2/.test(alch.textContent) : null;
   });
-  check('crew cannot work a skill the hero has not levelled', alchDisabled === true, 'alchemy locked (hero LV 1)');
+  check('crew cannot work a skill the hero has not levelled', alchLocked === true, 'alchemy locked (hero LV 1)');
 
   // crew class is changeable
   await p12.selectOption('#panelCrew .crewcls >> nth=0', 'witch');
@@ -590,17 +588,18 @@ async function wallet(page) {
   const crewTxt2 = (await p12.textContent('#panelCrew')).replace(/\s+/g, ' ');
   check('crew class can be changed', /Witch/.test(crewTxt2), (crewTxt2.match(/\w+\s*Witch/) || ['no witch'])[0]);
 
-  // second worker earns 70%
+  // the crew list shows a live per-hour rate
   const rates = await p12.evaluate(() => {
-    const rows = [...document.querySelectorAll('#panelCrew .rmeta')].map(e => e.textContent);
+    const rows = [...document.querySelectorAll('#roster .cmeta span:last-child')].map(e => e.textContent);
     return rows.join(' | ');
   });
-  check('per-hour rate is shown per worker', /hr/.test(rates), rates.slice(0, 80));
+  check('per-hour rate is shown per worker', /hr/.test(rates), rates.slice(0, 60));
 
-  // unassign both: production must stop
-  await p12.selectOption('#panelCrew .crewsel >> nth=0', '');
+  // free both with the counter: production must stop
+  const forgeGrp2 = p12.locator('#panelCrew .crewgrp').first();
+  await forgeGrp2.locator('.cgbtn[data-d="-1"]').click();
   await p12.waitForTimeout(300);
-  await p12.selectOption('#panelCrew .crewsel >> nth=1', '');
+  await forgeGrp2.locator('.cgbtn[data-d="-1"]').click();
   await p12.waitForTimeout(300);
   const h2 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
   await p12.waitForTimeout(1200);

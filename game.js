@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = '0.13.1';
+  var BUILD = "0.14.0";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -406,7 +406,7 @@
     for (var i = 0; i < S.chars.length; i++) {
       var o = S.chars[i];
       if (o === ch) break;
-      if (o.crew === a.id) n++;
+      if (o.crew === a.skill) n++;
     }
     return Math.min(n, CREW_MULT.length - 1);
   }
@@ -466,7 +466,9 @@
         }
       }
       addXp(ch, a.skill, xpGainFor(a) * cycles * CREW_XP);
+      ch.crewPh = ((ch.crewPh || 0) + cycles) % 1;
     }
+    if (a.cost) ch.crewPh = (ch.crewCyc || 0) % 1;
     ch.crewAt = now;
     if (!silent && gained && Object.keys(gained).length) {
       var bits = [];
@@ -717,19 +719,21 @@
 
     var sig = crew.map(function (o) {
       return o.c.name + o.c.clsKey + (o.c.crew || '-');
-    }).join('|');
+    }).join('|') + '|' + crew.length + '|' + S.crewSlots;
     if (box.dataset.sig !== sig) {
       box.dataset.sig = sig;
       box.innerHTML = '';
       crew.forEach(function (o) {
-        var b = document.createElement('button');
-        b.className = 'rost' + (o.c.crew ? ' working' : '');
-        b.dataset.idx = String(o.i);
-        b.innerHTML = '<b>' + artImg(o.c.clsKey, o.c.icon, 'tiny') + ' ' + o.c.name + '</b>' +
-                      '<span class="rst-cls">' + o.c.cls + '</span>' +
-                      '<span class="rst-act">' + (o.c.crew ? CREW_LABEL[o.c.crew] : 'resting') + '</span>';
-        b.onclick = function () { openCharSheet(o.i); };
-        box.appendChild(b);
+        var d = document.createElement('div');
+        d.className = 'rost' + (o.c.crew ? ' working' : '') + ' crewtile';
+        d.innerHTML =
+          '<div class="ctop"><i class="cico">' + artImg(o.c.clsKey, o.c.icon, 'tiny') + '</i>' +
+            '<b>' + o.c.name + '</b><em>' + o.c.cls + '</em></div>' +
+          '<div class="cprog"><i data-bar="' + o.i + '"></i></div>' +
+          '<div class="cmeta"><span data-what="' + o.i + '">' +
+            (o.c.crew ? CREW_LABEL[o.c.crew] : 'resting') + '</span>' +
+            '<span data-rate="' + o.i + '"></span></div>';
+        box.appendChild(d);
       });
       if (!crew.length) {
         var em = document.createElement('p');
@@ -738,12 +742,32 @@
         box.appendChild(em);
       }
     }
+    paintCrewBars();
 
     var note = $('crewSlots');
     if (note) {
       note.textContent = crew.length + ' / ' + S.crewSlots + ' crew';
       note.classList.toggle('full', crew.length >= S.crewSlots);
     }
+  }
+
+  function paintCrewBars() {
+    S.chars.forEach(function (c, i) {
+      if (i === S.active) return;
+      var bar = document.querySelector('[data-bar="' + i + '"]');
+      var what = document.querySelector('[data-what="' + i + '"]');
+      var rate = document.querySelector('[data-rate="' + i + '"]');
+      if (!bar) return;
+      var a = c.crew ? actionById(CREW_TASK[c.crew]) : null;
+      if (!a) { bar.style.width = '0%'; if (rate) rate.textContent = ''; return; }
+      bar.style.width = Math.round((c.crewPh || 0) * 100) + '%';
+      if (what) what.textContent = CREW_LABEL[c.crew];
+      if (rate) {
+        var g = a.give[Object.keys(a.give)[0]];
+        var per = g * 3600 / a.sec * crewMult(c, a);   // always the x1 rate
+        rate.textContent = '+' + fmt(Math.round(per)) + '/hr';
+      }
+    });
   }
 
   function renderCard() {
@@ -1011,21 +1035,15 @@
     var idle = [];
     S.chars.forEach(function (c, i) { if (i !== S.active) idle.push({ c: c, i: i }); });
 
-    var heroNow = cm();
-    var unlockSig = heroNow ? (heroNow.skills.forage.lvl + '.' + heroNow.skills.alch.lvl + '.' + heroNow.skills.delve.lvl) : '0';
-    var sig = idle.map(function (o) { return o.c.name + (o.c.crew || '-') + o.c.crewAt + o.c.clsKey; }).join('|') +
-              '|' + S.rig + '|' + (S.speed || 1) + '|' + unlockSig;
+    var hero = cm();
+    var skills = ['forage', 'alch', 'delve'];
+    var sig = idle.map(function (o) { return o.c.name + (o.c.crew || '-') + o.c.clsKey + o.c.crewAt; }).join('|') +
+              '|' + S.rig + '|' + skills.map(function (k) {
+                return hero ? hero.skills[k].lvl : 0;
+              }).join('.');
     if (panel.dataset.sig === sig) return;
     panel.dataset.sig = sig;
 
-    var skills = ['forage', 'alch', 'delve'];
-    var hero = cm();
-    var opts = skills.map(function (sk) {
-      var ok = crewUnlocked(sk);
-      var heroLvl = hero ? hero.skills[sk].lvl : 1;
-      return '<option value="' + sk + '"' + (ok ? '' : ' disabled') + '>' +
-        CREW_LABEL[sk] + (ok ? '' : ' · hero LV ' + heroLvl + '/' + CREW_UNLOCK_LV) + '</option>';
-    }).join('');
     var clsOpts = Object.keys(CLASSES).map(function (k) {
       return '<option value="' + k + '">' + CLASSES[k].name + '</option>';
     }).join('');
@@ -1034,58 +1052,84 @@
     if (hero) {
       html += '<div class="row herotag"><div class="ticon">' + artImg(hero.clsKey, hero.icon) + '</div>' +
         '<div class="rbody"><div class="rname">' + hero.name + ' <em class="rimem">HERO</em></div>' +
-        '<div class="rmeta">plays the action card · +15% xp · ' +
-        'forage ' + hero.skills.forage.lvl + ' · alch ' + hero.skills.alch.lvl +
-        ' · combat ' + hero.skills.delve.lvl + '</div></div></div>';
+        '<div class="rmeta">plays the actions · +15% xp · levels a skill to unlock it for crew</div></div></div>';
     }
-    html += '<div class="row"><div class="ticon">👥</div><div class="rbody">' +
-      '<div class="rname">Crew</div>' +
-      '<div class="rmeta">' + (!idle.length
-        ? 'Create a character to put someone on a skill'
-        : !skills.some(crewUnlocked)
-          ? 'Train Foraging, Alchemy or Combat to LV ' + CREW_UNLOCK_LV + ' on your hero to unlock crew work'
-          : idle.filter(function (o) { return o.c.crew; }).length + ' of ' + idle.length +
-            ' working · second worker on a skill earns 70%') + '</div></div></div>';
 
-    idle.forEach(function (o) {
-      var c = o.c;
-      var rate = crewRate(c);
-      var perHr = '';
-      if (rate) {
-        var bits = [];
-        for (var k in rate.action.give) {
-          var v = rate.action.give[k] * rate.perSec * 3600;
-          bits.push(Math.round(v) + ' ' + label(k, v));
-        }
-        perHr = bits.join(' · ') + '/hr';
-        if (rate.action.cost) {
-          var cs = [];
-          for (var ck in rate.action.cost) cs.push(rate.action.cost[ck] + ' ' + label(ck));
-          perHr += ' (uses ' + cs.join(', ') + '/cycle)';
-        }
-      }
-      html += '<div class="row">' +
-        '<div class="ticon">' + artImg(c.clsKey, c.icon) + '</div>' +
-        '<div class="rbody"><div class="rname">' + c.name + ' <em class="rimem">' + c.cls + '</em></div>' +
-        '<div class="rmeta">' + (rate ? CREW_LABEL[c.crew] + ' · ' + perHr : 'not working') + '</div>' +
-        '<div class="crewctl">' +
-          '<select class="crewsel" data-i="' + o.i + '"><option value="">— rest —</option>' + opts + '</select>' +
+    var working = idle.filter(function (o) { return o.c.crew; }).length;
+    html += '<div class="row"><div class="ticon">👥</div><div class="rbody">' +
+      '<div class="rname">Crew</div><div class="rmeta">' + working + ' of ' + idle.length +
+      ' working · each extra worker on a skill earns 70% of the one before</div></div></div>';
+
+    skills.forEach(function (sk) {
+      var unlocked = hero && (hero.skills[sk].lvl || 1) >= CREW_UNLOCK_LV;
+      var on = idle.filter(function (o) { return o.c.crew === sk; });
+      html += '<div class="crewgrp' + (unlocked ? '' : ' locked') + '">' +
+        '<div class="cghead">' +
+          '<span class="cgname">' + CREW_LABEL[sk] + '</span>' +
+          '<span class="cgcount">' + (idle.length - working) + ' free</span>' +
+          (unlocked
+            ? '<span class="cgctl"><button class="cgbtn" data-sk="' + sk + '" data-d="-1"' +
+                (on.length ? '' : ' disabled') + '>−</button>' +
+              '<b>' + on.length + '</b>' +
+              '<button class="cgbtn" data-sk="' + sk + '" data-d="1"' +
+                (idle.length - working ? '' : ' disabled') + '>+</button></span>'
+            : '<span class="cglock">hero LV ' + hero.skills[sk].lvl + '/' + CREW_UNLOCK_LV + '</span>') +
+        '</div>';
+      on.forEach(function (o) {
+        html += '<div class="cwrow">' +
+          '<i class="cico">' + artImg(o.c.clsKey, o.c.icon, 'tiny') + '</i>' +
+          '<b>' + o.c.name + '</b>' +
+          '<span class="cwprog"><i data-bar="' + o.i + '"></i></span>' +
           '<select class="crewcls" data-i="' + o.i + '">' + clsOpts + '</select>' +
-        '</div>' +
-        '</div></div>';
+        '</div>';
+      });
+      html += '</div>';
     });
 
     panel.innerHTML = html;
-    Array.prototype.forEach.call(panel.querySelectorAll('.crewsel'), function (sel) {
-      var i = Number(sel.dataset.i);
-      sel.value = S.chars[i].crew || '';
-      sel.onchange = function () { assignCrew(i, sel.value || null); };
+
+    Array.prototype.forEach.call(panel.querySelectorAll('.cgbtn'), function (b) {
+      b.onclick = function () { assignCrewDelta(b.dataset.sk, Number(b.dataset.d)); };
     });
     Array.prototype.forEach.call(panel.querySelectorAll('.crewcls'), function (sel) {
       var i = Number(sel.dataset.i);
       sel.value = S.chars[i].clsKey || 'beginner';
       sel.onchange = function () { setCrewClass(i, sel.value); };
     });
+    paintCrewBars();
+  }
+
+  function assignCrewDelta(skill, d) {
+    var hero = cm();
+    if (!hero) return;
+    if (d > 0 && (hero.skills[skill].lvl || 1) < CREW_UNLOCK_LV) {
+      flashHint('Level ' + CREW_LABEL[skill] + ' once on your hero first');
+      return;
+    }
+    if (d > 0) {
+      for (var i = 1; i < S.chars.length; i++) {
+        if (!S.chars[i].crew) {
+          var c = S.chars[i];
+          c.crew = skill;
+          c.crewAt = Date.now();
+          c.crewPh = 0;
+          c.act = null;
+          save(); render();
+          flashHint(c.name + ' → ' + CREW_LABEL[skill]);
+          return;
+        }
+      }
+      flashHint('No free crew — hire one or free a worker');
+      return;
+    }
+    for (var j = S.chars.length - 1; j >= 1; j--) {
+      if (S.chars[j].crew === skill) {
+        S.chars[j].crew = null;
+        S.chars[j].crewPh = 0;
+        save(); render();
+        return;
+      }
+    }
   }
 
   function renderDelve() {
@@ -1215,23 +1259,28 @@
 
   function renderHeroBox() {
     var ch = cm();
-    var art = $('heroArt'), nm = $('heroName'), cl = $('heroCls'), xp = $('heroXp'), lv = $('heroLvl');
+    var art = $('heroArt'), nm = $('heroName'), cl = $('heroCls'), xp = $('heroXp'), st = $('heroStats');
     if (!art) return;
     if (!ch) {
       art.innerHTML = '<span class="hph">?</span>';
       if (nm) nm.textContent = 'No hero';
       if (cl) cl.textContent = 'create one to begin';
       if (xp) xp.style.width = '0%';
-      if (lv) lv.textContent = '';
+      if (st) st.innerHTML = '';
       return;
     }
     var c = CLASSES[ch.clsKey] || CLASSES.beginner;
     art.innerHTML = artImg(ch.clsKey, ch.icon);
     if (nm) nm.textContent = ch.name;
-    if (cl) cl.textContent = c.name;
-    if (lv) lv.textContent = 'TOTAL LV ' + totalLevel(ch);
-    var st = ch.skills[(ch.act && ch.act.skill) || 'forage'];
-    if (xp) xp.style.width = Math.min(100, (st.xp / xpNeed(st.lvl)) * 100) + '%';
+    if (cl) cl.textContent = c.name + ' · TOTAL LV ' + totalLevel(ch);
+    var sk = ch.skills[(ch.act && ch.act.skill) || 'forage'];
+    if (xp) xp.style.width = Math.min(100, (sk.xp / xpNeed(sk.lvl)) * 100) + '%';
+    if (st) {
+      st.innerHTML = '<div class="hsk"><em>🌿</em><b>' + ch.skills.forage.lvl + '</b></div>' +
+        '<div class="hsk"><em>⚗️</em><b>' + ch.skills.alch.lvl + '</b></div>' +
+        '<div class="hsk"><em>⚔️</em><b>' + ch.skills.delve.lvl + '</b></div>' +
+        '<div class="hsk"><em>🪙</em><b>' + fmt(S.gold) + '</b></div>';
+    }
   }
 
   function renderCounts() {
@@ -1403,6 +1452,7 @@
     renderShop();
     renderDelve();
     renderCrew();
+    paintCrewBars();
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
       b.classList.toggle('active', b.dataset.tab === S.tab);
     });

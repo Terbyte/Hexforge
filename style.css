@@ -136,7 +136,52 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 .cnt span{font-size:10px;color:var(--dim);margin-left:5px}
 .cnt.gold b{color:#e8c66a}
 .cnt.sig b{color:var(--violet)}
-.rail-chars{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.rail-chars{display:flex;flex-direction:column;gap:5px;max-height:300px;overflow:auto}
+
+/* crew tiles: read-only, with a live background bar */
+.crewtile{padding:7px 8px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}
+.crewtile.working{border-color:#3a2f5c;background:linear-gradient(160deg,#181229,#12101d)}
+.ctop{display:flex;align-items:center;gap:6px;min-width:0}
+.ctop b{font-size:11.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctop em{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-left:auto}
+.cico{display:inline-flex;width:22px;height:22px;flex:0 0 22px;align-items:center;justify-content:center;
+  border-radius:50%;background:#0d0a15;border:1px solid var(--line2);overflow:hidden}
+.cico img{width:18px;height:18px;object-fit:contain}
+.cprog{height:3px;background:#0b0812;border-radius:3px;overflow:hidden;margin:6px 0 4px}
+.cprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5e4bd6,#a98bff);transition:width .2s linear}
+.cmeta{display:flex;justify-content:space-between;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.cmeta span:last-child{color:var(--violet);font-family:var(--mono)}
+
+/* hero vs crew: hero portrait is large, ringed, with a diamond badge */
+.hport{position:relative;width:54px;height:54px;flex:0 0 54px;border-radius:12px;
+  background:linear-gradient(160deg,#241b3d,#120e1e);border:1px solid var(--violet);
+  box-shadow:0 0 0 1px rgba(169,139,255,.25), 0 0 18px rgba(169,139,255,.18)}
+.hport::after{content:'◆';position:absolute;right:-6px;top:-8px;font-size:10px;color:var(--violet)}
+.hport img{width:46px;height:46px}
+.hstats{display:flex;gap:6px;margin-top:6px}
+.hsk{display:flex;align-items:center;gap:3px;background:#0c0914;border:1px solid var(--line);
+  border-radius:5px;padding:2px 5px}
+.hsk em{font-style:normal;font-size:9px;opacity:.85}
+.hsk b{font-family:var(--mono);font-size:10px;color:var(--ink)}
+
+/* crew groups inside the crew tab */
+.crewgrp{border:1px solid var(--line);border-radius:9px;margin:8px 0;overflow:hidden;background:var(--panel)}
+.crewgrp.locked{opacity:.55}
+.cghead{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0f0c19}
+.cgname{font-size:11.5px;color:var(--ink);letter-spacing:.02em}
+.cgcount{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-right:auto}
+.cgctl{display:flex;align-items:center;gap:6px}
+.cgctl b{font-family:var(--mono);font-size:12px;min-width:12px;text-align:center;color:var(--violet)}
+.cgbtn{width:22px;height:22px;border-radius:6px;border:1px solid var(--line2);background:#151024;
+  color:var(--ink);font-size:13px;line-height:1;cursor:pointer}
+.cgbtn:hover:not(:disabled){border-color:var(--violet);color:var(--violet)}
+.cgbtn:disabled{opacity:.3;cursor:default}
+.cglock{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#c07a7a}
+.cwrow{display:flex;align-items:center;gap:7px;padding:6px 10px;border-top:1px solid var(--line)}
+.cwrow b{font-size:11px;color:var(--muted);font-weight:500;min-width:52px}
+.cwprog{flex:1;height:3px;background:#0b0812;border-radius:3px;overflow:hidden}
+.cwprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4fbf85,#a98bff);transition:width .2s linear}
+.cwrow select{margin:0;padding:3px 4px;font-size:10px;flex:0 0 84px}
 .rost{}.rst-cls{font-size:9px;color:var(--dim);display:block}
 .rst-act{font-size:9px;color:var(--violet);display:block}
 

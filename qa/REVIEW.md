@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 96/96 checks · https://hexforge.luministudio.my
-run 2026-12-03 13:36 UTC
+**PASS** · 97/97 checks · https://hexforge.luministudio.my
+run 2026-12-03 13:54 UTC
 
 ## What was proven by playing it
 
@@ -12,16 +12,18 @@ run 2026-12-03 13:36 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Orin
+- ✅ **random name button fills the field** — Kestrel
 - ✅ **the hero box shows the new hero** — Maeve
-- ✅ **hero starts as a Beginner** — Beginner
+- ✅ **hero starts as a Beginner** — Beginner · TOTAL LV 3
 - ✅ **roster is empty until crew are hired** — 0 crew
 - ✅ **crew slots start at 15** — 0 / 15 crew
-- ✅ **hire generates a random crew name** — Fenn
+- ✅ **hire generates a random crew name** — Tobin
 - ✅ **hired crew appears in the roster** — 1
 - ✅ **crew tile names its class** — RookBeginnerresting
 - ✅ **crew count updates** — 1 / 15 crew
-- ✅ **tapping crew opens their sheet** — sheet open
+- ✅ **crew tiles are read-only** — no sheet opens
+- ✅ **crew tile carries a background bar** — bar present
+- ✅ **hero sits in the right rail** — hero on the right
 - ✅ **share card is declared** — og:image present
 - ✅ **service worker registers (installable)** — registered
 - ✅ **wallet starts at zero** — 0
@@ -45,22 +47,21 @@ run 2026-12-03 13:36 UTC
 - ✅ **rig updates to 10h / 70%** — 🛠Current rig10h offline · 70% efficiency◆ 40
 - ✅ **upgraded cap is used by the claim** — Pick Herbs · away 11h 0m · ran at 70% · cap 10h
 - ✅ **upgraded efficiency pays out** — +8400 (expect 8400)
-- ✅ **roster lists the crew** — resting
-- ✅ **crew tile says what they are doing** — resting
+- ✅ **roster lists the crew** — 1 tiles
+- ✅ **crew tile says what they work** — RookKnightForaging+1020/hr
+- ✅ **crew tile has a live progress bar** — 11%
 - ✅ **action button says RUN** — RUN
 - ✅ **rows carry no queue controls** — no ADD, no stepper
-- ✅ **switching to a parked character reports its time** — modal=1
-- ✅ **report names that character** — Rook kept working
-- ✅ **parked gains match the formula** — +2160 (expect 2160)
-- ✅ **parked claim credits the bank** — 2160
-- ✅ **crew tile shows what they work** — resting
-- ✅ **tapping crew opens their sheet** — sheet shown
-- ✅ **sheet shows character stats** — RookKnight · tier 1Total level3Best atCombat · WispwoodForagingLV 1 0%
-- ✅ **taking over makes that crew the hero** — Rook
+- ✅ **crew produce while you were away** — +780 herbs (expect ~780)
+- ✅ **crew listed as read-only tiles** — 1 tiles
+- ✅ **unlocked skill has a crew counter** — 2 buttons
+- ✅ **locked skills show the hero gate** — lock note present
+- ✅ **plus assigns a worker** — 1 of 1 working
+- ✅ **minus frees the worker** — 0 of 1 working
 - ✅ **rows have no stepper** — no stepper
 - ✅ **rows have no ADD button** — no ADD
 - ✅ **there is no queue strip** — no queue
-- ✅ **header names the skill and its level** — FORAGING LV 1
+- ✅ **header names the skill and its level** — TOTAL LV 7
 - ✅ **header carries an xp bar** — xpbar
 - ✅ **no circular ring left in the card** — svg.ring=0
 - ✅ **progress is a straight bar** — bars=1
@@ -68,14 +69,14 @@ run 2026-12-03 13:36 UTC
 - ✅ **developer panel opens** — open
 - ✅ **speed x10 really accelerates the loop** — +4 herbs in 1.3s (x1 would be 0)
 - ✅ **the action card is gone** — no card
-- ✅ **middle shows categorised counts** — Materials44Herbs0Potions0KeysCurrency0Gold0Sigils
-- ✅ **counts list the inventory** — Materials44Herbs0Potions0KeysCurrency0Gold0Sigils
+- ✅ **middle shows categorised counts** — Materials44Herbs0Potions1KeysCurrency0Gold0Sigils
+- ✅ **counts list the inventory** — Materials44Herbs0Potions1KeysCurrency0Gold0Sigils
 - ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 98🔑6💰Unbanked+100 gold
 - ✅ **carried loot is shown before banking** — +100 gold 
 - ✅ **BANK moves the pile into the wallet** — gold=100
 - ✅ **BANK ends the run** — run cleared
-- ✅ **winning climbs the floor** — floor 4 after retries
-- ✅ **loot piles up unbanked** — +60 gold 
+- ✅ **winning climbs the floor** — floor 5 after retries
+- ✅ **loot piles up unbanked** — +92 gold 
 - ✅ **a wipe keeps half the pile** — gold=50 expected 50
 - ✅ **a wipe ends the run** — run cleared
 - ✅ **character tab is the default** — Character
@@ -89,16 +90,16 @@ run 2026-12-03 13:36 UTC
 - ✅ **buying a key costs 45 gold** — 200 -> 155
 - ✅ **snare action exists for rangers** — snare row present
 - ✅ **patrol action exists for knights** — patrol row present
-- ✅ **crew tab lists idle characters** — 2
 - ✅ **crew tab shows the hero row** — hero row
 - ✅ **hero box names the hero** — Maeve
 - ✅ **hero is not listed among the crew** — 2
-- ✅ **an assigned character produces while you play** — 1 -> 8
-- ✅ **two workers show a shared task line** — 2 of 2 working 
+- ✅ **crew start unassigned** — 0 of 2
+- ✅ **a worker assigned by + produces while you play** — 2 -> 9
+- ✅ **two workers show a shared line** — 2 of 2 working 
 - ✅ **working crew are marked in the list** — 2
 - ✅ **crew cannot work a skill the hero has not levelled** — alchemy locked (hero LV 1)
-- ✅ **crew class can be changed** — Rook Witch
-- ✅ **per-hour rate is shown per worker** — plays the action card · +15% xp · forage 5 · alch 1 · combat 2 | 2 of 2 working 
+- ✅ **crew class can be changed** — RookBeginnerWitchKnightRangerMageWrenBeginnerWitch
+- ✅ **per-hour rate is shown per worker** — +1020/hr | +714/hr
 - ✅ **unassigning stops that worker** — 17 -> 17
 - ✅ **no console or page errors** — none
 

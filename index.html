@@ -15,7 +15,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=0.22.0">
+<link rel="stylesheet" href="style.css?v=0.23.0">
 <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -45,8 +45,8 @@
     </div>
 
     <div class="wallet">
-      <span class="chip lvlchip" title="Total level"><em>LV</em><b id="wLevel">1</b></span>
-      <span class="chip gold"><img class="ico chipico" src="art/t_m_gold.webp" alt=""><b id="wGold">0</b></span>
+      <span class="chip lvlchip" tabindex="0" data-tip="Total level — the sum of your six skill levels. Gates crafting tiers and your class at level 10."><em>LV</em><b id="wLevel">1</b></span>
+      <span class="chip gold" tabindex="0" data-tip="Gold — earned by selling on Trade and from dungeon loot. Spent on shop stock, crafting fees and crew slots."><img class="ico chipico" src="art/t_m_gold.webp" alt=""><b id="wGold">0</b></span>
       <span class="wmirror" aria-hidden="true"><b id="wHerb">0</b><b id="wPot">0</b><b id="wSig">0</b></span>
     </div>
     <button class="gear menu" id="btnMenu" title="Menu" aria-label="Menu">
@@ -101,6 +101,7 @@
         <div class="side-sec">Den</div>
         <button class="tab" data-tab="sell"><span class="tic">🪙</span><span class="tname">Trade</span></button>
         <button class="tab" data-tab="crew"><span class="tic">👥</span><span class="tname">Crew</span></button>
+        <button class="tab" data-tab="work"><span class="tic">⚒</span><span class="tname">Workshop</span></button>
         <button class="tab" data-tab="shop"><span class="tic">🏪</span><span class="tname">Shop</span></button>
 
         <div class="side-sec">Other</div>
@@ -124,8 +125,9 @@
       <div class="panel hidden" id="panelDelve"></div>
       <div class="panel hidden" id="panelCrew"></div>
       <div class="panel hidden" id="panelShop"></div>
+      <div class="panel hidden" id="panelWork"></div>
 
-      <p class="hint" id="hint">Pick an action. Crew keep working while you are away.</p>
+      <p class="hint" id="hint">Pick a skill, then RUN. Crew keep working while you are away.</p>
     </main>
 
     <aside class="right hidden" id="right">
@@ -293,6 +295,7 @@
     <div class="dsec">Den</div>
     <button class="dtab" data-tab="sell">🪙 Trade</button>
     <button class="dtab" data-tab="crew">👥 Crew</button>
+    <button class="dtab" data-tab="work">⚒ Workshop</button>
     <button class="dtab" data-tab="shop">🏪 Shop</button>
     <button class="dtab" data-tab="tasks">📜 Contracts <em id="dBadge"></em></button>
     <div class="dsec">Character</div>
@@ -320,6 +323,6 @@
     });
   }
 </script>
-<script src="game.js?v=0.22.0"></script>
+<script src="game.js?v=0.23.0"></script>
 </body>
 </html>

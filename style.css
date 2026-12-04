@@ -139,7 +139,10 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 @media(max-width:900px){.counts{grid-template-columns:1fr 1fr}}
 .cntgroup{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;align-self:start}
 .cntgroup em{display:block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-style:normal;margin-bottom:6px}
-.cnt{display:flex;align-items:center;gap:7px;padding:3px 0}
+.cnt{display:flex;align-items:center;gap:7px;padding:3px 0;cursor:help}
+.cnt:focus,.chip:focus{outline:none}
+.cnt:hover img,.chip[data-tip]:hover img{filter:brightness(1.25)}
+.rsub{font-style:normal;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-left:5px}
 .cnt img{width:18px;height:18px;object-fit:contain}
 .cnt b{font-family:var(--mono);font-size:13px;color:var(--ink)}
 .cnt span{font-size:10px;color:var(--dim);margin-left:5px}

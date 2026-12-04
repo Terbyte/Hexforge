@@ -584,7 +584,7 @@ async function goTab(pg, name) {
   check('shop lists its rows', shopRows >= 9, shopRows + ' rows (3 supplies + crew + rig ladder)');
   check('rig ladder is inside the shop', /Cold Store/.test(await p11.textContent('#panelShop')), 'cold store rows present');
   const goldBefore11 = Number((await p11.textContent('#wGold')).replace(/[^0-9]/g, ''));
-  await p11.locator('#panelShop .row', { hasText: 'Dungeon key' }).locator('button').click();
+  await p11.locator('#panelShop .row', { hasText: 'Dungeon key' }).locator('[data-buy]').click();
   await p11.waitForTimeout(400);
   const goldAfter11 = Number((await p11.textContent('#wGold')).replace(/[^0-9]/g, ''));
   check('buying a key costs 45 gold', goldBefore11 - goldAfter11 === 45, goldBefore11 + ' -> ' + goldAfter11);
@@ -684,7 +684,7 @@ async function goTab(pg, name) {
     localStorage.setItem('hexforge-v1', JSON.stringify({
       v: 1, t: Date.now(), lastSeen: Date.now(), active: 0, rig: 0, speed: ${(extra && extra.speed) || 1},
       account: { name: 'Tester', created: Date.now() }, chars: [ch],
-      inv: { herb: 0, potion: 0, key: ${(extra && extra.keys) || 0} }, gold: 0, sigils: 0, rig: 0,
+      inv: Object.assign({ herb: 0, potion: 0, key: ${(extra && extra.keys) || 0} }, ${extra && extra.inv ? JSON.stringify(extra.inv) : '{}'}), gold: ${(extra && extra.gold) || 0}, sigils: 0, rig: 0,
       run: ${extra && extra.run ? JSON.stringify(extra.run) : 'null'},
       tasks: { list: [], next: Date.now() + 3600000 }, tab: '${(extra && extra.tab) || 'forage'}'
     }));
@@ -776,7 +776,7 @@ async function goTab(pg, name) {
     localStorage.setItem('hexforge-v1', JSON.stringify({
       v: 1, t: Date.now(), lastSeen: Date.now(), active: 0, rig: 0, speed: ${(extra && extra.speed) || 1},
       account: { name: 'Tester', created: Date.now() }, chars: [ch],
-      inv: { herb: 0, potion: 0, key: ${(extra && extra.keys) || 0} }, gold: 0, sigils: 0, rig: 0,
+      inv: Object.assign({ herb: 0, potion: 0, key: ${(extra && extra.keys) || 0} }, ${extra && extra.inv ? JSON.stringify(extra.inv) : '{}'}), gold: ${(extra && extra.gold) || 0}, sigils: 0, rig: 0,
       run: ${extra && extra.run ? JSON.stringify(extra.run) : 'null'},
       tasks: { list: [], next: Date.now() + 3600000 }, tab: '${(extra && extra.tab) || 'forage'}'
     }));
@@ -865,37 +865,44 @@ async function goTab(pg, name) {
     (await p18.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) + 'px');
   await ctx18.close();
 
-  // a boss-floor win always drops gear, and depth sets the tier
-  let dropSeen = null;
-  for (let trial = 0; trial < 3 && !dropSeen; trial++) {
-    const ctx19 = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const p19 = await ctx19.newPage();
-    p19.on('pageerror', e => errors.push('pageerror: ' + e.message));
-    p19.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-    await p19.addInitScript(gearSave(EMPTY_GEAR, [],
-      { speed: 50, keys: 12, tab: 'delve', run: { floor: 5, unbanked: {} } }));
-    await p19.goto(BASE + '/?drop=' + Date.now());
-    await p19.waitForSelector('#delveBtn');
-    await p19.click('#delveBtn');
-    await p19.waitForTimeout(4500);       // the autosave runs every 4s
-    dropSeen = await p19.evaluate(() => {
-      const d = JSON.parse(localStorage.getItem('hexforge-v1'));
-      const bag = d.chars[0].bag || [];
-      return bag.length ? bag[0] : null;
-    });
-    if (dropSeen && !(dropSeen.tier >= 1 && (dropSeen.atk || dropSeen.def || dropSeen.hp))) dropSeen = null;
-    if (dropSeen) {
-      await openSheetTab(p19, 'gear');
-      await p19.waitForTimeout(300);
-      dropSeen.dom = /EQUIP/.test(await p19.textContent('#rGear'));
-    }
-    await ctx19.close();
-  }
-  check('a boss floor always drops a gear item', !!dropSeen,
-        dropSeen ? dropSeen.name + ' ' + dropSeen.rarity + ' T' + dropSeen.tier : 'no drop in 3 tries');
-  check('the drop shows up in the gear tab', !!dropSeen && dropSeen.dom === true,
-        dropSeen ? 'EQUIP row present' : '—');
-  check('drop tier follows depth (floor 5 → T1)', !!dropSeen && dropSeen.tier === 1, dropSeen ? 'T' + dropSeen.tier : '—');
+  // v0.23: gear is crafted, not dropped — combat leaves the bag alone
+  const ctx19 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p19 = await ctx19.newPage();
+  p19.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p19.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p19.addInitScript(gearSave(EMPTY_GEAR, [], { speed: 50, keys: 12, tab: 'delve', run: { floor: 4, unbanked: {} } }));
+  await p19.goto(BASE + '/?nodrop=' + Date.now());
+  await p19.waitForSelector('#delveBtn');
+  await p19.click('#delveBtn');
+  await p19.waitForTimeout(5000);
+  const bagAfterFights = await p19.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('hexforge-v1'));
+    return (d.chars[0].bag || []).length;
+  });
+  check('combat no longer drops gear', bagAfterFights === 0, bagAfterFights + ' items in the bag');
+  await ctx19.close();
+
+  // the workshop forges gear from raw materials
+  const ctxW = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const pW = await ctxW.newPage();
+  pW.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  pW.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await pW.addInitScript(gearSave(EMPTY_GEAR, [], { tab: 'work', gold: 500, inv: { ore: 60, fiber: 40, hide: 30 } }));
+  await pW.goto(BASE + '/?work=' + Date.now());
+  await pW.waitForSelector('#panelWork .row');
+  const workTxt = (await pW.textContent('#panelWork')).replace(/\s+/g, ' ');
+  check('workshop lists three trades', /Blacksmith/.test(workTxt) && /Tailor/.test(workTxt) && /Leatherworker/.test(workTxt),
+        workTxt.slice(0, 60));
+  await pW.locator('#panelWork .row', { hasText: 'Iron Blade' }).locator('button').click();
+  await pW.waitForTimeout(600);
+  const bag20 = await pW.evaluate(() => JSON.parse(localStorage.getItem('hexforge-v1')).chars[0].bag || []);
+  check('forging puts gear in the bag', bag20.length === 1 && bag20[0].slot === 'weapon', bag20.length + ' item(s)');
+  check('the crafted blade carries attack', !!bag20[0] && bag20[0].atk >= 10, bag20[0] ? '+' + bag20[0].atk + ' atk' : '-');
+  const oreAfter = await pW.evaluate(() => JSON.parse(localStorage.getItem('hexforge-v1')).inv.ore);
+  check('forging spends the materials', oreAfter === 36, oreAfter + ' ore left (was 60)');
+  const steelLocked = await pW.locator('#panelWork .row', { hasText: 'Steel Edge' }).locator('button').isDisabled();
+  check('higher tiers need total level', steelLocked === true, 'Steel Edge locked');
+  await ctxW.close();
 
   // ---------- v0.17.0 (M3): the bag and selling ----------
   const mkItem = (id, tier, rarity, atk) => ({ id, slot: 'weapon', tier, rarity,
@@ -976,46 +983,31 @@ async function goTab(pg, name) {
   await openSheet(p21);
   await openSheetTab(p21, 'bag');
   await p21.waitForTimeout(300);
-  check('an empty bag says how gear drops', /boss floor/i.test(await p21.textContent('#rBag .bagempty')),
+  check('an empty bag says where gear comes from', /forge|workshop|craft/i.test(await p21.textContent('#rBag .bagempty')),
     (await p21.textContent('#rBag .bagempty')).replace(/\s+/g, ' ').trim().slice(0, 56));
   check('the phone shows the bag tab without overflow',
     await p21.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 1),
     (await p21.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) + 'px');
   await ctx21.close();
 
-  // the 24-item cap: warning in the UI, and a won boss floor cannot push past it
+  // the bag cap still holds for crafted gear
   const capBag = [];
   for (let i = 0; i < 24; i++) capBag.push(mkItem('c' + i, 1 + (i % 5), i % 3 === 0 ? 'rare' : 'common', 4 + i));
-  let capResult = null;
-  for (let trial = 0; trial < 3 && !capResult; trial++) {
-    const ctx22 = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const p22 = await ctx22.newPage();
-    p22.on('pageerror', e => errors.push('pageerror: ' + e.message));
-    p22.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-    await p22.addInitScript(gearSave(EMPTY_GEAR, capBag, { speed: 50, keys: 12, tab: 'delve', run: { floor: 5, unbanked: {} } }));
-    await p22.goto(BASE + '/?cap=' + Date.now());
-    await openSheet(p22);
-    await openSheetTab(p22, 'bag');
-    await p22.waitForTimeout(250);
-    const capTxt = (await p22.textContent('#rBag')).replace(/\s+/g, ' ');
-    const warned = /24 \/ 24/.test(capTxt) && /Bag full/i.test(capTxt);
-    await p22.click('#sheetClose');
-    await p22.waitForTimeout(250);
-    await p22.click('#delveBtn').catch(() => {});
-    // a full bag refuses the boss drop: the hint says so and the list never grows
-    let refused = false, grew = false, hint = '';
-    for (let t = 0; t < 24 && !refused; t++) {
-      await p22.waitForTimeout(450);
-      if (await p22.locator('#rBag .bagrow').count() > 24) grew = true;
-      hint = (await p22.textContent('#hint')) || hint;
-      if (/Bag full/i.test(hint)) refused = true;
-    }
-    if (refused) capResult = { warned, grew, bag: 24, hint: hint.slice(0, 60) };
-    await ctx22.close();
-  }
-  check('a full bag shows a 24 / 24 warning', !!capResult && capResult.warned, capResult ? 'counter + warning' : 'no win in 3 tries');
-  check('a full bag refuses a boss drop', !!capResult && !capResult.grew && /Bag full/i.test(capResult.hint),
-    capResult ? capResult.hint || 'no refusal hint captured' : 'no win in 3 tries');
+  const ctx22 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p22 = await ctx22.newPage();
+  p22.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p22.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p22.addInitScript(gearSave(EMPTY_GEAR, capBag, { tab: 'work', gold: 500, inv: { ore: 60 } }));
+  await p22.goto(BASE + '/?cap=' + Date.now());
+  await p22.waitForTimeout(700);
+  const before22 = await p22.evaluate(() => JSON.parse(localStorage.getItem('hexforge-v1')).chars[0].bag.length);
+  await p22.locator('#panelWork .row', { hasText: 'Iron Blade' }).locator('button').click().catch(() => {});
+  await p22.waitForTimeout(600);
+  const after22 = await p22.evaluate(() => JSON.parse(localStorage.getItem('hexforge-v1')).chars[0].bag.length);
+  check('a full bag refuses a crafted item', after22 === before22 && before22 === 24, before22 + ' -> ' + after22);
+  const capHint = (await p22.textContent('#hint')) || '';
+  check('the refusal explains itself', /Bag full/i.test(capHint), capHint.slice(0, 48));
+  await ctx22.close();
 
   // ---------- M4: MWI polish — sidebar xp, help on the numbers, 390px ----------
 
@@ -1226,7 +1218,7 @@ async function goTab(pg, name) {
 
   // f. the shipped build stamp is the one in the code
   const prodBuild = await (await fetch(BASE + '/game.js')).text().catch(() => '');
-  check('production serves the current build', /var BUILD = "0\.22\.0"/.test(prodBuild),
+  check('production serves the current build', /var BUILD = "0\.23\.0"/.test(prodBuild),
     (prodBuild.match(/var BUILD = "[^"]*"/) || ['no BUILD line'])[0]);
 
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');

@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = "0.22.0";
+  var BUILD = "0.23.0";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -128,7 +128,8 @@
   var RARITY = {
     common: { name: 'Common', mult: 1.00, col: '#9d97b5' },
     rare:   { name: 'Rare',   mult: 1.65, col: '#6fc3ff' },
-    epic:   { name: 'Epic',   mult: 2.60, col: '#c08bff' }
+    epic:   { name: 'Epic',   mult: 2.60, col: '#c08bff' },
+    crafted:{ name: 'Crafted', mult: 1.00, col: '#9ce0b0' }
   };
   var GEAR_NAMES = {
     weapon: {
@@ -154,6 +155,8 @@
     }
   };
   var GEAR_BAG_MAX = 24;          // M3: hard inventory cap, warned when full
+  var SELQTY = {};
+  var SHOPQTY = {};   // trade stack counter per material
   var bagSel = null;              // which bag row's detail card is open (not saved)
 
   // ---- actions ----
@@ -163,7 +166,8 @@
     { id: 'root',    skill: 'forage', name: 'Root Patch',    icon: '🌱', sec: 15, lvl: 4,  give: { herb: 6 } },
     { id: 'moon',    skill: 'forage', name: 'Harvest Moonbloom', icon: '🌸', sec: 30, lvl: 9, give: { herb: 14 } },
     { id: 'thicket', skill: 'forage', name: 'Search Thicket', icon: '🍃', sec: 45, lvl: 16, give: { herb: 26, sigil: 0.2 } },
-    { id: 'snare',   skill: 'forage', name: 'Set Snares',     icon: '🪤', sec: 20, lvl: 6, give: { herb: 5 }, keyChance: 0.22 },
+    { id: 'snare',   skill: 'forage', name: 'Set Snares',     icon: '🪤', sec: 20, lvl: 6, give: { herb: 4, hide: 1 }, keyChance: 0.22 },
+    { id: 'fibre',   skill: 'forage', name: 'Strip Fibre',    icon: '🧵', sec: 12, lvl: 3, give: { fiber: 3 } },
     // woodcutting
     { id: 'chop',    skill: 'wood',  name: 'Chop Logs',      icon: '🪓', sec: 6,  lvl: 1,  give: { log: 2 } },
     { id: 'fell',    skill: 'wood',  name: 'Fell Tall Tree', icon: '🌳', sec: 15, lvl: 4,  give: { log: 6 } },
@@ -185,7 +189,7 @@
     { id: 'patrol',  skill: 'delve',  name: 'Patrol Road',   icon: '🚩', sec: 15, lvl: 3, give: { gold: 14 } }
   ];
 
-  var TABS = ['home', 'forage', 'wood', 'alch', 'craft', 'mine', 'delve', 'sell', 'crew', 'tasks', 'shop'];
+  var TABS = ['home', 'forage', 'wood', 'alch', 'craft', 'mine', 'delve', 'work', 'sell', 'crew', 'tasks', 'shop'];
   var CREW_BASE_SLOTS = 15;
   var CREW_SLOT_PRICE = 120;
 
@@ -612,20 +616,7 @@
       if (Math.random() < 0.15) S.run.unbanked.sigil = (S.run.unbanked.sigil || 0) + 2;
       S.run.floor = floor + 1;
 
-      // gear drop: boss floors always, plain floors 30%; a full bag refuses the drop loudly
-      var drop = null;
-      var wantsDrop = boss || Math.random() < DUNGEON.dropChance;
-      if (wantsDrop && ch.bag) {
-        if (ch.bag.length >= GEAR_BAG_MAX) {
-          flashHint('Bag full (' + ch.bag.length + '/' + GEAR_BAG_MAX + ') — sell gear in the Bag tab');
-        } else {
-          var slotId = GEAR_SLOTS[Math.floor(Math.random() * GEAR_SLOTS.length)].id;
-          drop = makeGear(floor, ch.clsKey || 'beginner', slotId, pickRarity(boss));
-          ch.bag.push(drop);
-          flashHint('Loot: ' + drop.name + ' · ' + RARITY[drop.rarity].name + ' T' + drop.tier +
-                    ' · +' + gearValue(drop) + ' ' + slotStatLabel(drop.slot));
-        }
-      }
+      var drop = null;   // gear is crafted now; dungeons will drop special pieces later
       return { win: true, boss: boss, floor: floor, loot: loot, drop: drop };
     }
 
@@ -1143,9 +1134,9 @@
 
 
   var PLURAL = { herb: 'herbs', potion: 'potions', log: 'logs', plank: 'planks', ore: 'ore',
-                 sigil: 'sigils', gold: 'gold', key: 'keys' };
+                 fiber: 'fibre', hide: 'hides', sigil: 'sigils', gold: 'gold', key: 'keys' };
   var SINGULAR = { herb: 'herb', potion: 'potion', log: 'log', plank: 'plank', ore: 'ore',
-                   sigil: 'sigil', gold: 'gold', key: 'key' };
+                   fiber: 'fibre', hide: 'hide', sigil: 'sigil', gold: 'gold', key: 'key' };
   function label(k, n) { return (n === 1 ? (SINGULAR[k] || k) : (PLURAL[k] || k)); }
   function giveText(a) {
     var bits = [];
@@ -1218,39 +1209,78 @@
       });
     });
 
-    // trade panel
+    // trade panel: stacks, a quantity stepper and a sell-everything button
     var sell = $('panelSell');
     if (sell) {
-      var bsig = 'sell:' + have('herb') + ':' + have('potion') + ':' + S.gold;
+      var tradeCosts = [['herb', 10, 6], ['potion', 5, 40], ['log', 10, 9], ['plank', 5, 34],
+                        ['ore', 10, 14], ['fiber', 10, 8], ['hide', 5, 12]];
+      var bsig = 'sell:' + S.gold + ':' + tradeCosts.map(function (t) { return have(t[0]); }).join(',') +
+                 ':' + (SELQTY ? JSON.stringify(SELQTY) : '');
       if (sell.dataset.sig !== bsig) {
         sell.dataset.sig = bsig;
         sell.innerHTML = '';
-        [
-          { id: 'sellHerb', icon: '🌿', name: 'Sell 10 herbs', meta: '10 🌿 → 6 🪙', price: { herb: 10 }, gain: 6 },
-          { id: 'sellPot',  icon: '🧪', name: 'Sell 5 potions', meta: '5 🧪 → 40 🪙', price: { potion: 5 }, gain: 40 },
-          { id: 'sellLog',  icon: '🪵', name: 'Sell 10 logs', meta: '10 🪵 → 9 🪙', price: { log: 10 }, gain: 9 },
-          { id: 'sellPlank', icon: '🪚', name: 'Sell 5 planks', meta: '5 🪚 → 34 🪙', price: { plank: 5 }, gain: 34 },
-          { id: 'sellOre',  icon: '⛏️', name: 'Sell 10 ore', meta: '10 ⛏️ → 14 🪙', price: { ore: 10 }, gain: 14 }
-        ].forEach(function (t) {
-          var ok = canPay(t.price);
+        tradeCosts.forEach(function (t) {
+          var k = t[0], unit = t[1], gain = t[2];
+          SELQTY[k] = Math.max(1, Math.min(99, SELQTY[k] || 1));
+          var maxStacks = Math.floor(have(k) / unit);
+          var qty = SELQTY[k];
+          var canOne = maxStacks >= 1;
+          var canAll = maxStacks >= 1;
           var row = document.createElement('div');
           row.className = 'row';
-          row.innerHTML = '<div class="ticon">' + t.icon + '</div>' +
-            '<div class="rbody"><div class="rname">' + t.name + '</div>' +
-            '<div class="rmeta' + (ok ? '' : ' short') + '">' + t.meta + '</div></div>' +
-            '<button class="rbtn' + (ok ? ' go' : '') + '">SELL</button>';
-          var b = row.querySelector('button');
-          b.disabled = !ok;
-          b.onclick = function () {
-            if (!canPay(t.price)) return;
-            pay(t.price); S.gold += t.gain; save(); render();
-            flashHint('Sold for ' + t.gain + ' gold');
+          row.innerHTML =
+            '<div class="ticon">' + ICON[k] + '</div>' +
+            '<div class="rbody"><div class="rname">' + label(k, 2).replace(/^./, function (c) { return c.toUpperCase(); }) +
+            ' <em class="rsub">' + have(k) + ' held</em></div>' +
+            '<div class="rmeta' + (canOne ? '' : ' short') + '">' + unit + ' → ' + gain + ' gold per stack</div></div>' +
+            '<span class="rowcrew"><button class="rcc" data-sell="-" data-k="' + k + '"' + (qty > 1 ? '' : ' disabled') + '>−</button>' +
+            '<b>' + qty + '</b>' +
+            '<button class="rcc" data-sell="+" data-k="' + k + '"' + (qty < 99 ? '' : ' disabled') + '>+</button></span>' +
+            '<button class="rbtn go" data-one="' + k + '"' + (canOne ? '' : ' disabled') + '>SELL</button>' +
+            '<button class="rbtn qadd" data-all="' + k + '"' + (canAll ? '' : ' disabled') + '>ALL</button>';
+
+          row.querySelectorAll('[data-sell]').forEach(function (b) {
+            b.onclick = function () {
+              SELQTY[k] = Math.max(1, Math.min(99, qty + (b.dataset.sell === '+' ? 1 : -1)));
+              render();
+            };
+          });
+          row.querySelector('[data-one]').onclick = function () {
+            var n = Math.min(SELQTY[k], Math.floor(have(k) / unit));
+            if (n < 1) return;
+            S.inv[k] = have(k) - unit * n;
+            S.gold += gain * n;
+            save(); render();
+            flashHint('Sold ' + (unit * n) + ' ' + label(k, unit * n) + ' for ' + (gain * n) + ' gold');
+          };
+          row.querySelector('[data-all]').onclick = function () {
+            var n = Math.floor(have(k) / unit);
+            if (n < 1) return;
+            S.inv[k] = have(k) - unit * n;
+            S.gold += gain * n;
+            save(); render();
+            flashHint('Sold all ' + (unit * n) + ' ' + label(k, unit * n) + ' for ' + (gain * n) + ' gold');
           };
           sell.appendChild(row);
         });
       }
     }
   }
+
+  var HELP = {
+    gold: 'Gold — earned by selling on Trade and from dungeon loot. Spent on shop stock, crafting fees and crew slots.',
+    sigil: 'Sigils — the covenant currency. Earned by claiming contracts (5-9 each) and from deep dungeon floors. Spent on cold-store upgrades that extend offline time.',
+    herb: 'Herbs — picked on Foraging. Brew into potions or sell on Trade.',
+    potion: 'Potions — brewed on Alchemy from herbs. Sell them for gold.',
+    key: 'Keys — about 1 in 12 foraging cycles. One key buys one dungeon fight.',
+    log: 'Logs — chopped on Woodcutting. Saw into planks or sell.',
+    plank: 'Planks — sawed from logs on Woodworking. Best gold per hour on Trade.',
+    ore: 'Ore — mined from the seam. Feeds Blacksmith recipes and sells well.',
+    fiber: 'Fibre — stripped on Foraging. Feeds Tailor recipes.',
+    hide: 'Hides — caught in snares while foraging. Feed Leatherworker recipes.'
+  };
+
+  var ICON = { herb: '🌿', potion: '🧪', log: '🪵', plank: '🪚', ore: '⛏️', fiber: '🧵', hide: '🟫', key: '🔑', gold: '🪙', sigil: '◆' };
 
   var KIND_ICON = { gather: '🌿', brew: '🧪', actions: '⚙️' };
 
@@ -1301,10 +1331,91 @@
     });
   }
 
+
+  // ---- workshop: three trades that turn raw mats into gear ----
+  var RECIPES = [
+    { id: 'i_blade',  trade: 'smith',   name: 'Iron Blade',      slot: 'weapon', price: 40,  cost: { ore: 24 },   lvl: 1,  atk: 14 },
+    { id: 'i_plate',  trade: 'smith',   name: 'Iron Plate',      slot: 'armour', price: 55,  cost: { ore: 30 },   lvl: 1,  def: 16, hp: 8 },
+    { id: 'i_charm',  trade: 'smith',   name: 'Forged Charm',    slot: 'charm',  price: 30,  cost: { ore: 18 },   lvl: 1,  atk: 5 },
+    { id: 's_blade',  trade: 'smith',   name: 'Steel Edge',      slot: 'weapon', price: 150, cost: { ore: 60 },   lvl: 12, atk: 32 },
+    { id: 'c_robe',   trade: 'tailor',  name: 'Cloth Robe',      slot: 'armour', price: 35,  cost: { fiber: 20 }, lvl: 1,  def: 8, hp: 18 },
+    { id: 'c_charm',  trade: 'tailor',  name: 'Silk Charm',      slot: 'charm',  price: 30,  cost: { fiber: 14 }, lvl: 1,  atk: 8 },
+    { id: 'c_ward',   trade: 'tailor',  name: 'Warded Robe',     slot: 'armour', price: 130, cost: { fiber: 55 }, lvl: 12, def: 20, hp: 40 },
+    { id: 'l_vest',   trade: 'leather', name: 'Hide Vest',       slot: 'armour', price: 30,  cost: { hide: 18 },  lvl: 1,  def: 12, hp: 10 },
+    { id: 'l_charm',  trade: 'leather', name: 'Hunter Charm',    slot: 'charm',  price: 25,  cost: { hide: 10 },  lvl: 1,  atk: 6 },
+    { id: 'l_scale',  trade: 'leather', name: 'Scaled Vest',     slot: 'armour', price: 120, cost: { hide: 50 },  lvl: 12, def: 26, hp: 22 }
+  ];
+  var TRADES = { smith: 'Blacksmith', tailor: 'Tailor', leather: 'Leatherworker' };
+
+  function craftRecipe(id) {
+    var rc = null;
+    RECIPES.forEach(function (r) { if (r.id === id) rc = r; });
+    var ch = cm();
+    if (!rc || !ch) return;
+    if (totalLevel(ch) < rc.lvl) { flashHint('Needs total level ' + rc.lvl); return; }
+    if (!canPay(rc.cost)) { flashHint('Not enough ' + shortOf(rc.cost).join(', ')); return; }
+    if (S.gold < rc.price) { flashHint('Needs ' + rc.price + ' gold'); return; }
+    if (ch.bag.length >= GEAR_BAG_MAX) { flashHint('Bag full — sell or equip something'); return; }
+    pay(rc.cost);
+    S.gold -= rc.price;
+    ch.bag.push({
+      id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      slot: rc.slot, tier: rc.lvl >= 12 ? 2 : 1, rarity: 'crafted',
+      name: rc.name, atk: rc.atk || 0, def: rc.def || 0, hp: rc.hp || 0
+    });
+    save(); render();
+    flashHint('Forged ' + rc.name + ' — open Bag to equip');
+  }
+
+
+  function renderWork() {
+    var panel = $('panelWork');
+    if (!panel) return;
+    var ch = cm();
+    if (!ch) return;
+    var tl = totalLevel(ch);
+    var sig = 'work:' + tl + ':' + S.gold + ':' + have('ore') + ':' + have('fiber') + ':' + have('hide') + ':' + ch.bag.length;
+    if (panel.dataset.sig === sig) return;
+    panel.dataset.sig = sig;
+    panel.innerHTML = '';
+
+    ['smith', 'tailor', 'leather'].forEach(function (trade) {
+      var head = document.createElement('div');
+      head.className = 'shopsec';
+      head.textContent = TRADES[trade];
+      panel.appendChild(head);
+
+      RECIPES.filter(function (r) { return r.trade === trade; }).forEach(function (rc) {
+        var locked = tl < rc.lvl;
+        var short = !canPay(rc.cost);
+        var poor = S.gold < rc.price;
+        var mats = Object.keys(rc.cost).map(function (k) {
+          return rc.cost[k] + ' ' + PLURAL[k] + ' (' + have(k) + ')';
+        }).join(' · ');
+        var statTxt = (rc.atk ? '+' + rc.atk + ' atk' : '') + (rc.def ? (rc.atk ? ' ' : '') + '+' + rc.def + ' def' : '') +
+                      (rc.hp ? (rc.atk || rc.def ? ' ' : '') + '+' + rc.hp + ' hp' : '');
+        var row = document.createElement('div');
+        row.className = 'row' + (locked ? ' locked' : '');
+        row.innerHTML =
+          '<div class="ticon">' + (rc.slot === 'weapon' ? '⚔' : rc.slot === 'armour' ? '🛡' : '✦') + '</div>' +
+          '<div class="rbody"><div class="rname">' + rc.name + ' <em class="rsub">' + rc.slot + '</em></div>' +
+          '<div class="rmeta' + (short && !locked ? ' short' : '') + '">' +
+            (locked ? 'needs total level ' + rc.lvl : statTxt + ' · ' + mats + ' · ' + rc.price + ' gold') +
+          '</div></div>' +
+          '<button class="rbtn' + (!locked && !short && !poor ? ' go' : '') + '">' +
+            (locked ? 'LOCKED' : short ? 'NO MATS' : poor ? 'NO GOLD' : 'FORGE') + '</button>';
+        var b = row.querySelector('button');
+        b.disabled = locked || short || poor;
+        b.onclick = function () { craftRecipe(rc.id); };
+        panel.appendChild(row);
+      });
+    });
+  }
+
   function renderShop() {
     var panel = $('panelShop');
     if (!panel) return;
-    var sig = 'shop:' + S.rig + ':' + S.sigils + ':' + S.gold + ':' + S.crewSlots;
+    var sig = 'shop:' + S.rig + ':' + S.sigils + ':' + S.gold + ':' + S.crewSlots + ':' + JSON.stringify(SHOPQTY);
     if (panel.dataset.sig === sig) return;
     panel.dataset.sig = sig;
     panel.innerHTML = '';
@@ -1330,9 +1441,37 @@
 
     section('Supplies');
     SHOP.forEach(function (it) {
-      var afford = S.gold >= it.price;
-      row(artImg(it.icon, ''), it.label, it.price + ' gold',
-          afford ? 'BUY' : 'NEED', afford, function () { buyShop(it.id); });
+      SHOPQTY[it.id] = Math.max(1, Math.min(99, SHOPQTY[it.id] || 1));
+      var q = SHOPQTY[it.id];
+      var canBuy = S.gold >= it.price * q;
+      var canMax = S.gold >= it.price;
+      var maxN = Math.max(1, Math.min(99, Math.floor(S.gold / it.price)));
+      var r = document.createElement('div');
+      r.className = 'row';
+      r.innerHTML = '<div class="ticon">' + artImg(it.icon, '') + '</div>' +
+        '<div class="rbody"><div class="rname">' + it.label + '</div>' +
+        '<div class="rmeta">' + (it.price * q) + ' gold' + (q > 1 ? ' for ' + q : '') + '</div></div>' +
+        '<span class="rowcrew"><button class="rcc" data-sq="-" data-id="' + it.id + '"' + (q > 1 ? '' : ' disabled') + '>−</button>' +
+        '<b>' + q + '</b>' +
+        '<button class="rcc" data-sq="+" data-id="' + it.id + '"' + (q < 99 ? '' : ' disabled') + '>+</button></span>' +
+        '<button class="rbtn' + (canBuy ? ' go' : '') + '" data-buy="' + it.id + '"' + (canBuy ? '' : ' disabled') + '>' +
+          (canBuy ? 'BUY' : 'NEED') + '</button>' +
+        '<button class="rbtn qadd" data-max="' + it.id + '"' + (canMax ? '' : ' disabled') + '>MAX</button>';
+      r.querySelectorAll('[data-sq]').forEach(function (b) {
+        b.onclick = function () {
+          SHOPQTY[it.id] = Math.max(1, Math.min(99, q + (b.dataset.sq === '+' ? 1 : -1)));
+          render();
+        };
+      });
+      r.querySelector('[data-buy]').onclick = function () {
+        for (var i = 0; i < q; i++) buyShop(it.id);
+        render();
+      };
+      r.querySelector('[data-max]').onclick = function () {
+        for (var i = 0; i < maxN; i++) buyShop(it.id);
+        render();
+      };
+      panel.appendChild(r);
     });
 
     section('Crew');
@@ -1625,8 +1764,8 @@
     box.classList.toggle('slim', onlyMoney);
 
     function cell(art, label, val, cls) {
-      return '<div class="cnt ' + (cls || '') + '">' + artImg(art, '') +
-        '<div><b>' + fmt(val) + '</b><span>' + label + '</span></div></div>';
+      return '<div class="cnt ' + (cls || '') + '" tabindex="0" data-tip="' + (HELP[art] || label) + '">' +
+        artImg(art, '') + '<div><b>' + fmt(val) + '</b><span>' + label + '</span></div></div>';
     }
     var money =
       '<div class="cntgroup money"><em>Currency</em>' +
@@ -1965,7 +2104,7 @@
   }
 
   // ---- Bag tab (M3): everything unequipped, sorted by tier, tap for detail ----
-  var RARITY_RANK = { common: 0, rare: 1, epic: 2 };
+  var RARITY_RANK = { common: 0, crafted: 1, rare: 2, epic: 3 };
   function bagSort(a, b) {
     if ((b.tier || 1) !== (a.tier || 1)) return (b.tier || 1) - (a.tier || 1);
     var ra = RARITY_RANK[a.rarity] || 0, rb = RARITY_RANK[b.rarity] || 0;
@@ -2021,8 +2160,8 @@
 
     html.push('<div class="rsec">Unequipped gear' + (bag.length ? ' · ' + bag.length : '') + '</div>');
     if (!bag.length) {
-      html.push('<p class="bagempty">Nothing loose. Win in the Wispwood — every boss floor drops ' +
-        'a piece, and plain floors drop 30% of the time.</p>');
+      html.push('<p class="bagempty">Nothing loose. Forge gear in the Workshop from ore, fibre or hides, ' +
+        'then equip it from here. Dungeons will drop special pieces in a later update.</p>');
     } else {
       bag.sort(bagSort).forEach(function (it) {
         var R2 = RARITY[it.rarity] || RARITY.common;
@@ -2138,6 +2277,7 @@
     renderPanels();
     renderTasks();
     renderShop();
+    renderWork();
     renderDelve();
     renderHome();
     renderCrew();

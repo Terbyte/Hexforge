@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 165/165 checks · https://hexforge.luministudio.my
-run 2026-12-04 11:47 UTC
+**PASS** · 168/168 checks · https://hexforge.luministudio.my
+run 2026-12-04 12:59 UTC
 
 ## What was proven by playing it
 
@@ -12,7 +12,7 @@ run 2026-12-04 11:47 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Rook
+- ✅ **random name button fills the field** — Bram
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner · TOTAL LV 3
 - ✅ **no crew before hiring** — 0 / 15 crew
@@ -56,7 +56,7 @@ run 2026-12-04 11:47 UTC
 - ✅ **rows carry no queue controls** — no ADD, no stepper
 - ✅ **crew produce while you were away** — +780 herbs (expect ~780)
 - ✅ **crew dash starts empty** — 0 working
-- ✅ **each action carries a crew counter** — 2 counters
+- ✅ **each action carries a crew counter** — 3 counters
 - ✅ **plus assigns a worker to that action** — count 1
 - ✅ **the crew dash shows that action** — 1 working · 0 free🌿 Pick Herbs1
 - ✅ **minus frees the worker** — count 0
@@ -74,7 +74,7 @@ run 2026-12-04 11:47 UTC
 - ✅ **the action card is gone** — no card
 - ✅ **a skill tab keeps only currency on top** — Currency0Gold0Sigils
 - ✅ **currency shows gold and sigils** — Currency0Gold0Sigils
-- ✅ **home shows every count group** — Currency0Gold0SigilsMaterials46Herbs0Potions1KeysTimber & ore0Logs0Pla
+- ✅ **home shows every count group** — Currency0Gold0SigilsMaterials46Herbs0Potions0KeysTimber & ore0Logs0Pla
 - ✅ **home summarises the run** — home card present
 - ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 103🔑6💰Unbanked?+100 go
 - ✅ **carried loot is shown before banking** — +100 gold 
@@ -106,7 +106,7 @@ run 2026-12-04 11:47 UTC
 - ✅ **crew cannot work a skill the hero has not levelled** — alchemy + disabled (hero LV 1)
 - ✅ **crew class can be changed** — HerbsBeginnerWitch
 - ✅ **the dash counts workers per action** — 🌿 Pick Herbs2
-- ✅ **unassigning stops that worker** — 28 -> 28
+- ✅ **unassigning stops that worker** — 29 -> 29
 - ✅ **character tab renders the four attributes** — STR 85 · AGI 49 · INT 32 · VIT 56
 - ✅ **character tab renders Attack / Defence / HP / Crit** — atk 237 · def 87 · hp 203 · crit 22%
 - ✅ **every attribute carries a one-line explanation** — notes present
@@ -127,9 +127,12 @@ run 2026-12-04 11:47 UTC
 - ✅ **equipping survives a reload** — atk 255 after reload
 - ✅ **unequipping survives a reload** — atk 237 now, 237 after reload (base 237)
 - ✅ **the phone shows the gear tab without overflow** — 0px
-- ✅ **a boss floor always drops a gear item** — Warden Edge epic T1
-- ✅ **the drop shows up in the gear tab** — EQUIP row present
-- ✅ **drop tier follows depth (floor 5 → T1)** — T1
+- ✅ **combat no longer drops gear** — 0 items in the bag
+- ✅ **workshop lists three trades** — Blacksmith⚔Iron Blade weapon+14 atk · 24 ore (60) · 40 goldF
+- ✅ **forging puts gear in the bag** — 1 item(s)
+- ✅ **the crafted blade carries attack** — +14 atk
+- ✅ **forging spends the materials** — 36 ore left (was 60)
+- ✅ **higher tiers need total level** — Steel Edge locked
 - ✅ **the bag tab lists every unequipped item** — 3 rows
 - ✅ **the bag sorts by tier, deepest first** — T3 → T2 → T1
 - ✅ **rarity colour reaches the row** — epic/rare/common borders
@@ -142,10 +145,10 @@ run 2026-12-04 11:47 UTC
 - ✅ **the sold row disappears** — 2 rows left
 - ✅ **a sale survives a reload** — 2 rows · 139 gold
 - ✅ **EQUIP in the bag applies the item** — atk 237 → 255 (+18)
-- ✅ **an empty bag says how gear drops** — Nothing loose. Win in the Wispwood — every boss floor dr
+- ✅ **an empty bag says where gear comes from** — Nothing loose. Forge gear in the Workshop from ore, fibr
 - ✅ **the phone shows the bag tab without overflow** — 0px
-- ✅ **a full bag shows a 24 / 24 warning** — counter + warning
-- ✅ **a full bag refuses a boss drop** — Bag full (24/24) — sell gear in the Bag tab
+- ✅ **a full bag refuses a crafted item** — 24 -> 24
+- ✅ **the refusal explains itself** — Bag full — sell or equip something
 - ✅ **every skill row carries a thin xp bar** — Forage 12/112px h3 · Alch 0/112px h3 · Delve 0/112px h3
 - ✅ **the sidebar bar shows real progress** — forage fill 11.1% (5 / 45 xp = 11.1%)
 - ✅ **the bar tooltip states level and xp** — Foraging · LV 1 · 5 / 45 xp
@@ -168,7 +171,7 @@ run 2026-12-04 11:47 UTC
 - ✅ **tapping an attribute shows its help on the phone** — Vitality — hit points and survival. HP = @63..327
 - ✅ **a second tap closes the phone tip** — closed on second tap
 - ✅ **README.md documents the systems and the build** — skipped — https://hexforge.luministudio.my serves the app shell for .md (checked on the deploy URL)
-- ✅ **production serves the current build** — var BUILD = "0.22.0"
+- ✅ **production serves the current build** — var BUILD = "0.23.0"
 - ✅ **no console or page errors** — none
 
 ## Look at these

@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-04T11:47:19.826Z",
+  "when": "2026-12-04T12:59:29.930Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Rook"
+      "detail": "Bram"
     },
     {
       "name": "the hero box shows the new hero",
@@ -261,7 +261,7 @@
     {
       "name": "each action carries a crew counter",
       "ok": true,
-      "detail": "2 counters"
+      "detail": "3 counters"
     },
     {
       "name": "plus assigns a worker to that action",
@@ -351,7 +351,7 @@
     {
       "name": "home shows every count group",
       "ok": true,
-      "detail": "Currency0Gold0SigilsMaterials46Herbs0Potions1KeysTimber & ore0Logs0Pla"
+      "detail": "Currency0Gold0SigilsMaterials46Herbs0Potions0KeysTimber & ore0Logs0Pla"
     },
     {
       "name": "home summarises the run",
@@ -511,7 +511,7 @@
     {
       "name": "unassigning stops that worker",
       "ok": true,
-      "detail": "28 -> 28"
+      "detail": "29 -> 29"
     },
     {
       "name": "character tab renders the four attributes",
@@ -614,19 +614,34 @@
       "detail": "0px"
     },
     {
-      "name": "a boss floor always drops a gear item",
+      "name": "combat no longer drops gear",
       "ok": true,
-      "detail": "Warden Edge epic T1"
+      "detail": "0 items in the bag"
     },
     {
-      "name": "the drop shows up in the gear tab",
+      "name": "workshop lists three trades",
       "ok": true,
-      "detail": "EQUIP row present"
+      "detail": "Blacksmith⚔Iron Blade weapon+14 atk · 24 ore (60) · 40 goldF"
     },
     {
-      "name": "drop tier follows depth (floor 5 → T1)",
+      "name": "forging puts gear in the bag",
       "ok": true,
-      "detail": "T1"
+      "detail": "1 item(s)"
+    },
+    {
+      "name": "the crafted blade carries attack",
+      "ok": true,
+      "detail": "+14 atk"
+    },
+    {
+      "name": "forging spends the materials",
+      "ok": true,
+      "detail": "36 ore left (was 60)"
+    },
+    {
+      "name": "higher tiers need total level",
+      "ok": true,
+      "detail": "Steel Edge locked"
     },
     {
       "name": "the bag tab lists every unequipped item",
@@ -689,9 +704,9 @@
       "detail": "atk 237 → 255 (+18)"
     },
     {
-      "name": "an empty bag says how gear drops",
+      "name": "an empty bag says where gear comes from",
       "ok": true,
-      "detail": "Nothing loose. Win in the Wispwood — every boss floor dr"
+      "detail": "Nothing loose. Forge gear in the Workshop from ore, fibr"
     },
     {
       "name": "the phone shows the bag tab without overflow",
@@ -699,14 +714,14 @@
       "detail": "0px"
     },
     {
-      "name": "a full bag shows a 24 / 24 warning",
+      "name": "a full bag refuses a crafted item",
       "ok": true,
-      "detail": "counter + warning"
+      "detail": "24 -> 24"
     },
     {
-      "name": "a full bag refuses a boss drop",
+      "name": "the refusal explains itself",
       "ok": true,
-      "detail": "Bag full (24/24) — sell gear in the Bag tab"
+      "detail": "Bag full — sell or equip something"
     },
     {
       "name": "every skill row carries a thin xp bar",
@@ -821,7 +836,7 @@
     {
       "name": "production serves the current build",
       "ok": true,
-      "detail": "var BUILD = \"0.22.0\""
+      "detail": "var BUILD = \"0.23.0\""
     },
     {
       "name": "no console or page errors",

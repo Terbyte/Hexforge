@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = "0.20.0";
+  var BUILD = "0.20.1";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -1100,7 +1100,7 @@
       if (pctEl) pctEl.textContent = '';
       if (skillEl) skillEl.textContent = '';
       if (fill) fill.style.width = '0%';
-      if (actBtn) actBtn.disabled = true;
+      if (actBtn) { actBtn.disabled = true; actBtn.style.display = ''; }
       if (stopBtn) stopBtn.style.display = 'none';
       return;
     }
@@ -1116,7 +1116,7 @@
         fill.style.width = (pct * 100).toFixed(1) + '%';
         fill.style.background = 'linear-gradient(90deg,#4fbf85,' + SKILLS[a.skill].colour + ')';
       }
-      if (actBtn) { actBtn.textContent = '■'; actBtn.disabled = true; }
+      if (actBtn) actBtn.style.display = 'none';   // one control only while running
       if (stopBtn) stopBtn.style.display = '';
     } else {
       var lastA = ch.last ? actionById(ch.last) : null;
@@ -1125,7 +1125,7 @@
       if (skillEl) skillEl.textContent = 'TOTAL LV ' + totalLevel(ch);
       if (fill) { fill.style.width = '0%'; fill.parentNode.classList.add('idle'); }
       var canResume = !!lastA && ch.skills[lastA.skill].lvl >= lastA.lvl && (!lastA.cost || canPay(lastA.cost));
-      if (actBtn) { actBtn.textContent = '▶'; actBtn.disabled = !canResume; }
+      if (actBtn) { actBtn.textContent = '▶'; actBtn.disabled = !canResume; actBtn.style.display = ''; }
       if (stopBtn) stopBtn.style.display = 'none';
     }
 
@@ -2268,7 +2268,7 @@
   }
 
   function wireDev() {
-    $('btnReset').onclick = openDev;
+    var br = $('btnReset'); if (br) br.onclick = openDev;
     $('devClose').onclick = function () { $('devPanel').classList.remove('show'); };
     $('devReset').onclick = function () {
       if (!confirm('Reset all progress? This cannot be undone.')) return;

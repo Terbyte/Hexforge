@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-04T07:23:11.654Z",
+  "when": "2026-12-04T07:36:10.870Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Vesper"
+      "detail": "Rook"
     },
     {
       "name": "the hero box shows the new hero",
@@ -86,7 +86,7 @@
     {
       "name": "crew tiles name their class",
       "ok": true,
-      "detail": "WrenBeginnerresting"
+      "detail": "FennBeginnerresting"
     },
     {
       "name": "crew count updates",
@@ -246,7 +246,7 @@
     {
       "name": "crew tile has a live progress bar",
       "ok": true,
-      "detail": "1%"
+      "detail": "4%"
     },
     {
       "name": "action button says RUN",
@@ -616,7 +616,7 @@
     {
       "name": "a boss floor always drops a gear item",
       "ok": true,
-      "detail": "Aegis Mail common T1"
+      "detail": "Bastion Blade common T1"
     },
     {
       "name": "the drop shows up in the gear tab",
@@ -821,7 +821,7 @@
     {
       "name": "production serves the current build",
       "ok": true,
-      "detail": "var BUILD = \"0.20.0\""
+      "detail": "var BUILD = \"0.20.1\""
     },
     {
       "name": "no console or page errors",

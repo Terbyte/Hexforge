@@ -30,6 +30,15 @@ async function wallet(page) {
 }
 
 (async () => {
+async function openMenuSettings(pg) {
+  if (await pg.locator('#devPanel.show').count()) return;
+  await pg.evaluate(() => document.getElementById('drawer').classList.add('show'));
+  await pg.waitForTimeout(220);
+  await pg.click('#dSettings');
+  await pg.waitForSelector('#devPanel.show');
+  await pg.waitForTimeout(200);
+}
+
 async function openSheet(pg, tab) {
   if (!(await pg.locator('#sheetPanel.show').count())) {
     await pg.click('#btnMenu');
@@ -422,7 +431,7 @@ async function goTab(pg, name) {
         await badge.textContent());
 
   // dev panel: speed x10 shortens a 6s cycle to 0.6s
-  await p8.click('#btnReset');
+  await openMenuSettings(p8);
   await p8.waitForSelector('#devPanel.show');
   check('developer panel opens', await p8.locator('#devPanel.show').count() === 1, 'open');
   await p8.locator('#devSpeed button[data-sp="10"]').click();
@@ -1220,7 +1229,7 @@ async function goTab(pg, name) {
 
   // f. the shipped build stamp is the one in the code
   const prodBuild = await (await fetch(BASE + '/game.js')).text().catch(() => '');
-  check('production serves the current build', /var BUILD = "0\.20\.0"/.test(prodBuild),
+  check('production serves the current build', /var BUILD = "0\.20\.1"/.test(prodBuild),
     (prodBuild.match(/var BUILD = "[^"]*"/) || ['no BUILD line'])[0]);
 
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');

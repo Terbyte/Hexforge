@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
 **PASS** · 165/165 checks · https://hexforge.luministudio.my
-run 2026-12-04 11:30 UTC
+run 2026-12-04 11:47 UTC
 
 ## What was proven by playing it
 
@@ -12,20 +12,19 @@ run 2026-12-04 11:30 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Nyx
+- ✅ **random name button fills the field** — Rook
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner · TOTAL LV 3
-- ✅ **roster is empty until crew are hired** — 0 crew
+- ✅ **no crew before hiring** — 0 / 15 crew
 - ✅ **crew slots start at 15** — 0 / 15 crew
 - ✅ **hire asks for a quantity, not a name** — qty 1
 - ✅ **quick pick sets the quantity** — 5
 - ✅ **minus steps the quantity down** — 4
-- ✅ **hired crew appear in the roster** — 4
-- ✅ **crew tiles name their class** — MiraBeginnerresting
+- ✅ **hired crew are counted** — 4 / 15 crew
+- ✅ **the crew dash summarises them** — 0 working · 4 freeNobody assigned — use + on an action.
 - ✅ **crew count updates** — 4 / 15 crew
-- ✅ **crew tiles are read-only** — no sheet opens
-- ✅ **crew tiles carry a background bar** — 4 bars
-- ✅ **hero sits in the right rail** — hero on the right
+- ✅ **the hero card is off the main screen** — hero hidden
+- ✅ **total level rides in the ribbon** — LV 3
 - ✅ **menu button opens the drawer** — drawer open
 - ✅ **menu navigates and closes** — shop open, drawer closed
 - ✅ **share card is declared** — og:image present
@@ -51,21 +50,20 @@ run 2026-12-04 11:30 UTC
 - ✅ **rig updates to 10h / 70%** — 🛠Current rig10h offline · 70% efficiency◆ 40
 - ✅ **upgraded cap is used by the claim** — Pick Herbs · away 11h 0m · ran at 70% · cap 10h
 - ✅ **upgraded efficiency pays out** — +8400 (expect 8400)
-- ✅ **roster lists the crew** — 1 tiles
-- ✅ **crew tile says what they work** — RookKnightPick Herbs+1020/hr
-- ✅ **crew tile has a live progress bar** — 1%
+- ✅ **crew summary counts the workers** — 1 working · 0 free🌿 Pick Herbs1
+- ✅ **crew summary names the action** — 1 working · 0 free🌿 Pick Herbs1
 - ✅ **action button says RUN** — RUN
 - ✅ **rows carry no queue controls** — no ADD, no stepper
 - ✅ **crew produce while you were away** — +780 herbs (expect ~780)
-- ✅ **crew listed as read-only tiles** — 1 tiles
+- ✅ **crew dash starts empty** — 0 working
 - ✅ **each action carries a crew counter** — 2 counters
 - ✅ **plus assigns a worker to that action** — count 1
-- ✅ **the worker shows that action** — RookKnightPick Herbs+780/hr
+- ✅ **the crew dash shows that action** — 1 working · 0 free🌿 Pick Herbs1
 - ✅ **minus frees the worker** — count 0
 - ✅ **rows have no stepper** — no stepper
 - ✅ **rows have no ADD button** — no ADD
 - ✅ **there is no queue strip** — no queue
-- ✅ **header names the skill and its level** — TOTAL LV 7
+- ✅ **header names the skill and its level** — FORAGING LV 5
 - ✅ **header carries an xp bar** — xpbar
 - ✅ **header stays pinned while scrolling** — bar top 0px at scrollY 420
 - ✅ **no circular ring left in the card** — svg.ring=0
@@ -74,8 +72,10 @@ run 2026-12-04 11:30 UTC
 - ✅ **developer panel opens** — open
 - ✅ **speed x10 really accelerates the loop** — +4 herbs in 1.3s (x1 would be 0)
 - ✅ **the action card is gone** — no card
-- ✅ **middle shows categorised counts** — Currency0Gold0SigilsMaterials44Herbs0Potions0KeysTimber & or
-- ✅ **counts list the inventory** — Currency0Gold0SigilsMaterials44Herbs0Potions0KeysTimber & ore0Logs0Planks0Ore
+- ✅ **a skill tab keeps only currency on top** — Currency0Gold0Sigils
+- ✅ **currency shows gold and sigils** — Currency0Gold0Sigils
+- ✅ **home shows every count group** — Currency0Gold0SigilsMaterials46Herbs0Potions1KeysTimber & ore0Logs0Pla
+- ✅ **home summarises the run** — home card present
 - ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 103🔑6💰Unbanked?+100 go
 - ✅ **carried loot is shown before banking** — +100 gold 
 - ✅ **BANK moves the pile into the wallet** — gold=100
@@ -97,16 +97,16 @@ run 2026-12-04 11:30 UTC
 - ✅ **patrol action exists for knights** — patrol row present
 - ✅ **crew tab shows the hero row** — hero row
 - ✅ **hero box names the hero** — Maeve
-- ✅ **hero is not listed among the crew** — 2
+- ✅ **hero is not counted as crew** — 2 / 15 crew
 - ✅ **crew start unassigned** — 0 of 2
-- ✅ **a worker assigned by + produces while you play** — 2 -> 9
+- ✅ **a worker assigned by + produces while you play** — 1 -> 9
 - ✅ **two workers can share one action** — count 2
 - ✅ **two workers show a shared line** — 2 of 2 working 
-- ✅ **working crew are marked in the list** — 2
+- ✅ **the dash counts both workers** — 2 working · 0 free🌿 Pick Herbs2
 - ✅ **crew cannot work a skill the hero has not levelled** — alchemy + disabled (hero LV 1)
 - ✅ **crew class can be changed** — HerbsBeginnerWitch
-- ✅ **per-hour rate is shown per worker** — +1020/hr | +714/hr
-- ✅ **unassigning stops that worker** — 29 -> 29
+- ✅ **the dash counts workers per action** — 🌿 Pick Herbs2
+- ✅ **unassigning stops that worker** — 28 -> 28
 - ✅ **character tab renders the four attributes** — STR 85 · AGI 49 · INT 32 · VIT 56
 - ✅ **character tab renders Attack / Defence / HP / Crit** — atk 237 · def 87 · hp 203 · crit 22%
 - ✅ **every attribute carries a one-line explanation** — notes present
@@ -127,7 +127,7 @@ run 2026-12-04 11:30 UTC
 - ✅ **equipping survives a reload** — atk 255 after reload
 - ✅ **unequipping survives a reload** — atk 237 now, 237 after reload (base 237)
 - ✅ **the phone shows the gear tab without overflow** — 0px
-- ✅ **a boss floor always drops a gear item** — Ironsworn common T1
+- ✅ **a boss floor always drops a gear item** — Warden Edge epic T1
 - ✅ **the drop shows up in the gear tab** — EQUIP row present
 - ✅ **drop tier follows depth (floor 5 → T1)** — T1
 - ✅ **the bag tab lists every unequipped item** — 3 rows
@@ -164,11 +164,11 @@ run 2026-12-04 11:30 UTC
 - ✅ **tapping each sheet tab really switches the panel** — char ok/0px · gear ok/0px · bag ok/0px
 - ✅ **390px: scrollWidth equals innerWidth** — 390 vs 390
 - ✅ **phone hides the tab strip** — side nav display none
-- ✅ **menu lists the sections with levels** —  Menu× Skills 🌿 Foraging LV 4 🪓 Woodcutting LV 1 ⚗️ Al
+- ✅ **menu lists the sections with levels** —  Menu× 🏠 Home Skills 🌿 Foraging LV 4 🪓 Woodcutting LV
 - ✅ **tapping an attribute shows its help on the phone** — Vitality — hit points and survival. HP = @63..327
 - ✅ **a second tap closes the phone tip** — closed on second tap
 - ✅ **README.md documents the systems and the build** — skipped — https://hexforge.luministudio.my serves the app shell for .md (checked on the deploy URL)
-- ✅ **production serves the current build** — var BUILD = "0.21.0"
+- ✅ **production serves the current build** — var BUILD = "0.22.0"
 - ✅ **no console or page errors** — none
 
 ## Look at these

@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = "0.21.0";
+  var BUILD = "0.22.0";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -185,7 +185,7 @@
     { id: 'patrol',  skill: 'delve',  name: 'Patrol Road',   icon: '🚩', sec: 15, lvl: 3, give: { gold: 14 } }
   ];
 
-  var TABS = ['forage', 'wood', 'alch', 'craft', 'mine', 'delve', 'sell', 'crew', 'tasks', 'shop'];
+  var TABS = ['home', 'forage', 'wood', 'alch', 'craft', 'mine', 'delve', 'sell', 'crew', 'tasks', 'shop'];
   var CREW_BASE_SLOTS = 15;
   var CREW_SLOT_PRICE = 120;
 
@@ -241,7 +241,7 @@
       rig: 0,
       speed: 1,
       tasks: { list: [], next: Date.now() + TASK_REFRESH_MS },
-      tab: 'forage'
+      tab: 'home'
     };
   }
   var S = blankState();
@@ -1030,37 +1030,27 @@
   }
 
   function renderRoster() {
-    var box = $('roster');
-    if (!box) return;
+    var dash = $('crewdash');
+    if (!dash) return;
     var crew = [];
     S.chars.forEach(function (c, i) { if (i !== S.active) crew.push({ c: c, i: i }); });
 
-    var sig = crew.map(function (o) {
-      return o.c.name + o.c.clsKey + (o.c.crew || '-');
-    }).join('|') + '|' + crew.length + '|' + S.crewSlots;
-    if (box.dataset.sig !== sig) {
-      box.dataset.sig = sig;
-      box.innerHTML = '';
-      crew.forEach(function (o) {
-        var d = document.createElement('div');
-        d.className = 'rost' + (o.c.crew ? ' working' : '') + ' crewtile';
-        d.innerHTML =
-          '<div class="ctop"><i class="cico">' + artImg(o.c.clsKey, o.c.icon, 'tiny') + '</i>' +
-            '<b>' + o.c.name + '</b><em>' + o.c.cls + '</em></div>' +
-          '<div class="cprog"><i data-bar="' + o.i + '"></i></div>' +
-          '<div class="cmeta"><span data-what="' + o.i + '">' +
-            (o.c.crew && actionById(o.c.crew) ? actionById(o.c.crew).name : 'resting') + '</span>' +
-            '<span data-rate="' + o.i + '"></span></div>';
-        box.appendChild(d);
+    var byAction = {};
+    crew.forEach(function (o) { if (o.c.crew) byAction[o.c.crew] = (byAction[o.c.crew] || 0) + 1; });
+    var working = crew.filter(function (o) { return !!o.c.crew; }).length;
+
+    var sig = JSON.stringify(byAction) + '|' + working + '|' + crew.length + '|' + S.crewSlots;
+    if (dash.dataset.sig !== sig) {
+      dash.dataset.sig = sig;
+      var lines = '';
+      Object.keys(byAction).forEach(function (id) {
+        var a = actionById(id); if (!a) return;
+        lines += '<div class="cdrow"><span>' + a.icon + ' ' + a.name + '</span><b>' + byAction[id] + '</b></div>';
       });
-      if (!crew.length) {
-        var em = document.createElement('p');
-        em.className = 'rail-note';
-        em.textContent = 'No crew yet — press HIRE.';
-        box.appendChild(em);
-      }
+      dash.innerHTML =
+        '<div class="cdsum"><b>' + working + '</b> working · <b>' + (crew.length - working) + '</b> free</div>' +
+        (lines || '<p class="rail-note">Nobody assigned — use + on an action.</p>');
     }
-    paintCrewBars();
 
     var note = $('crewSlots');
     if (note) {
@@ -1122,7 +1112,8 @@
       var lastA = ch.last ? actionById(ch.last) : null;
       if (nameEl) nameEl.textContent = lastA ? lastA.name : 'Doing nothing…';
       if (pctEl) pctEl.textContent = lastA ? ' · ready' : '';
-      if (skillEl) skillEl.textContent = 'TOTAL LV ' + totalLevel(ch);
+      var cur = SKILLS[S.tab] ? S.tab : 'forage';
+      if (skillEl) skillEl.textContent = SKILLS[cur].name.toUpperCase() + ' LV ' + ch.skills[cur].lvl;
       if (fill) { fill.style.width = '0%'; fill.parentNode.classList.add('idle'); }
       var canResume = !!lastA && ch.skills[lastA.skill].lvl >= lastA.lvl && (!lastA.cost || canPay(lastA.cost));
       if (actBtn) { actBtn.textContent = '▶'; actBtn.disabled = !canResume; actBtn.style.display = ''; }
@@ -1625,18 +1616,27 @@
   function renderCounts() {
     var box = $('midCounts');
     if (!box) return;
-    var sig = [have('herb'), have('potion'), have('key'), have('log'), have('plank'), have('ore'), S.gold, S.sigils].join('|');
+    var skillTabs = ['forage', 'wood', 'alch', 'craft', 'mine', 'delve'];
+    var onlyMoney = skillTabs.indexOf(S.tab) >= 0;
+    var sig = [have('herb'), have('potion'), have('key'), have('log'), have('plank'), have('ore'),
+               S.gold, S.sigils, S.tab].join('|');
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
+    box.classList.toggle('slim', onlyMoney);
+
     function cell(art, label, val, cls) {
       return '<div class="cnt ' + (cls || '') + '">' + artImg(art, '') +
         '<div><b>' + fmt(val) + '</b><span>' + label + '</span></div></div>';
     }
-    box.innerHTML =
-      '<div class="cntgroup"><em>Currency</em>' +
+    var money =
+      '<div class="cntgroup money"><em>Currency</em>' +
         cell('gold', 'Gold', S.gold, 'gold') +
         cell('sigil', 'Sigils', S.sigils, 'sig') +
-      '</div>' +
+      '</div>';
+
+    if (onlyMoney) { box.innerHTML = money; return; }
+
+    box.innerHTML = money +
       '<div class="cntgroup"><em>Materials</em>' +
         cell('herb', 'Herbs', have('herb')) +
         cell('potion', 'Potions', have('potion')) +
@@ -1647,6 +1647,44 @@
         cell('plank', 'Planks', have('plank')) +
         cell('ore', 'Ore', have('ore')) +
       '</div>';
+  }
+
+  function renderHome() {
+    var panel = $('panelHome');
+    if (!panel) return;
+    var ch = cm();
+    if (!ch) return;
+    var crew = S.chars.length - 1;
+    var working = 0;
+    S.chars.forEach(function (c, i) { if (i !== S.active && c.crew) working++; });
+    var act = ch.act ? actionById(ch.act.id) : null;
+
+    var sig = [ch.name, totalLevel(ch), crew, working, act ? act.id : '-', S.gold, S.sigils].join('|');
+    if (panel.dataset.sig === sig) return;
+    panel.dataset.sig = sig;
+
+    panel.innerHTML =
+      '<div class="homecard">' +
+        '<div class="hh"><b>' + ch.name + '</b><span>' + (CLASSES[ch.clsKey] || CLASSES.beginner).name +
+          ' · total level ' + totalLevel(ch) + '</span></div>' +
+        '<div class="hrow"><span>Now</span><b>' + (act ? act.icon + ' ' + act.name : 'idle') + '</b></div>' +
+        '<div class="hrow"><span>Crew</span><b>' + working + ' working · ' + (crew - working) + ' free of ' + S.crewSlots + '</b></div>' +
+        '<div class="hrow"><span>Purse</span><b>🪙 ' + fmt(S.gold) + ' · ◆ ' + fmt(S.sigils) + '</b></div>' +
+      '</div>' +
+      '<div class="homecard"><div class="hh"><b>Jump in</b><span>pick a skill or the shop</span></div>' +
+        '<div class="hquick">' +
+          '<button class="hq" data-go="forage">🌿 Forage</button>' +
+          '<button class="hq" data-go="wood">🪓 Chop</button>' +
+          '<button class="hq" data-go="mine">⛏️ Mine</button>' +
+          '<button class="hq" data-go="crew">👥 Crew</button>' +
+          '<button class="hq" data-go="shop">🏪 Shop</button>' +
+          '<button class="hq" data-go="tasks">📜 Contracts</button>' +
+        '</div>' +
+      '</div>';
+
+    Array.prototype.forEach.call(panel.querySelectorAll('.hq'), function (b) {
+      b.onclick = function () { S.tab = b.dataset.go; save(); render(); };
+    });
   }
 
   // ---- help tooltips: hover on a mouse, tap on a phone. One floating node, delegated ----
@@ -2076,6 +2114,8 @@
 
   function renderWallet() {
     var g = $('wGold'); if (g) g.textContent = fmt(S.gold);
+    var lv = $('wLevel');
+    if (lv) lv.textContent = cm() ? totalLevel(cm()) : '0';
     // hidden read-outs so the counts stay queryable without cluttering the ribbon
     var h = $('wHerb'), pt = $('wPot'), sg = $('wSig');
     if (h) h.textContent = fmt(have('herb'));
@@ -2099,6 +2139,7 @@
     renderTasks();
     renderShop();
     renderDelve();
+    renderHome();
     renderCrew();
     paintCrewBars();
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {

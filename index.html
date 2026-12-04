@@ -15,7 +15,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=0.21.0">
+<link rel="stylesheet" href="style.css?v=0.22.0">
 <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -45,6 +45,7 @@
     </div>
 
     <div class="wallet">
+      <span class="chip lvlchip" title="Total level"><em>LV</em><b id="wLevel">1</b></span>
       <span class="chip gold"><img class="ico chipico" src="art/t_m_gold.webp" alt=""><b id="wGold">0</b></span>
       <span class="wmirror" aria-hidden="true"><b id="wHerb">0</b><b id="wPot">0</b><b id="wSig">0</b></span>
     </div>
@@ -59,10 +60,12 @@
 
     <aside class="side" id="side">
       <div class="rail-sec">Crew <span class="railmoney" id="railMoney">🪙 0 · ◆ 0</span> <button class="hire" id="hireBtn">+ HIRE</button></div>
-      <div class="rail-chars" id="roster"></div>
+      <div class="crewdash" id="crewdash"></div>
       <p class="rail-note" id="crewSlots"></p>
+      <div class="rail-chars hidden" id="roster"></div>
 
       <div class="side-nav" id="sideNav">
+        <button class="tab" data-tab="home"><span class="tic">🏠</span><span class="tname">Home</span></button>
         <div class="side-sec">Skills</div>
         <button class="tab skill-tab" data-tab="forage" title="Foraging — pick herbs. Herbs sell, brew potions and drop dungeon keys.">
           <span class="tic">🌿</span>
@@ -110,7 +113,8 @@
     <main class="main">
       <section class="counts" id="midCounts"></section>
 
-      <div class="panel" id="panelForage"></div>
+      <div class="panel" id="panelHome"></div>
+      <div class="panel hidden" id="panelForage"></div>
       <div class="panel hidden" id="panelWood"></div>
       <div class="panel hidden" id="panelAlch"></div>
       <div class="panel hidden" id="panelCraft"></div>
@@ -124,8 +128,8 @@
       <p class="hint" id="hint">Pick an action. Crew keep working while you are away.</p>
     </main>
 
-    <aside class="right" id="right">
-      <div class="herobox" id="heroBox">
+    <aside class="right hidden" id="right">
+      <div class="herobox hidden" id="heroBox">
         <div class="hport" id="heroArt"></div>
         <div class="hinfo">
           <b id="heroName">—</b>
@@ -134,8 +138,6 @@
           <div class="hstats" id="heroStats"></div>
         </div>
       </div>
-
-      <p class="rail-note">Character, gear, bag and inventory live in the menu (☰).</p>
     </aside>
 
   </div>
@@ -280,6 +282,7 @@
 <div class="drawer" id="drawer" aria-hidden="true">
   <div class="drawer-in">
     <div class="dhead"><span>Menu</span><button id="drawerClose" aria-label="Close">×</button></div>
+    <button class="dtab" data-tab="home">🏠 Home</button>
     <div class="dsec">Skills</div>
     <button class="dtab" data-tab="forage">🌿 Foraging <em data-lv="forage">LV 1</em></button>
     <button class="dtab" data-tab="wood">🪓 Woodcutting <em data-lv="wood">LV 1</em></button>
@@ -317,6 +320,6 @@
     });
   }
 </script>
-<script src="game.js?v=0.21.0"></script>
+<script src="game.js?v=0.22.0"></script>
 </body>
 </html>

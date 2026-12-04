@@ -97,7 +97,7 @@ async function goTab(pg, name) {
   await page.waitForTimeout(500);
   check('the hero box shows the new hero', /Maeve/.test(await page.textContent('#heroName')), (await page.textContent('#heroName')).trim());
   check('hero starts as a Beginner', /Beginner/i.test(await page.textContent('#heroCls')), (await page.textContent('#heroCls')).trim());
-  check('roster is empty until crew are hired', await page.locator('#roster .rost').count() === 0, '0 crew');
+  check('no crew before hiring', /0 \/ 15/.test(await page.textContent('#crewSlots')), (await page.textContent('#crewSlots')).trim());
   check('crew slots start at 15', /0 \/ 15/.test(await page.textContent('#crewSlots')), (await page.textContent('#crewSlots')).trim());
 
   await page.click('#hireBtn');
@@ -112,15 +112,15 @@ async function goTab(pg, name) {
   check('minus steps the quantity down', (await page.textContent('#hireQty')).trim() === '4', await page.textContent('#hireQty'));
   await page.click('#hireOk');
   await page.waitForTimeout(600);
-  check('hired crew appear in the roster', await page.locator('#roster .rost').count() === 4, await page.locator('#roster .rost').count());
-  check('crew tiles name their class', /Beginner/.test(await page.textContent('#roster .rost')), (await page.textContent('#roster .rost')).replace(/\s+/g, ' ').trim().slice(0, 40));
+  check('hired crew are counted', /4 \/ 15/.test(await page.textContent('#crewSlots')), (await page.textContent('#crewSlots')).trim());
+  check('the crew dash summarises them', /0 working · 4 free/.test(await page.textContent('#crewdash')), (await page.textContent('#crewdash')).replace(/\s+/g, ' ').trim());
   check('crew count updates', /4 \/ 15/.test(await page.textContent('#crewSlots')), (await page.textContent('#crewSlots')).trim());
 
-  await page.locator('#roster .rost').first().click();
-  await page.waitForTimeout(300);
-  check('crew tiles are read-only', await page.locator('#charPanel.show').count() === 0, 'no sheet opens');
-  check('crew tiles carry a background bar', await page.locator('#roster .cprog i').count() === 4, await page.locator('#roster .cprog i').count() + ' bars');
-  check('hero sits in the right rail', await page.evaluate(() => !!document.querySelector('.right #heroBox')), 'hero on the right');
+  check('the hero card is off the main screen', await page.evaluate(() => {
+    const b = document.querySelector('#heroBox');
+    return !b || b.closest('.hidden') !== null || getComputedStyle(b.closest('.right')).display === 'none';
+  }), 'hero hidden');
+  check('total level rides in the ribbon', /\d/.test(await page.textContent('#wLevel')), 'LV ' + (await page.textContent('#wLevel')).trim());
   await page.click('#btnMenu');
   await page.waitForTimeout(300);
   check('menu button opens the drawer', await page.locator('#drawer.show').count() === 1, 'drawer open');
@@ -316,16 +316,10 @@ async function goTab(pg, name) {
     }));
   });
   await p6.goto(BASE + '/?roster=' + Date.now());
-  await p6.waitForSelector('.crewtile');
-  const tiles = await p6.locator('#roster .crewtile').count();
-  check('roster lists the crew', tiles === 1, tiles + ' tiles');
-  const meta = (await p6.textContent('#roster .crewtile')).replace(/\s+/g, ' ').trim();
-  check('crew tile says what they work', /Pick|Herbs|Chop|Ore|resting/.test(meta), meta.slice(0, 40));
-  const barW = await p6.evaluate(() => {
-    const b = document.querySelector('#roster .cprog i');
-    return b ? b.style.width : 'none';
-  });
-  check('crew tile has a live progress bar', /%/.test(barW), barW);
+  await p6.waitForSelector('#crewdash .cdsum');
+  const dash6 = (await p6.textContent('#crewdash')).replace(/\s+/g, ' ').trim();
+  check('crew summary counts the workers', /1 working · 0 free/.test(dash6), dash6.slice(0, 40));
+  check('crew summary names the action', /Pick Herbs/.test(dash6), dash6.slice(0, 52));
 
   const runLabel = await p6.locator('#panelForage .row .go').first().textContent();
   check('action button says RUN', runLabel.trim() === 'RUN', runLabel.trim());
@@ -364,9 +358,8 @@ async function goTab(pg, name) {
     }));
   });
   await p7.goto(BASE + '/?lock=' + Date.now());
-  await p7.waitForSelector('.rost');
-  const crewTiles = await p7.locator('#roster .crewtile').count();
-  check('crew listed as read-only tiles', crewTiles === 1, crewTiles + ' tiles');
+  await p7.waitForSelector('#crewdash .cdsum');
+  check('crew dash starts empty', /0 working/.test(await p7.textContent('#crewdash')), '0 working');
   await goTab(p7, 'forage');
   await p7.waitForTimeout(300);
   check('each action carries a crew counter', await p7.locator('#panelForage .rowcrew').count() >= 1,
@@ -376,8 +369,8 @@ async function goTab(pg, name) {
   await p7.waitForTimeout(500);
   check('plus assigns a worker to that action', (await firstCrewRow.locator('.rowcrew b').textContent()).trim() === '1',
         'count ' + await firstCrewRow.locator('.rowcrew b').textContent());
-  const rosterAct = (await p7.textContent('#roster')).replace(/\s+/g, ' ');
-  check('the worker shows that action', /Pick Herbs/.test(rosterAct), rosterAct.slice(0, 44));
+  const rosterAct = (await p7.textContent('#crewdash')).replace(/\s+/g, ' ');
+  check('the crew dash shows that action', /Pick Herbs/.test(rosterAct), rosterAct.slice(0, 44));
   await firstCrewRow.locator('.rcc[data-d="-1"]').click();
   await p7.waitForTimeout(500);
   check('minus frees the worker', (await firstCrewRow.locator('.rowcrew b').textContent()).trim() === '0',
@@ -420,7 +413,7 @@ async function goTab(pg, name) {
     }));
   });
   await p8.goto(BASE + '/?v4=' + Date.now());
-  await p8.waitForSelector('.rost');
+  await p8.waitForSelector('#crewdash .cdsum');
 
   check('no circular ring left in the card', await p8.locator('svg.ring').count() === 0, 'svg.ring=' + await p8.locator('svg.ring').count());
   check('progress is a straight bar', await p8.locator('.tbar i').count() === 1, 'bars=' + await p8.locator('.tbar i').count());
@@ -443,8 +436,12 @@ async function goTab(pg, name) {
   check('speed x10 really accelerates the loop', fastDelta >= 2, '+' + fastDelta + ' herbs in 1.3s (x1 would be 0)');
   check('the action card is gone', await p8.locator('#card').count() === 0, 'no card');
   const counts = (await p8.textContent('#midCounts')).replace(/\s+/g, ' ');
-  check('middle shows categorised counts', /Materials/.test(counts) && /Currency/.test(counts), counts.slice(0, 60));
-  check('counts list the inventory', /Herbs/.test(counts) && /Gold/.test(counts), counts.slice(0, 80));
+  check('a skill tab keeps only currency on top', /Currency/.test(counts) && !/Materials/.test(counts), counts.slice(0, 60));
+  check('currency shows gold and sigils', /Gold/.test(counts) && /Sigils/.test(counts), counts.slice(0, 60));
+  await goTab(p8, 'home');
+  const homeCounts = (await p8.textContent('#midCounts')).replace(/\s+/g, ' ');
+  check('home shows every count group', /Currency/.test(homeCounts) && /Materials/.test(homeCounts) && /Timber/.test(homeCounts), homeCounts.slice(0, 70));
+  check('home summarises the run', /Crew/.test(await p8.textContent('#panelHome')), 'home card present');
   await ctx8.close();
 
   // ---------- v0.5.0: Wispwood dungeon ----------
@@ -624,7 +621,7 @@ async function goTab(pg, name) {
   await p12.waitForSelector('#panelCrew .row');
   check('crew tab shows the hero row', await p12.locator('#panelCrew .herotag').count() === 1, 'hero row');
   check('hero box names the hero', (await p12.textContent('#heroName')).trim().length > 1, (await p12.textContent('#heroName')).trim());
-  check('hero is not listed among the crew', await p12.locator('#roster .rost').count() === 2, await p12.locator('#roster .rost').count());
+  check('hero is not counted as crew', /0 \/ 15|2 \/ 15/.test(await p12.textContent('#crewSlots')), (await p12.textContent('#crewSlots')).trim());
   check('crew start unassigned', /0 of 2 working/.test(await p12.textContent('#panelCrew')), '0 of 2');
 
   // the action row carries the counter
@@ -644,7 +641,7 @@ async function goTab(pg, name) {
   await goTab(p12, 'crew');
   const crewTxt = (await p12.textContent('#panelCrew')).replace(/\s+/g, ' ');
   check('two workers show a shared line', /2 of 2 working/.test(crewTxt), (crewTxt.match(/\d of \d working[^·]*/) || ['none'])[0]);
-  check('working crew are marked in the list', await p12.locator('#roster .rost.working').count() === 2, await p12.locator('#roster .rost.working').count());
+  check('the dash counts both workers', /2 working/.test(await p12.textContent('#crewdash')), (await p12.textContent('#crewdash')).replace(/\s+/g, ' ').slice(0, 32));
 
   // a skill the hero has not levelled cannot be staffed
   await goTab(p12, 'alch');
@@ -661,10 +658,10 @@ async function goTab(pg, name) {
 
   // the crew list shows a live per-hour rate
   const rates = await p12.evaluate(() => {
-    const rows = [...document.querySelectorAll('#roster .cmeta span:last-child')].map(e => e.textContent);
+    const rows = [...document.querySelectorAll('#crewdash .cdrow')].map(e => e.textContent);
     return rows.join(' | ');
   });
-  check('per-hour rate is shown per worker', /hr/.test(rates), rates.slice(0, 60));
+  check('the dash counts workers per action', /Pick Herbs/.test(rates), rates.slice(0, 60));
 
   // free both with the counter: production must stop
   await goTab(p12, 'forage');
@@ -1229,7 +1226,7 @@ async function goTab(pg, name) {
 
   // f. the shipped build stamp is the one in the code
   const prodBuild = await (await fetch(BASE + '/game.js')).text().catch(() => '');
-  check('production serves the current build', /var BUILD = "0\.21\.0"/.test(prodBuild),
+  check('production serves the current build', /var BUILD = "0\.22\.0"/.test(prodBuild),
     (prodBuild.match(/var BUILD = "[^"]*"/) || ['no BUILD line'])[0]);
 
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');

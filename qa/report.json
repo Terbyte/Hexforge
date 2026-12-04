@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-04T11:30:26.110Z",
+  "when": "2026-12-04T11:47:19.826Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Nyx"
+      "detail": "Rook"
     },
     {
       "name": "the hero box shows the new hero",
@@ -54,9 +54,9 @@
       "detail": "Beginner · TOTAL LV 3"
     },
     {
-      "name": "roster is empty until crew are hired",
+      "name": "no crew before hiring",
       "ok": true,
-      "detail": "0 crew"
+      "detail": "0 / 15 crew"
     },
     {
       "name": "crew slots start at 15",
@@ -79,14 +79,14 @@
       "detail": "4"
     },
     {
-      "name": "hired crew appear in the roster",
+      "name": "hired crew are counted",
       "ok": true,
-      "detail": "4"
+      "detail": "4 / 15 crew"
     },
     {
-      "name": "crew tiles name their class",
+      "name": "the crew dash summarises them",
       "ok": true,
-      "detail": "MiraBeginnerresting"
+      "detail": "0 working · 4 freeNobody assigned — use + on an action."
     },
     {
       "name": "crew count updates",
@@ -94,19 +94,14 @@
       "detail": "4 / 15 crew"
     },
     {
-      "name": "crew tiles are read-only",
+      "name": "the hero card is off the main screen",
       "ok": true,
-      "detail": "no sheet opens"
+      "detail": "hero hidden"
     },
     {
-      "name": "crew tiles carry a background bar",
+      "name": "total level rides in the ribbon",
       "ok": true,
-      "detail": "4 bars"
-    },
-    {
-      "name": "hero sits in the right rail",
-      "ok": true,
-      "detail": "hero on the right"
+      "detail": "LV 3"
     },
     {
       "name": "menu button opens the drawer",
@@ -234,19 +229,14 @@
       "detail": "+8400 (expect 8400)"
     },
     {
-      "name": "roster lists the crew",
+      "name": "crew summary counts the workers",
       "ok": true,
-      "detail": "1 tiles"
+      "detail": "1 working · 0 free🌿 Pick Herbs1"
     },
     {
-      "name": "crew tile says what they work",
+      "name": "crew summary names the action",
       "ok": true,
-      "detail": "RookKnightPick Herbs+1020/hr"
-    },
-    {
-      "name": "crew tile has a live progress bar",
-      "ok": true,
-      "detail": "1%"
+      "detail": "1 working · 0 free🌿 Pick Herbs1"
     },
     {
       "name": "action button says RUN",
@@ -264,9 +254,9 @@
       "detail": "+780 herbs (expect ~780)"
     },
     {
-      "name": "crew listed as read-only tiles",
+      "name": "crew dash starts empty",
       "ok": true,
-      "detail": "1 tiles"
+      "detail": "0 working"
     },
     {
       "name": "each action carries a crew counter",
@@ -279,9 +269,9 @@
       "detail": "count 1"
     },
     {
-      "name": "the worker shows that action",
+      "name": "the crew dash shows that action",
       "ok": true,
-      "detail": "RookKnightPick Herbs+780/hr"
+      "detail": "1 working · 0 free🌿 Pick Herbs1"
     },
     {
       "name": "minus frees the worker",
@@ -306,7 +296,7 @@
     {
       "name": "header names the skill and its level",
       "ok": true,
-      "detail": "TOTAL LV 7"
+      "detail": "FORAGING LV 5"
     },
     {
       "name": "header carries an xp bar",
@@ -349,14 +339,24 @@
       "detail": "no card"
     },
     {
-      "name": "middle shows categorised counts",
+      "name": "a skill tab keeps only currency on top",
       "ok": true,
-      "detail": "Currency0Gold0SigilsMaterials44Herbs0Potions0KeysTimber & or"
+      "detail": "Currency0Gold0Sigils"
     },
     {
-      "name": "counts list the inventory",
+      "name": "currency shows gold and sigils",
       "ok": true,
-      "detail": "Currency0Gold0SigilsMaterials44Herbs0Potions0KeysTimber & ore0Logs0Planks0Ore"
+      "detail": "Currency0Gold0Sigils"
+    },
+    {
+      "name": "home shows every count group",
+      "ok": true,
+      "detail": "Currency0Gold0SigilsMaterials46Herbs0Potions1KeysTimber & ore0Logs0Pla"
+    },
+    {
+      "name": "home summarises the run",
+      "ok": true,
+      "detail": "home card present"
     },
     {
       "name": "delve tab shows keys, floor and win chance",
@@ -464,9 +464,9 @@
       "detail": "Maeve"
     },
     {
-      "name": "hero is not listed among the crew",
+      "name": "hero is not counted as crew",
       "ok": true,
-      "detail": "2"
+      "detail": "2 / 15 crew"
     },
     {
       "name": "crew start unassigned",
@@ -476,7 +476,7 @@
     {
       "name": "a worker assigned by + produces while you play",
       "ok": true,
-      "detail": "2 -> 9"
+      "detail": "1 -> 9"
     },
     {
       "name": "two workers can share one action",
@@ -489,9 +489,9 @@
       "detail": "2 of 2 working "
     },
     {
-      "name": "working crew are marked in the list",
+      "name": "the dash counts both workers",
       "ok": true,
-      "detail": "2"
+      "detail": "2 working · 0 free🌿 Pick Herbs2"
     },
     {
       "name": "crew cannot work a skill the hero has not levelled",
@@ -504,14 +504,14 @@
       "detail": "HerbsBeginnerWitch"
     },
     {
-      "name": "per-hour rate is shown per worker",
+      "name": "the dash counts workers per action",
       "ok": true,
-      "detail": "+1020/hr | +714/hr"
+      "detail": "🌿 Pick Herbs2"
     },
     {
       "name": "unassigning stops that worker",
       "ok": true,
-      "detail": "29 -> 29"
+      "detail": "28 -> 28"
     },
     {
       "name": "character tab renders the four attributes",
@@ -616,7 +616,7 @@
     {
       "name": "a boss floor always drops a gear item",
       "ok": true,
-      "detail": "Ironsworn common T1"
+      "detail": "Warden Edge epic T1"
     },
     {
       "name": "the drop shows up in the gear tab",
@@ -801,7 +801,7 @@
     {
       "name": "menu lists the sections with levels",
       "ok": true,
-      "detail": " Menu× Skills 🌿 Foraging LV 4 🪓 Woodcutting LV 1 ⚗️ Al"
+      "detail": " Menu× 🏠 Home Skills 🌿 Foraging LV 4 🪓 Woodcutting LV"
     },
     {
       "name": "tapping an attribute shows its help on the phone",
@@ -821,7 +821,7 @@
     {
       "name": "production serves the current build",
       "ok": true,
-      "detail": "var BUILD = \"0.21.0\""
+      "detail": "var BUILD = \"0.22.0\""
     },
     {
       "name": "no console or page errors",

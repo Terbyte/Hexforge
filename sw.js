@@ -1,5 +1,5 @@
 /* HEXFORGE service worker — cache the shell so the game opens offline */
-var CACHE = 'hexforge-v0.21.0';
+var CACHE = 'hexforge-v0.22.0';
 var ASSETS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png',
               'icon-maskable.png', 'apple-touch-icon.png', 'favicon.svg', 'art/'];
 

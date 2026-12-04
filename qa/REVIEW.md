@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 159/159 checks · https://hexforge.luministudio.my
-run 2026-12-04 05:23 UTC
+**PASS** · 164/164 checks · https://hexforge.luministudio.my
+run 2026-12-04 06:36 UTC
 
 ## What was proven by playing it
 
@@ -12,18 +12,22 @@ run 2026-12-04 05:23 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Mira
+- ✅ **random name button fills the field** — Lys
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner · TOTAL LV 3
 - ✅ **roster is empty until crew are hired** — 0 crew
 - ✅ **crew slots start at 15** — 0 / 15 crew
-- ✅ **hire generates a random crew name** — Thorne
-- ✅ **hired crew appears in the roster** — 1
-- ✅ **crew tile names its class** — RookBeginnerresting
-- ✅ **crew count updates** — 1 / 15 crew
+- ✅ **hire asks for a quantity, not a name** — qty 1
+- ✅ **quick pick sets the quantity** — 5
+- ✅ **minus steps the quantity down** — 4
+- ✅ **hired crew appear in the roster** — 4
+- ✅ **crew tiles name their class** — KestrelBeginnerresting
+- ✅ **crew count updates** — 4 / 15 crew
 - ✅ **crew tiles are read-only** — no sheet opens
-- ✅ **crew tile carries a background bar** — bar present
+- ✅ **crew tiles carry a background bar** — 4 bars
 - ✅ **hero sits in the right rail** — hero on the right
+- ✅ **menu button opens the drawer** — drawer open
+- ✅ **menu navigates and closes** — shop open, drawer closed
 - ✅ **share card is declared** — og:image present
 - ✅ **service worker registers (installable)** — registered
 - ✅ **wallet starts at zero** — 0
@@ -95,13 +99,13 @@ run 2026-12-04 05:23 UTC
 - ✅ **hero box names the hero** — Maeve
 - ✅ **hero is not listed among the crew** — 2
 - ✅ **crew start unassigned** — 0 of 2
-- ✅ **a worker assigned by + produces while you play** — 2 -> 8
+- ✅ **a worker assigned by + produces while you play** — 1 -> 9
 - ✅ **two workers show a shared line** — 2 of 2 working 
 - ✅ **working crew are marked in the list** — 2
 - ✅ **crew cannot work a skill the hero has not levelled** — alchemy locked (hero LV 1)
 - ✅ **crew class can be changed** — RookBeginnerWitchKnightRangerMageWrenBeginnerWitch
 - ✅ **per-hour rate is shown per worker** — +1020/hr | +714/hr
-- ✅ **unassigning stops that worker** — 17 -> 17
+- ✅ **unassigning stops that worker** — 19 -> 19
 - ✅ **character tab renders the four attributes** — STR 83 · AGI 48 · INT 31 · VIT 55
 - ✅ **character tab renders Attack / Defence / HP / Crit** — atk 231 · def 85 · hp 200 · crit 21%
 - ✅ **every attribute carries a one-line explanation** — notes present
@@ -122,7 +126,7 @@ run 2026-12-04 05:23 UTC
 - ✅ **equipping survives a reload** — atk 249 after reload
 - ✅ **unequipping survives a reload** — atk 231 now, 231 after reload (base 231)
 - ✅ **the phone shows the gear tab without overflow** — 0px
-- ✅ **a boss floor always drops a gear item** — Oath Token common T1
+- ✅ **a boss floor always drops a gear item** — Ironsworn common T1
 - ✅ **the drop shows up in the gear tab** — EQUIP row present
 - ✅ **drop tier follows depth (floor 5 → T1)** — T1
 - ✅ **the bag tab lists every unequipped item** — 3 rows
@@ -158,11 +162,12 @@ run 2026-12-04 05:23 UTC
 - ✅ **the four rail tabs share one row** — 175,175,175,175
 - ✅ **tapping each rail tab really switches the card** — char ok/0px · gear ok/0px · bag ok/0px
 - ✅ **390px: scrollWidth equals innerWidth** — 390 vs 390
-- ✅ **the phone strip keeps the xp bars** — 4 / 58px, h3
+- ✅ **phone hides the tab strip** — side nav display none
+- ✅ **menu lists the sections with levels** —  Menu× Skills 🌿 Foraging LV 4 ⚗️ Alchemy LV 2 ⚔️ Combat
 - ✅ **tapping an attribute shows its help on the phone** — Vitality — hit points and survival. HP = @63..327
 - ✅ **a second tap closes the phone tip** — closed on second tap
 - ✅ **README.md documents the systems and the build** — skipped — https://hexforge.luministudio.my serves the app shell for .md (checked on the deploy URL)
-- ✅ **production serves the current build** — var BUILD = "0.18.2"
+- ✅ **production serves the current build** — var BUILD = "0.19.1"
 - ✅ **no console or page errors** — none
 
 ## Look at these

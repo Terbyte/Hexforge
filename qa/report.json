@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-04T05:23:00.104Z",
+  "when": "2026-12-04T06:36:23.637Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Mira"
+      "detail": "Lys"
     },
     {
       "name": "the hero box shows the new hero",
@@ -64,24 +64,34 @@
       "detail": "0 / 15 crew"
     },
     {
-      "name": "hire generates a random crew name",
+      "name": "hire asks for a quantity, not a name",
       "ok": true,
-      "detail": "Thorne"
+      "detail": "qty 1"
     },
     {
-      "name": "hired crew appears in the roster",
+      "name": "quick pick sets the quantity",
       "ok": true,
-      "detail": "1"
+      "detail": "5"
     },
     {
-      "name": "crew tile names its class",
+      "name": "minus steps the quantity down",
       "ok": true,
-      "detail": "RookBeginnerresting"
+      "detail": "4"
+    },
+    {
+      "name": "hired crew appear in the roster",
+      "ok": true,
+      "detail": "4"
+    },
+    {
+      "name": "crew tiles name their class",
+      "ok": true,
+      "detail": "KestrelBeginnerresting"
     },
     {
       "name": "crew count updates",
       "ok": true,
-      "detail": "1 / 15 crew"
+      "detail": "4 / 15 crew"
     },
     {
       "name": "crew tiles are read-only",
@@ -89,14 +99,24 @@
       "detail": "no sheet opens"
     },
     {
-      "name": "crew tile carries a background bar",
+      "name": "crew tiles carry a background bar",
       "ok": true,
-      "detail": "bar present"
+      "detail": "4 bars"
     },
     {
       "name": "hero sits in the right rail",
       "ok": true,
       "detail": "hero on the right"
+    },
+    {
+      "name": "menu button opens the drawer",
+      "ok": true,
+      "detail": "drawer open"
+    },
+    {
+      "name": "menu navigates and closes",
+      "ok": true,
+      "detail": "shop open, drawer closed"
     },
     {
       "name": "share card is declared",
@@ -456,7 +476,7 @@
     {
       "name": "a worker assigned by + produces while you play",
       "ok": true,
-      "detail": "2 -> 8"
+      "detail": "1 -> 9"
     },
     {
       "name": "two workers show a shared line",
@@ -486,7 +506,7 @@
     {
       "name": "unassigning stops that worker",
       "ok": true,
-      "detail": "17 -> 17"
+      "detail": "19 -> 19"
     },
     {
       "name": "character tab renders the four attributes",
@@ -591,7 +611,7 @@
     {
       "name": "a boss floor always drops a gear item",
       "ok": true,
-      "detail": "Oath Token common T1"
+      "detail": "Ironsworn common T1"
     },
     {
       "name": "the drop shows up in the gear tab",
@@ -769,9 +789,14 @@
       "detail": "390 vs 390"
     },
     {
-      "name": "the phone strip keeps the xp bars",
+      "name": "phone hides the tab strip",
       "ok": true,
-      "detail": "4 / 58px, h3"
+      "detail": "side nav display none"
+    },
+    {
+      "name": "menu lists the sections with levels",
+      "ok": true,
+      "detail": " Menu× Skills 🌿 Foraging LV 4 ⚗️ Alchemy LV 2 ⚔️ Combat"
     },
     {
       "name": "tapping an attribute shows its help on the phone",
@@ -791,7 +816,7 @@
     {
       "name": "production serves the current build",
       "ok": true,
-      "detail": "var BUILD = \"0.18.2\""
+      "detail": "var BUILD = \"0.19.1\""
     },
     {
       "name": "no console or page errors",

@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://hexforge.luministudio.my/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='48' font-size='48'>🜏</text></svg>">
-<link rel="stylesheet" href="style.css?v=0.18.2">
+<link rel="stylesheet" href="style.css?v=0.19.1">
 <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -46,6 +46,7 @@
       <span class="chip sig"><img class="ico chipico" src="art/t_m_sigil.webp" alt=""><b id="wSig">0</b></span>
     </div>
     <button class="gear" id="btnReset" title="Settings">⚙</button>
+    <button class="gear menu" id="btnMenu" title="Menu" aria-label="Menu">☰</button>
   </header>
 
   <div class="shell">
@@ -172,12 +173,17 @@
     <div class="moon">👥</div>
     <h2>Hire crew</h2>
     <p class="msub" id="hireSub"></p>
-    <label class="field"><span>Name</span>
-      <div class="nameRow">
-        <input id="hireName" maxlength="14" autocomplete="off">
-        <button id="hireDice" class="dice" title="Random name" aria-label="Random name">🎲</button>
-      </div>
-    </label>
+    <div class="qtyrow">
+      <button class="qbtn" id="hireMinus" aria-label="one fewer">−</button>
+      <b id="hireQty">1</b>
+      <button class="qbtn" id="hirePlus" aria-label="one more">+</button>
+    </div>
+    <div class="quickrow">
+      <button class="qk" data-q="1">1</button>
+      <button class="qk" data-q="5">5</button>
+      <button class="qk" data-q="10">10</button>
+      <button class="qk" data-q="max">MAX</button>
+    </div>
     <button class="btn primary wide" id="hireOk">HIRE</button>
     <button class="btn ghost wide" id="hireCancel">CANCEL</button>
   </div>
@@ -240,6 +246,24 @@
   </div>
 </div>
 
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-in">
+    <div class="dhead"><span>Menu</span><button id="drawerClose" aria-label="Close">×</button></div>
+    <div class="dsec">Skills</div>
+    <button class="dtab" data-tab="forage" id="dTabForage">🌿 Foraging <em data-lv="forage">LV 1</em></button>
+    <button class="dtab" data-tab="alch">⚗️ Alchemy <em data-lv="alch">LV 1</em></button>
+    <button class="dtab" data-tab="delve">⚔️ Combat <em data-lv="delve">LV 1</em></button>
+    <div class="dsec">Den</div>
+    <button class="dtab" data-tab="sell">🪙 Trade</button>
+    <button class="dtab" data-tab="crew">👥 Crew</button>
+    <button class="dtab" data-tab="shop">🏪 Shop</button>
+    <button class="dtab" data-tab="tasks">📜 Contracts <em id="dBadge"></em></button>
+    <div class="dsec">Other</div>
+    <button class="dtab" id="dHire">➕ Hire crew</button>
+    <button class="dtab" id="dSettings">⚙ Settings</button>
+  </div>
+</div>
+
 <div class="installbar" id="installBar">
   <span>Install HEXFORGE — plays offline too</span>
   <button id="installYes">INSTALL</button>
@@ -253,6 +277,6 @@
     });
   }
 </script>
-<script src="game.js?v=0.18.2"></script>
+<script src="game.js?v=0.19.1"></script>
 </body>
 </html>

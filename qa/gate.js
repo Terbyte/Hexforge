@@ -30,6 +30,17 @@ async function wallet(page) {
 }
 
 (async () => {
+async function goTab(pg, name) {
+  const side = pg.locator('.side-nav .tab[data-tab="' + name + '"]');
+  if (await side.count() && await side.isVisible()) { await side.click(); }
+  else {
+    await pg.click('#btnMenu');
+    await pg.waitForTimeout(250);
+    await pg.click('#drawer .dtab[data-tab="' + name + '"]');
+  }
+  await pg.waitForTimeout(320);
+}
+
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
 
@@ -64,20 +75,33 @@ async function wallet(page) {
 
   await page.click('#hireBtn');
   await page.waitForSelector('#hirePanel.show');
-  const hireName = await page.inputValue('#hireName');
-  check('hire generates a random crew name', hireName.length > 2, hireName);
-  await page.fill('#hireName', 'Rook');
+  check('hire asks for a quantity, not a name', await page.locator('#hirePanel input').count() === 0 &&
+        await page.locator('#hireQty').isVisible(), 'qty ' + await page.textContent('#hireQty'));
+  await page.click('#hirePanel .qk[data-q="5"]');
+  await page.waitForTimeout(200);
+  check('quick pick sets the quantity', (await page.textContent('#hireQty')).trim() === '5', await page.textContent('#hireQty'));
+  await page.click('#hireMinus');
+  await page.waitForTimeout(150);
+  check('minus steps the quantity down', (await page.textContent('#hireQty')).trim() === '4', await page.textContent('#hireQty'));
   await page.click('#hireOk');
-  await page.waitForTimeout(400);
-  check('hired crew appears in the roster', await page.locator('#roster .rost').count() === 1, await page.locator('#roster .rost').count());
-  check('crew tile names its class', /Beginner/.test(await page.textContent('#roster .rost')), (await page.textContent('#roster .rost')).replace(/\s+/g, ' ').trim());
-  check('crew count updates', /1 \/ 15/.test(await page.textContent('#crewSlots')), (await page.textContent('#crewSlots')).trim());
+  await page.waitForTimeout(600);
+  check('hired crew appear in the roster', await page.locator('#roster .rost').count() === 4, await page.locator('#roster .rost').count());
+  check('crew tiles name their class', /Beginner/.test(await page.textContent('#roster .rost')), (await page.textContent('#roster .rost')).replace(/\s+/g, ' ').trim().slice(0, 40));
+  check('crew count updates', /4 \/ 15/.test(await page.textContent('#crewSlots')), (await page.textContent('#crewSlots')).trim());
 
   await page.locator('#roster .rost').first().click();
   await page.waitForTimeout(300);
   check('crew tiles are read-only', await page.locator('#charPanel.show').count() === 0, 'no sheet opens');
-  check('crew tile carries a background bar', await page.locator('#roster .cprog i').count() === 1, 'bar present');
+  check('crew tiles carry a background bar', await page.locator('#roster .cprog i').count() === 4, await page.locator('#roster .cprog i').count() + ' bars');
   check('hero sits in the right rail', await page.evaluate(() => !!document.querySelector('.right #heroBox')), 'hero on the right');
+  await page.click('#btnMenu');
+  await page.waitForTimeout(300);
+  check('menu button opens the drawer', await page.locator('#drawer.show').count() === 1, 'drawer open');
+  await page.click('#drawer .dtab[data-tab="shop"]');
+  await page.waitForTimeout(350);
+  check('menu navigates and closes', await page.locator('#drawer.show').count() === 0 &&
+        await page.locator('#panelShop').isVisible(), 'shop open, drawer closed');
+  await goTab(page, 'forage');
 
   check('share card is declared', await page.locator('meta[property="og:image"]').count() === 1, 'og:image present');
   const sw = await page.evaluate(async () => {
@@ -178,10 +202,10 @@ async function wallet(page) {
   check('contract states its reward', /pays 7/.test(rowText), rowText.replace(/\s+/g, ' ').trim().slice(0, 48));
 
   // one gather cycle = +2 herbs, the seeded gather contract needs 2
-  await p3.click('.tab[data-tab="forage"]');
+  await goTab(p3, 'forage');
   await p3.locator('#panelForage .row .rbtn.go').first().click();
   await p3.waitForTimeout(7000);
-  await p3.click('.tab[data-tab="tasks"]');
+  await goTab(p3, 'tasks');
   const progText = await p3.locator('#panelTasks .row').first().textContent();
   check('contract progress tracks the action', /2 \/ 2/.test(progText), progText.replace(/\s+/g, ' ').trim().slice(0, 40));
   const claimBtn = p3.locator('#panelTasks .row button').first();
@@ -193,7 +217,7 @@ async function wallet(page) {
   check('claim swaps in a fresh contract', await p3.locator('#panelTasks .row').count() === 5, await p3.locator('#panelTasks .row').count());
 
   // 4. rig: current state, refusal, purchase
-  await p3.click('.tab[data-tab="shop"]');
+  await goTab(p3, 'shop');
   await p3.waitForTimeout(400);
   const rigHead = await p3.locator('#panelShop .row', { hasText: 'Current rig' }).textContent();
   check('shop shows the base offline cap', /8h offline/.test(rigHead) && /60%/.test(rigHead), rigHead.replace(/\s+/g, ' ').trim().slice(0, 46));
@@ -208,7 +232,7 @@ async function wallet(page) {
   await p4.addInitScript(seedBase({ sigils: 100 }));
   await p4.goto(BASE + '/?rig=' + Date.now());
   await p4.waitForSelector('#panelTasks .row');
-  await p4.click('.tab[data-tab="shop"]');
+  await goTab(p4, 'shop');
   await p4.waitForTimeout(400);
   await p4.locator('#panelShop .row', { hasText: 'Cold Store +1' }).locator('button').click();
   await p4.waitForTimeout(500);
@@ -316,7 +340,7 @@ async function wallet(page) {
   await p7.waitForSelector('.rost');
   const crewTiles = await p7.locator('#roster .crewtile').count();
   check('crew listed as read-only tiles', crewTiles === 1, crewTiles + ' tiles');
-  await p7.click('.tab[data-tab="crew"]');
+  await goTab(p7, 'crew');
   await p7.waitForTimeout(400);
   check('unlocked skill has a crew counter', await p7.locator('#panelCrew .cgbtn').count() === 2, await p7.locator('#panelCrew .cgbtn').count() + ' buttons');
   check('locked skills show the hero gate', /hero LV 1\/2/.test(await p7.textContent('#panelCrew')), 'lock note present');
@@ -328,7 +352,7 @@ async function wallet(page) {
   await p7.waitForTimeout(500);
   const freed = (await p7.textContent('#panelCrew')).replace(/\s+/g, ' ');
   check('minus frees the worker', /0 of 1 working/.test(freed), (freed.match(/\d of \d working/) || ['none'])[0]);
-  await p7.click('.tab[data-tab="forage"]');
+  await goTab(p7, 'forage');
   await p7.waitForTimeout(300);
 
   check('rows have no stepper', await p7.locator('#panelForage .row .step').count() === 0, 'no stepper');
@@ -529,7 +553,7 @@ async function wallet(page) {
   check('choosing a path changes the class', /Witch/.test(afterSpec), afterSpec.slice(0, 40));
 
   // shop lives in the left nav now
-  await p11.click('.tab[data-tab="shop"]');
+  await goTab(p11, 'shop');
   await p11.waitForTimeout(400);
   const shopRows = await p11.locator('#panelShop .row').count();
   check('shop lists its rows', shopRows >= 9, shopRows + ' rows (3 supplies + crew + rig ladder)');
@@ -541,11 +565,11 @@ async function wallet(page) {
   check('buying a key costs 45 gold', goldBefore11 - goldAfter11 === 45, goldBefore11 + ' -> ' + goldAfter11);
 
   // new activities
-  await p11.click('.tab[data-tab="forage"]');
+  await goTab(p11, 'forage');
   await p11.waitForTimeout(300);
   const forageTxt = await p11.textContent('#panelForage');
   check('snare action exists for rangers', /Set Snares/.test(forageTxt), 'snare row present');
-  await p11.click('.tab[data-tab="delve"]');
+  await goTab(p11, 'delve');
   await p11.waitForTimeout(400);
   check('patrol action exists for knights', /Patrol Road/.test(await p11.textContent('#panelDelve')), 'patrol row present');
   await ctx11.close();
@@ -989,7 +1013,7 @@ async function wallet(page) {
   check('the bar tooltip states level and xp', /LV 1 · 5 \/ 45 xp/.test(barInfo[0].title), barInfo[0].title);
 
   // play two cycles: the bar has to move
-  await p23.click('.tab[data-tab="forage"]');
+  await goTab(p23, 'forage');
   await p23.waitForTimeout(150);
   await p23.locator('#panelForage button.go').first().click().catch(() => {});
   await p23.waitForTimeout(13000);
@@ -1036,7 +1060,7 @@ async function wallet(page) {
   }), 'hidden again');
 
   // c. the delve risk line explains bank-or-push
-  await p23.click('.tab[data-tab="delve"]');
+  await goTab(p23, 'delve');
   await p23.waitForTimeout(400);
   const riskTipTxt = await p23.evaluate(() => {
     const b = document.getElementById('riskHelp');
@@ -1113,14 +1137,16 @@ async function wallet(page) {
   const docW = await p24.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
   check('390px: scrollWidth equals innerWidth', docW.sw === docW.iw, docW.sw + ' vs ' + docW.iw);
 
-  // the sidebar bars also render inside the phone strip
-  const phBar = await p24.evaluate(() => {
-    const f = document.getElementById('xpForage'), t = f.parentNode;
-    return { w: Math.round(f.getBoundingClientRect().width), tw: Math.round(t.getBoundingClientRect().width),
-             h: Math.round(t.getBoundingClientRect().height) };
-  });
-  check('the phone strip keeps the xp bars', phBar.tw > 20 && phBar.h <= 4 && phBar.w > 0,
-    phBar.w + ' / ' + phBar.tw + 'px, h' + phBar.h);
+  // on a phone the strip is replaced by the menu drawer
+  const sideHidden = await p24.evaluate(() => getComputedStyle(document.querySelector('.side-nav')).display === 'none');
+  check('phone hides the tab strip', sideHidden, 'side nav display none');
+  await p24.click('#btnMenu');
+  await p24.waitForTimeout(320);
+  const drawerTxt = (await p24.textContent('#drawer')).replace(/\s+/g, ' ');
+  check('menu lists the sections with levels', /Foraging/.test(drawerTxt) && /LV \d/.test(drawerTxt) && /Shop/.test(drawerTxt),
+        drawerTxt.slice(0, 56));
+  await p24.click('#drawerClose');
+  await p24.waitForTimeout(260);
   await p24.screenshot({ path: path.join(OUT, 'm4-phone.png') });
 
   // tap help works on a touch screen too
@@ -1165,7 +1191,7 @@ async function wallet(page) {
 
   // f. the shipped build stamp is the one in the code
   const prodBuild = await (await fetch(BASE + '/game.js')).text().catch(() => '');
-  check('production serves the current build', /var BUILD = "0\.18\.2"/.test(prodBuild),
+  check('production serves the current build', /var BUILD = "0\.19\.1"/.test(prodBuild),
     (prodBuild.match(/var BUILD = "[^"]*"/) || ['no BUILD line'])[0]);
 
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');

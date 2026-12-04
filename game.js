@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = "0.18.2";
+  var BUILD = "0.19.1";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -1172,6 +1172,8 @@
     var n = 0;
     (S.tasks.list || []).forEach(function (t) { if (t.prog >= t.need) n++; });
     var b = $('taskBadge');
+    var db = $('dBadge');
+    if (db) { db.textContent = (b && b.textContent) || ''; }
     if (!b) return;
     if (n > 0) { b.textContent = String(n); b.classList.add('on'); }
     else { b.textContent = ''; b.classList.remove('on'); }
@@ -1504,21 +1506,20 @@
   function renderSideLevels() {
     var ch = cm();
     if (!ch) return;
-    var f = $('lvForage'), al = $('lvAlch'), d = $('lvDelve');
-    if (f) f.textContent = 'LV ' + ch.skills.forage.lvl;
-    if (al) al.textContent = 'LV ' + ch.skills.alch.lvl;
-    if (d) d.textContent = 'LV ' + ch.skills.delve.lvl;
-    // a thin xp bar under each skill name, so progress is visible without opening the panel
-    [['Forage', 'forage'], ['Alch', 'alch'], ['Delve', 'delve']].forEach(function (pair) {
-      var bar = $('xp' + pair[0]);
-      if (!bar) return;
-      var st = ch.skills[pair[1]];
-      var need = xpNeed(st.lvl);
+    [['forage', 'lvForage', 'xpForage'], ['alch', 'lvAlch', 'xpAlch'], ['delve', 'lvDelve', 'xpDelve']].forEach(function (t) {
+      var skill = t[0], st = ch.skills[skill], need = xpNeed(st.lvl);
       var pct = Math.max(0, Math.min(100, (st.xp / need) * 100));
-      bar.style.width = pct.toFixed(1) + '%';
-      bar.setAttribute('data-pct', pct.toFixed(1));
-      var btn = bar.closest ? bar.closest('.tab') : null;
-      if (btn) btn.title = SKILLS[pair[1]].name + ' · LV ' + st.lvl + ' · ' + Math.floor(st.xp) + ' / ' + need + ' xp';
+      var lv = $('lvForage') && document.querySelectorAll('[data-lv="' + skill + '"]');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-lv="' + skill + '"]'), function (el) {
+        el.textContent = 'LV ' + st.lvl;
+      });
+      var bar = $(t[2]);
+      if (bar) {
+        bar.style.width = pct.toFixed(1) + '%';
+        bar.setAttribute('data-pct', pct.toFixed(1));
+        var btn = bar.closest ? bar.closest('.tab, .dtab') : null;
+        if (btn) btn.title = SKILLS[skill].name + ' · LV ' + st.lvl + ' · ' + Math.floor(st.xp) + ' / ' + need + ' xp';
+      }
     });
   }
 
@@ -2011,6 +2012,7 @@
   }
 
   var newClass = 'witch';
+  var hireQty = 1;
 
   function classCards(keys, selected, lockFn) {
     return keys.map(function (k) {
@@ -2055,31 +2057,46 @@
     var panel = $('hirePanel');
     if (!panel) return;
     var crew = S.chars.length - 1;
-    if (crew >= S.crewSlots) {
+    var free = S.crewSlots - crew;
+    if (free <= 0) {
       flashHint('Crew slots full (' + S.crewSlots + ') — buy more in the Shop');
       return;
     }
-    var sub = $('hireSub');
-    if (sub) sub.textContent = 'Crew work skills for you. ' + (S.crewSlots - crew) + ' of ' + S.crewSlots + ' slots free.';
-    var nm = $('hireName');
-    if (nm) nm.value = randomName();
+    hireQty = 1;
+    paintHireQty(free);
     panel.classList.add('show');
-    setTimeout(function () { if (nm) nm.select(); }, 120);
+  }
+
+  function paintHireQty(free) {
+    var crew = S.chars.length - 1;
+    var slots = typeof free === 'number' ? free : S.crewSlots - crew;
+    var q = $('hireQty');
+    if (q) q.textContent = hireQty;
+    var sub = $('hireSub');
+    if (sub) sub.textContent = slots + ' of ' + S.crewSlots + ' slots free · names are rolled for you';
+    var plus = $('hirePlus');
+    if (plus) plus.disabled = hireQty >= slots;
+    var ok = $('hireOk');
+    if (ok) ok.textContent = 'HIRE ' + hireQty;
   }
 
   function doHire() {
     var crew = S.chars.length - 1;
-    if (crew >= S.crewSlots) { flashHint('No free crew slots'); return; }
-    var nm = $('hireName');
-    var name = (nm && nm.value || '').trim().slice(0, 14) || randomName();
-    var c = blankChar(name, 'beginner');
-    c.crew = null;
-    c.crewAt = Date.now();
-    S.chars.push(c);
+    var free = S.crewSlots - crew;
+    var n = Math.max(0, Math.min(hireQty, free));
+    if (!n) { flashHint('No free crew slots'); return; }
+    for (var i = 0; i < n; i++) {
+      var c = blankChar(randomName(), 'beginner');
+      c.crew = null;
+      c.crewAt = Date.now();
+      S.chars.push(c);
+    }
     $('hirePanel').classList.remove('show');
     save(); render();
-    flashHint(name + ' hired — assign a skill in the Crew tab');
+    flashHint(n + (n === 1 ? ' crew hired' : ' crew hired') + ' — assign them in the Crew tab');
   }
+
+
 
   function canSpecialise(ch) {
     return ch.clsKey === 'beginner' && totalLevel(ch) >= SPEC_LEVEL;
@@ -2341,9 +2358,43 @@
     var hb = $('hireBtn'); if (hb) hb.onclick = openHire;
     var hOk = $('hireOk'); if (hOk) hOk.onclick = doHire;
     var hNo = $('hireCancel'); if (hNo) hNo.onclick = function () { $('hirePanel').classList.remove('show'); };
-    var hDice = $('hireDice'); if (hDice) hDice.onclick = function () { var n = $('hireName'); if (n) n.value = randomName(); };
+    var hMinus = $('hireMinus');
+    if (hMinus) hMinus.onclick = function () { hireQty = Math.max(1, hireQty - 1); paintHireQty(); };
+    var hPlus = $('hirePlus');
+    if (hPlus) hPlus.onclick = function () {
+      var free = S.crewSlots - (S.chars.length - 1);
+      hireQty = Math.min(free, hireQty + 1); paintHireQty();
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('#hirePanel .qk'), function (b) {
+      b.onclick = function () {
+        var free = S.crewSlots - (S.chars.length - 1);
+        hireQty = b.dataset.q === 'max' ? free : Math.min(free, Number(b.dataset.q));
+        paintHireQty();
+      };
+    });
     var hPanel = $('hirePanel');
     if (hPanel) hPanel.addEventListener('click', function (e) { if (e.target === hPanel) hPanel.classList.remove('show'); });
+
+    // menu drawer
+    var drawer = $('drawer');
+    function closeDrawer() { if (drawer) { drawer.classList.remove('show'); drawer.setAttribute('aria-hidden', 'true'); } }
+    var bm = $('btnMenu');
+    if (bm) bm.onclick = function () {
+      if (!drawer) return;
+      drawer.classList.toggle('show');
+      drawer.setAttribute('aria-hidden', drawer.classList.contains('show') ? 'false' : 'true');
+    };
+    var dc = $('drawerClose'); if (dc) dc.onclick = closeDrawer;
+    if (drawer) drawer.addEventListener('click', function (e) { if (e.target === drawer) closeDrawer(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.dtab[data-tab]'), function (b) {
+      b.onclick = function () {
+        S.tab = b.dataset.tab;
+        save(); render();
+        closeDrawer();
+      };
+    });
+    var dh = $('dHire'); if (dh) dh.onclick = function () { closeDrawer(); openHire(); };
+    var ds = $('dSettings'); if (ds) ds.onclick = function () { closeDrawer(); openDev(); };
 
     $('btnStop').onclick = function () { stopAction(); save(); };
     $('btnAct').onclick = function () {

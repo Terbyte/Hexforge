@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-04T06:36:23.637Z",
+  "when": "2026-12-04T07:23:11.654Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Lys"
+      "detail": "Vesper"
     },
     {
       "name": "the hero box shows the new hero",
@@ -86,7 +86,7 @@
     {
       "name": "crew tiles name their class",
       "ok": true,
-      "detail": "KestrelBeginnerresting"
+      "detail": "WrenBeginnerresting"
     },
     {
       "name": "crew count updates",
@@ -241,7 +241,7 @@
     {
       "name": "crew tile says what they work",
       "ok": true,
-      "detail": "RookKnightForaging+1020/hr"
+      "detail": "RookKnightPick Herbs+1020/hr"
     },
     {
       "name": "crew tile has a live progress bar",
@@ -269,24 +269,24 @@
       "detail": "1 tiles"
     },
     {
-      "name": "unlocked skill has a crew counter",
+      "name": "each action carries a crew counter",
       "ok": true,
-      "detail": "2 buttons"
+      "detail": "2 counters"
     },
     {
-      "name": "locked skills show the hero gate",
+      "name": "plus assigns a worker to that action",
       "ok": true,
-      "detail": "lock note present"
+      "detail": "count 1"
     },
     {
-      "name": "plus assigns a worker",
+      "name": "the worker shows that action",
       "ok": true,
-      "detail": "1 of 1 working"
+      "detail": "RookKnightPick Herbs+780/hr"
     },
     {
       "name": "minus frees the worker",
       "ok": true,
-      "detail": "0 of 1 working"
+      "detail": "count 0"
     },
     {
       "name": "rows have no stepper",
@@ -351,17 +351,17 @@
     {
       "name": "middle shows categorised counts",
       "ok": true,
-      "detail": "Materials42Herbs0Potions0KeysCurrency0Gold0Sigils"
+      "detail": "Currency0Gold0SigilsMaterials42Herbs0Potions0KeysTimber & or"
     },
     {
       "name": "counts list the inventory",
       "ok": true,
-      "detail": "Materials42Herbs0Potions0KeysCurrency0Gold0Sigils"
+      "detail": "Currency0Gold0SigilsMaterials42Herbs0Potions0KeysTimber & ore0Logs0Planks0Ore"
     },
     {
       "name": "delve tab shows keys, floor and win chance",
       "ok": true,
-      "detail": "Wispwoodfloor 4 · boss 2 · 84% · pw 101🔑6💰Unbanked?+100 go"
+      "detail": "Wispwoodfloor 4 · boss 2 · 84% · pw 103🔑6💰Unbanked?+100 go"
     },
     {
       "name": "carried loot is shown before banking",
@@ -479,6 +479,11 @@
       "detail": "1 -> 9"
     },
     {
+      "name": "two workers can share one action",
+      "ok": true,
+      "detail": "count 2"
+    },
+    {
       "name": "two workers show a shared line",
       "ok": true,
       "detail": "2 of 2 working "
@@ -491,12 +496,12 @@
     {
       "name": "crew cannot work a skill the hero has not levelled",
       "ok": true,
-      "detail": "alchemy locked (hero LV 1)"
+      "detail": "alchemy + disabled (hero LV 1)"
     },
     {
       "name": "crew class can be changed",
       "ok": true,
-      "detail": "RookBeginnerWitchKnightRangerMageWrenBeginnerWitch"
+      "detail": "HerbsBeginnerWitch"
     },
     {
       "name": "per-hour rate is shown per worker",
@@ -506,17 +511,17 @@
     {
       "name": "unassigning stops that worker",
       "ok": true,
-      "detail": "19 -> 19"
+      "detail": "29 -> 29"
     },
     {
       "name": "character tab renders the four attributes",
       "ok": true,
-      "detail": "STR 83 · AGI 48 · INT 31 · VIT 55"
+      "detail": "STR 85 · AGI 49 · INT 32 · VIT 56"
     },
     {
       "name": "character tab renders Attack / Defence / HP / Crit",
       "ok": true,
-      "detail": "atk 231 · def 85 · hp 200 · crit 21%"
+      "detail": "atk 237 · def 87 · hp 203 · crit 22%"
     },
     {
       "name": "every attribute carries a one-line explanation",
@@ -536,7 +541,7 @@
     {
       "name": "a levelled Knight out-hits a level-1 Witch",
       "ok": true,
-      "detail": "knight atk 231 / vit 55 vs witch atk 14 / vit 6"
+      "detail": "knight atk 237 / vit 56 vs witch atk 16 / vit 6"
     },
     {
       "name": "the phone shows the attributes without overflow",
@@ -561,17 +566,17 @@
     {
       "name": "a seeded epic weapon raises Attack by exactly its value",
       "ok": true,
-      "detail": "bare 231 -> armed 271 (+40, item says +40)"
+      "detail": "bare 237 -> armed 277 (+40, item says +40)"
     },
     {
       "name": "the character tab names the gear bonus",
       "ok": true,
-      "detail": "Attack271 +40"
+      "detail": "Attack277 +40"
     },
     {
       "name": "gear tab lists the equipped item and its stat",
       "ok": true,
-      "detail": "Attack 271 +40Defence 85 —HP 200 —Win chance 57% +4% from gearSlots⚔Ba"
+      "detail": "Attack 277 +40Defence 87 —HP 203 —Win chance 57% +4% from gearSlots⚔Ba"
     },
     {
       "name": "gear tab states the win-chance gain",
@@ -581,7 +586,7 @@
     {
       "name": "gear tab totals match the character sheet",
       "ok": true,
-      "detail": "Attack 271"
+      "detail": "Attack 277"
     },
     {
       "name": "a dropped item waits in the bag",
@@ -591,17 +596,17 @@
     {
       "name": "EQUIP applies the item to the right stat",
       "ok": true,
-      "detail": "atk 231 -> 249 (item +18)"
+      "detail": "atk 237 -> 255 (item +18)"
     },
     {
       "name": "equipping survives a reload",
       "ok": true,
-      "detail": "atk 249 after reload"
+      "detail": "atk 255 after reload"
     },
     {
       "name": "unequipping survives a reload",
       "ok": true,
-      "detail": "atk 231 now, 231 after reload (base 231)"
+      "detail": "atk 237 now, 237 after reload (base 237)"
     },
     {
       "name": "the phone shows the gear tab without overflow",
@@ -611,7 +616,7 @@
     {
       "name": "a boss floor always drops a gear item",
       "ok": true,
-      "detail": "Ironsworn common T1"
+      "detail": "Aegis Mail common T1"
     },
     {
       "name": "the drop shows up in the gear tab",
@@ -681,7 +686,7 @@
     {
       "name": "EQUIP in the bag applies the item",
       "ok": true,
-      "detail": "atk 231 → 249 (+18)"
+      "detail": "atk 237 → 255 (+18)"
     },
     {
       "name": "an empty bag says how gear drops",
@@ -741,7 +746,7 @@
     {
       "name": "the tip stays inside the viewport",
       "ok": true,
-      "detail": "x 986..1250"
+      "detail": "x 508..772"
     },
     {
       "name": "the tip closes when the pointer leaves",
@@ -756,7 +761,7 @@
     {
       "name": "the risk help names the real wipe cost",
       "ok": true,
-      "detail": "wipe costs you 50%"
+      "detail": "wipe costs you 49%"
     },
     {
       "name": "clicking the risk help opens the tip",
@@ -769,17 +774,17 @@
       "detail": "no tip without a pointer move"
     },
     {
-      "name": "Character / Gear / Bag are on screen at 390px",
+      "name": "the sheet offers all four panels at 390px",
       "ok": true,
-      "detail": "char@175 gear@175 bag@175 inv@175"
+      "detail": "char@97 gear@97 bag@97 inv@97"
     },
     {
-      "name": "the four rail tabs share one row",
+      "name": "the four sheet tabs share one row",
       "ok": true,
-      "detail": "175,175,175,175"
+      "detail": "97,97,97,97"
     },
     {
-      "name": "tapping each rail tab really switches the card",
+      "name": "tapping each sheet tab really switches the panel",
       "ok": true,
       "detail": "char ok/0px · gear ok/0px · bag ok/0px"
     },
@@ -796,7 +801,7 @@
     {
       "name": "menu lists the sections with levels",
       "ok": true,
-      "detail": " Menu× Skills 🌿 Foraging LV 4 ⚗️ Alchemy LV 2 ⚔️ Combat"
+      "detail": " Menu× Skills 🌿 Foraging LV 4 🪓 Woodcutting LV 1 ⚗️ Al"
     },
     {
       "name": "tapping an attribute shows its help on the phone",
@@ -816,7 +821,7 @@
     {
       "name": "production serves the current build",
       "ok": true,
-      "detail": "var BUILD = \"0.19.1\""
+      "detail": "var BUILD = \"0.20.0\""
     },
     {
       "name": "no console or page errors",

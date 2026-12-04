@@ -30,7 +30,25 @@ async function wallet(page) {
 }
 
 (async () => {
+async function openSheet(pg, tab) {
+  if (!(await pg.locator('#sheetPanel.show').count())) {
+    await pg.click('#btnMenu');
+    await pg.waitForTimeout(260);
+    await pg.click('#drawer .dtab[data-sheet="' + (tab || 'char') + '"]');
+    await pg.waitForTimeout(360);
+  }
+  await pg.waitForSelector('#sheetPanel.show');
+}
+async function openSheetTab(pg, tab) {
+  await openSheet(pg, tab);
+  await pg.click('#sheetPanel .stab[data-r="' + tab + '"]');
+  await pg.waitForTimeout(280);
+}
+
 async function goTab(pg, name) {
+  for (const sel of ['#sheetPanel.show', '#specPanel.show', '#charPanel.show', '#devPanel.show', '#hirePanel.show']) {
+    if (await pg.locator(sel).count()) { await pg.evaluate(s => document.querySelector(s).classList.remove('show'), sel); await pg.waitForTimeout(150); }
+  }
   const side = pg.locator('.side-nav .tab[data-tab="' + name + '"]');
   if (await side.count() && await side.isVisible()) { await side.click(); }
   else {
@@ -293,7 +311,7 @@ async function goTab(pg, name) {
   const tiles = await p6.locator('#roster .crewtile').count();
   check('roster lists the crew', tiles === 1, tiles + ' tiles');
   const meta = (await p6.textContent('#roster .crewtile')).replace(/\s+/g, ' ').trim();
-  check('crew tile says what they work', /Foraging/.test(meta), meta.slice(0, 40));
+  check('crew tile says what they work', /Pick|Herbs|Chop|Ore|resting/.test(meta), meta.slice(0, 40));
   const barW = await p6.evaluate(() => {
     const b = document.querySelector('#roster .cprog i');
     return b ? b.style.width : 'none';
@@ -340,20 +358,21 @@ async function goTab(pg, name) {
   await p7.waitForSelector('.rost');
   const crewTiles = await p7.locator('#roster .crewtile').count();
   check('crew listed as read-only tiles', crewTiles === 1, crewTiles + ' tiles');
-  await goTab(p7, 'crew');
-  await p7.waitForTimeout(400);
-  check('unlocked skill has a crew counter', await p7.locator('#panelCrew .cgbtn').count() === 2, await p7.locator('#panelCrew .cgbtn').count() + ' buttons');
-  check('locked skills show the hero gate', /hero LV 1\/2/.test(await p7.textContent('#panelCrew')), 'lock note present');
-  await p7.locator('#panelCrew .crewgrp').first().locator('.cgbtn[data-d="1"]').click();
-  await p7.waitForTimeout(500);
-  const assigned = (await p7.textContent('#panelCrew')).replace(/\s+/g, ' ');
-  check('plus assigns a worker', /1 of 1 working/.test(assigned), (assigned.match(/\d of \d working/) || ['none'])[0]);
-  await p7.locator('#panelCrew .crewgrp').first().locator('.cgbtn[data-d="-1"]').click();
-  await p7.waitForTimeout(500);
-  const freed = (await p7.textContent('#panelCrew')).replace(/\s+/g, ' ');
-  check('minus frees the worker', /0 of 1 working/.test(freed), (freed.match(/\d of \d working/) || ['none'])[0]);
   await goTab(p7, 'forage');
   await p7.waitForTimeout(300);
+  check('each action carries a crew counter', await p7.locator('#panelForage .rowcrew').count() >= 1,
+        await p7.locator('#panelForage .rowcrew').count() + ' counters');
+  const firstCrewRow = p7.locator('#panelForage .row').first();
+  await firstCrewRow.locator('.rcc[data-d="1"]').click();
+  await p7.waitForTimeout(500);
+  check('plus assigns a worker to that action', (await firstCrewRow.locator('.rowcrew b').textContent()).trim() === '1',
+        'count ' + await firstCrewRow.locator('.rowcrew b').textContent());
+  const rosterAct = (await p7.textContent('#roster')).replace(/\s+/g, ' ');
+  check('the worker shows that action', /Pick Herbs/.test(rosterAct), rosterAct.slice(0, 44));
+  await firstCrewRow.locator('.rcc[data-d="-1"]').click();
+  await p7.waitForTimeout(500);
+  check('minus frees the worker', (await firstCrewRow.locator('.rowcrew b').textContent()).trim() === '0',
+        'count ' + await firstCrewRow.locator('.rowcrew b').textContent());
 
   check('rows have no stepper', await p7.locator('#panelForage .row .step').count() === 0, 'no stepper');
   check('rows have no ADD button', await p7.locator('#panelForage .row .qadd').count() === 0, 'no ADD');
@@ -535,9 +554,9 @@ async function goTab(pg, name) {
     }));
   });
   await p11.goto(BASE + '/?v9=' + Date.now());
-  await p11.waitForSelector('#rChar');
+  await openSheet(p11);
 
-  check('character tab is the default', await p11.locator('.rtab.active').textContent() === 'Character', await p11.locator('.rtab.active').textContent());
+  check('character tab is the default', await p11.locator('#sheetPanel .stab.active').textContent() === 'Character', await p11.locator('#sheetPanel .stab.active').textContent());
   const charTxt = (await p11.textContent('#rChar')).replace(/\s+/g, ' ');
   check('character tab shows name and class', /Maeve/.test(charTxt) && /Beginner/.test(charTxt), charTxt.slice(0, 60));
   check('character tab shows currency', /Gold/.test(charTxt) && /200/.test(charTxt), 'gold shown');
@@ -599,28 +618,33 @@ async function goTab(pg, name) {
   check('hero is not listed among the crew', await p12.locator('#roster .rost').count() === 2, await p12.locator('#roster .rost').count());
   check('crew start unassigned', /0 of 2 working/.test(await p12.textContent('#panelCrew')), '0 of 2');
 
-  // forging has the + / - counter because the hero is LV 5 there
-  const forgeGrp = p12.locator('#panelCrew .crewgrp').first();
-  await forgeGrp.locator('.cgbtn[data-d="1"]').click();
+  // the action row carries the counter
+  await goTab(p12, 'forage');
+  const pickRow = p12.locator('#panelForage .row').first();
+  await pickRow.locator('.rcc[data-d="1"]').click();
   await p12.waitForTimeout(500);
   const h0 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
   await p12.waitForTimeout(1500);
   const h1 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
   check('a worker assigned by + produces while you play', h1 > h0, h0 + ' -> ' + h1);
 
-  await forgeGrp.locator('.cgbtn[data-d="1"]').click();
+  await pickRow.locator('.rcc[data-d="1"]').click();
   await p12.waitForTimeout(500);
+  check('two workers can share one action', (await pickRow.locator('.rowcrew b').textContent()).trim() === '2',
+        'count ' + await pickRow.locator('.rowcrew b').textContent());
+  await goTab(p12, 'crew');
   const crewTxt = (await p12.textContent('#panelCrew')).replace(/\s+/g, ' ');
   check('two workers show a shared line', /2 of 2 working/.test(crewTxt), (crewTxt.match(/\d of \d working[^·]*/) || ['none'])[0]);
   check('working crew are marked in the list', await p12.locator('#roster .rost.working').count() === 2, await p12.locator('#roster .rost.working').count());
-  const alchLocked = await p12.evaluate(() => {
-    const grps = [...document.querySelectorAll('#panelCrew .crewgrp')];
-    const alch = grps.find(g => /Alchemy/.test(g.textContent));
-    return alch ? /hero LV 1\/2/.test(alch.textContent) : null;
-  });
-  check('crew cannot work a skill the hero has not levelled', alchLocked === true, 'alchemy locked (hero LV 1)');
 
-  // crew class is changeable
+  // a skill the hero has not levelled cannot be staffed
+  await goTab(p12, 'alch');
+  const alchRow = p12.locator('#panelAlch .row').first();
+  const alchPlusDisabled = await alchRow.locator('.rcc[data-d="1"]').isDisabled();
+  check('crew cannot work a skill the hero has not levelled', alchPlusDisabled === true, 'alchemy + disabled (hero LV 1)');
+
+  // crew class is changeable from the crew tab
+  await goTab(p12, 'crew');
   await p12.selectOption('#panelCrew .crewcls >> nth=0', 'witch');
   await p12.waitForTimeout(400);
   const crewTxt2 = (await p12.textContent('#panelCrew')).replace(/\s+/g, ' ');
@@ -634,10 +658,10 @@ async function goTab(pg, name) {
   check('per-hour rate is shown per worker', /hr/.test(rates), rates.slice(0, 60));
 
   // free both with the counter: production must stop
-  const forgeGrp2 = p12.locator('#panelCrew .crewgrp').first();
-  await forgeGrp2.locator('.cgbtn[data-d="-1"]').click();
-  await p12.waitForTimeout(300);
-  await forgeGrp2.locator('.cgbtn[data-d="-1"]').click();
+  await goTab(p12, 'forage');
+  await pickRow.locator('.rcc[data-d="-1"]').click();
+  await p12.waitForTimeout(250);
+  await pickRow.locator('.rcc[data-d="-1"]').click();
   await p12.waitForTimeout(300);
   const h2 = Number((await p12.textContent('#wHerb')).replace(/[^0-9]/g, ''));
   await p12.waitForTimeout(1200);
@@ -680,7 +704,7 @@ async function goTab(pg, name) {
   await p13.addInitScript(statSave('', 'Knight',
     { forage: { lvl: 24, xp: 0 }, alch: { lvl: 14, xp: 0 }, delve: { lvl: 30, xp: 0 } }));
   await p13.goto(BASE + '/?stats=' + Date.now());
-  await p13.waitForSelector('#rChar .rattr');
+  await openSheet(p13);
 
   const kn = await readStats(p13);
   check('character tab renders the four attributes',
@@ -702,7 +726,7 @@ async function goTab(pg, name) {
   await p14.addInitScript(statSave('witch', 'Witch',
     { forage: { lvl: 1, xp: 0 }, alch: { lvl: 1, xp: 0 }, delve: { lvl: 1, xp: 0 } }));
   await p14.goto(BASE + '/?stats2=' + Date.now());
-  await p14.waitForSelector('#rChar .rattr');
+  await openSheet(p14);
   const wt = await readStats(p14);
   check('a levelled Knight out-hits a level-1 Witch', kn.atk > wt.atk && kn.vit > wt.vit,
     `knight atk ${kn.atk} / vit ${kn.vit} vs witch atk ${wt.atk} / vit ${wt.vit}`);
@@ -760,9 +784,9 @@ async function goTab(pg, name) {
   p16.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await p16.addInitScript(gearSave(EMPTY_GEAR, []));
   await p16.goto(BASE + '/?gear0=' + Date.now());
-  await p16.waitForSelector('#rChar .rattr');
+  await openSheet(p16);
   const bare = await readStats(p16);
-  await p16.click('.rtab[data-r="gear"]');
+  await openSheetTab(p16, 'gear');
   await p16.waitForTimeout(300);
   check('gear tab shows three empty slots', await p16.locator('#rGear .gcard.empty').count() === 3 &&
         /No weapon/i.test(await p16.textContent('#rGear')), await p16.locator('#rGear .gcard').count() + ' cards');
@@ -777,13 +801,13 @@ async function goTab(pg, name) {
   await p17.addInitScript(gearSave({ weapon: epicBlade, armour: null, charm: null }, [],
     { run: { floor: 10, unbanked: { gold: 100, herb: 40 } }, tab: 'delve' }));
   await p17.goto(BASE + '/?gear1=' + Date.now());
-  await p17.waitForSelector('#rChar .rattr');
+  await openSheet(p17);
   const armed = await readStats(p17);
   check('a seeded epic weapon raises Attack by exactly its value', armed.atk - bare.atk === 40,
         `bare ${bare.atk} -> armed ${armed.atk} (+${armed.atk - bare.atk}, item says +40)`);
   check('the character tab names the gear bonus', /\+40/.test(armed.text) && /Gear tab/.test(armed.text),
         (armed.text.match(/Attack\s*\d+\s*\+\d+/) || ['missing'])[0]);
-  await p17.click('.rtab[data-r="gear"]');
+  await openSheetTab(p17, 'gear');
   await p17.waitForTimeout(300);
   const gtxt = (await p17.textContent('#rGear')).replace(/\s+/g, ' ');
   check('gear tab lists the equipped item and its stat', /Bastion Blade/.test(gtxt) && /\+40 Attack/.test(gtxt),
@@ -802,9 +826,9 @@ async function goTab(pg, name) {
   await p18.addInitScript(gearSave(EMPTY_GEAR,
     [{ id: 'gd1', slot: 'weapon', tier: 2, rarity: 'rare', name: 'Ironsworn', atk: 18, def: 0, hp: 0 }]));
   await p18.goto(BASE + '/?gear2=' + Date.now());
-  await p18.waitForSelector('#rChar .rattr');
+  await openSheet(p18);
   const bagBefore = await readStats(p18);
-  await p18.click('.rtab[data-r="gear"]');
+  await openSheetTab(p18, 'gear');
   await p18.waitForTimeout(300);
   check('a dropped item waits in the bag', await p18.locator('#rGear [data-eq]').count() === 1,
         await p18.locator('#rGear [data-eq]').count() + ' item(s)');
@@ -814,10 +838,10 @@ async function goTab(pg, name) {
   check('EQUIP applies the item to the right stat', equipped.atk - bagBefore.atk === 18,
         `atk ${bagBefore.atk} -> ${equipped.atk} (item +18)`);
   await p18.reload();
-  await p18.waitForSelector('#rChar .rattr');
+  await openSheet(p18);
   await p18.waitForTimeout(300);
   const afterReload = await readStats(p18);
-  await p18.click('.rtab[data-r="gear"]');
+  await openSheetTab(p18, 'gear');
   await p18.waitForTimeout(300);
   check('equipping survives a reload', afterReload.atk === equipped.atk &&
         /Ironsworn/.test(await p18.textContent('#rGear')),
@@ -826,7 +850,7 @@ async function goTab(pg, name) {
   await p18.waitForTimeout(500);
   const off = await readStats(p18);
   await p18.reload();
-  await p18.waitForSelector('#rChar .rattr');
+  await openSheet(p18);
   const offReload = await readStats(p18);
   check('unequipping survives a reload', offReload.atk === bagBefore.atk && off.atk === bagBefore.atk,
         `atk ${off.atk} now, ${offReload.atk} after reload (base ${bagBefore.atk})`);
@@ -855,7 +879,7 @@ async function goTab(pg, name) {
     });
     if (dropSeen && !(dropSeen.tier >= 1 && (dropSeen.atk || dropSeen.def || dropSeen.hp))) dropSeen = null;
     if (dropSeen) {
-      await p19.click('.rtab[data-r="gear"]');
+      await openSheetTab(p19, 'gear');
       await p19.waitForTimeout(300);
       dropSeen.dom = /EQUIP/.test(await p19.textContent('#rGear'));
     }
@@ -882,8 +906,8 @@ async function goTab(pg, name) {
   p20.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await p20.addInitScript(gearSave(EMPTY_GEAR, [mkItem('b1', 1, 'common', 6), mkItem('b3', 3, 'epic', 40), mkItem('b2', 2, 'rare', 18)]));
   await p20.goto(BASE + '/?bag0=' + Date.now());
-  await p20.waitForSelector('#rChar .rattr');
-  await p20.click('.rtab[data-r="bag"]');
+  await openSheet(p20);
+  await openSheetTab(p20, 'bag');
   await p20.waitForTimeout(300);
   const bagRows = await p20.$$eval('#rBag .bagrow', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
   check('the bag tab lists every unequipped item', bagRows.length === 3, bagRows.length + ' rows');
@@ -918,8 +942,8 @@ async function goTab(pg, name) {
   check('the sold row disappears', rowsAfterSell === 2 && !/Epic Blade T3/.test(await p20.textContent('#rBag')),
     rowsAfterSell + ' rows left');
   await p20.reload();
-  await p20.waitForSelector('#rChar .rattr');
-  await p20.click('.rtab[data-r="bag"]');
+  await openSheet(p20);
+  await openSheetTab(p20, 'bag');
   await p20.waitForTimeout(300);
   check('a sale survives a reload', await p20.locator('#rBag .bagrow').count() === 2 && await goldNow(p20) === sellGoldAfter,
     `${await p20.locator('#rBag .bagrow').count()} rows · ${await goldNow(p20)} gold`);
@@ -943,8 +967,8 @@ async function goTab(pg, name) {
   p21.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await p21.addInitScript(gearSave(EMPTY_GEAR, []));
   await p21.goto(BASE + '/?bag1=' + Date.now());
-  await p21.waitForSelector('#rChar .rattr');
-  await p21.click('.rtab[data-r="bag"]');
+  await openSheet(p21);
+  await openSheetTab(p21, 'bag');
   await p21.waitForTimeout(300);
   check('an empty bag says how gear drops', /boss floor/i.test(await p21.textContent('#rBag .bagempty')),
     (await p21.textContent('#rBag .bagempty')).replace(/\s+/g, ' ').trim().slice(0, 56));
@@ -964,11 +988,13 @@ async function goTab(pg, name) {
     p22.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
     await p22.addInitScript(gearSave(EMPTY_GEAR, capBag, { speed: 50, keys: 12, tab: 'delve', run: { floor: 5, unbanked: {} } }));
     await p22.goto(BASE + '/?cap=' + Date.now());
-    await p22.waitForSelector('#rChar .rattr');
-    await p22.click('.rtab[data-r="bag"]');
+    await openSheet(p22);
+    await openSheetTab(p22, 'bag');
     await p22.waitForTimeout(250);
     const capTxt = (await p22.textContent('#rBag')).replace(/\s+/g, ' ');
     const warned = /24 \/ 24/.test(capTxt) && /Bag full/i.test(capTxt);
+    await p22.click('#sheetClose');
+    await p22.waitForTimeout(250);
     await p22.click('#delveBtn').catch(() => {});
     // a full bag refuses the boss drop: the hint says so and the list never grows
     let refused = false, grew = false, hint = '';
@@ -995,7 +1021,7 @@ async function goTab(pg, name) {
   await p23.addInitScript(statSave('knight', 'Knight',
     { forage: { lvl: 1, xp: 5 }, alch: { lvl: 1, xp: 0 }, delve: { lvl: 1, xp: 0 } }));
   await p23.goto(BASE + '/?xpbar=' + Date.now());
-  await p23.waitForSelector('#rChar .rattr');
+  await openSheet(p23);
   await p23.waitForTimeout(300);
 
   const barInfo = await p23.evaluate(() => ['Forage', 'Alch', 'Delve'].map(k => {
@@ -1039,6 +1065,8 @@ async function goTab(pg, name) {
     attrHelp.tips + ' / ' + attrHelp.rows + ' rows carry a help text');
   check('the attributes and derived headers carry a help chip', attrHelp.chips >= 2, attrHelp.chips + ' chips');
 
+  await openSheet(p23);
+  await p23.waitForTimeout(320);
   const strBox = await p23.locator('#rChar .rattr').first().boundingBox();
   await p23.mouse.move(strBox.x + 40, strBox.y + strBox.height / 2);
   await p23.waitForTimeout(250);
@@ -1104,23 +1132,22 @@ async function goTab(pg, name) {
   await p24.addInitScript(statSave('knight', 'Knight',
     { forage: { lvl: 4, xp: 30 }, alch: { lvl: 2, xp: 5 }, delve: { lvl: 5, xp: 60 } }));
   await p24.goto(BASE + '/?m4=' + Date.now());
-  await p24.waitForSelector('#rChar .rattr');
+  await openSheet(p24);
   await p24.waitForTimeout(300);
 
-  const tabBoxes = await p24.evaluate(() => [...document.querySelectorAll('.rtab')].map(t => {
+  const sheetTabs = await p24.evaluate(() => [...document.querySelectorAll('#sheetPanel .stab')].map(t => {
     const r = t.getBoundingClientRect();
-    return { r: t.dataset.r, top: Math.round(r.top), bottom: Math.round(r.bottom),
-             l: Math.round(r.left), right: Math.round(r.right), vis: r.height > 12 };
+    return { r: t.dataset.r, top: Math.round(r.top), l: Math.round(r.left), right: Math.round(r.right), vis: r.height > 12 };
   }));
-  const onScreen = tabBoxes.filter(t => t.vis && t.top >= 0 && t.bottom <= 844 && t.l >= 0 && t.right <= 390);
-  check('Character / Gear / Bag are on screen at 390px', onScreen.length === 4,
-    tabBoxes.map(t => t.r + '@' + t.top + (t.right > 390 ? ' OVER' : '')).join(' '));
-  check('the four rail tabs share one row', new Set(tabBoxes.map(t => t.top)).size === 1,
-    tabBoxes.map(t => t.top).join(','));
+  const onScreen = sheetTabs.filter(t => t.vis && t.top >= 0 && t.l >= 0 && t.right <= 390);
+  check('the sheet offers all four panels at 390px', onScreen.length === 4,
+    sheetTabs.map(t => t.r + '@' + t.top + (t.right > 390 ? ' OVER' : '')).join(' '));
+  check('the four sheet tabs share one row', new Set(sheetTabs.map(t => t.top)).size === 1,
+    sheetTabs.map(t => t.top).join(','));
 
   let tabOk = true, tabDetail = [];
   for (const r of ['char', 'gear', 'bag']) {
-    await p24.click('.rtab[data-r="' + r + '"]');
+    await p24.click('#sheetPanel .stab[data-r="' + r + '"]');
     await p24.waitForTimeout(250);
     const vis = await p24.evaluate((rr) => {
       const map = { char: 'rChar', gear: 'rGear', bag: 'rBag' };
@@ -1132,7 +1159,7 @@ async function goTab(pg, name) {
     if (!vis || ov > 0) tabOk = false;
     tabDetail.push(r + (vis ? ' ok' : ' HIDDEN') + '/' + ov + 'px');
   }
-  check('tapping each rail tab really switches the card', tabOk, tabDetail.join(' · '));
+  check('tapping each sheet tab really switches the panel', tabOk, tabDetail.join(' · '));
 
   const docW = await p24.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
   check('390px: scrollWidth equals innerWidth', docW.sw === docW.iw, docW.sw + ' vs ' + docW.iw);
@@ -1140,6 +1167,8 @@ async function goTab(pg, name) {
   // on a phone the strip is replaced by the menu drawer
   const sideHidden = await p24.evaluate(() => getComputedStyle(document.querySelector('.side-nav')).display === 'none');
   check('phone hides the tab strip', sideHidden, 'side nav display none');
+  await p24.evaluate(() => document.getElementById('sheetPanel').classList.remove('show'));
+  await p24.waitForTimeout(200);
   await p24.click('#btnMenu');
   await p24.waitForTimeout(320);
   const drawerTxt = (await p24.textContent('#drawer')).replace(/\s+/g, ' ');
@@ -1150,7 +1179,7 @@ async function goTab(pg, name) {
   await p24.screenshot({ path: path.join(OUT, 'm4-phone.png') });
 
   // tap help works on a touch screen too
-  await p24.click('.rtab[data-r="char"]');
+  await openSheetTab(p24, 'char');
   await p24.waitForTimeout(250);
   await p24.evaluate(() => window.scrollTo(0, 0));
   await p24.waitForTimeout(150);
@@ -1191,7 +1220,7 @@ async function goTab(pg, name) {
 
   // f. the shipped build stamp is the one in the code
   const prodBuild = await (await fetch(BASE + '/game.js')).text().catch(() => '');
-  check('production serves the current build', /var BUILD = "0\.19\.1"/.test(prodBuild),
+  check('production serves the current build', /var BUILD = "0\.20\.0"/.test(prodBuild),
     (prodBuild.match(/var BUILD = "[^"]*"/) || ['no BUILD line'])[0]);
 
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');

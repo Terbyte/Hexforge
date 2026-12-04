@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://hexforge.luministudio.my/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='48' font-size='48'>🜏</text></svg>">
-<link rel="stylesheet" href="style.css?v=0.19.1">
+<link rel="stylesheet" href="style.css?v=0.20.0">
 <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -52,26 +52,41 @@
   <div class="shell">
 
     <aside class="side" id="side">
-      <div class="rail-sec">Crew <button class="hire" id="hireBtn">+ HIRE</button></div>
+      <div class="rail-sec">Crew <span class="railmoney" id="railMoney">🪙 0 · ◆ 0</span> <button class="hire" id="hireBtn">+ HIRE</button></div>
       <div class="rail-chars" id="roster"></div>
       <p class="rail-note" id="crewSlots"></p>
 
       <div class="side-nav" id="sideNav">
         <div class="side-sec">Skills</div>
-        <button class="tab skill-tab" data-tab="forage" title="Foraging — pick herbs. Herbs sell, brew potions and drop dungeon keys roughly 1 cycle in 12.">
+        <button class="tab skill-tab" data-tab="forage" title="Foraging — pick herbs. Herbs sell, brew potions and drop dungeon keys.">
           <span class="tic">🌿</span>
-          <span class="tmain"><span class="tname">Foraging</span><span class="sxp"><i id="xpForage"></i></span></span>
-          <em class="tval" id="lvForage">LV 1</em>
+          <span class="tmain"><span class="tname">Foraging</span><span class="sxp"><i id="xpForage" data-xp="forage"></i></span></span>
+          <em class="tval" data-lv="forage">LV 1</em>
         </button>
-        <button class="tab skill-tab" data-tab="alch" title="Alchemy — brew potions from herbs. Higher Alchemy raises INT, which speeds up every skill's xp.">
+        <button class="tab skill-tab" data-tab="wood" title="Woodcutting — fell trees for logs. Logs feed woodworking and sell on the trade tab.">
+          <span class="tic">🪓</span>
+          <span class="tmain"><span class="tname">Woodcutting</span><span class="sxp"><i id="xpWood" data-xp="wood"></i></span></span>
+          <em class="tval" data-lv="wood">LV 1</em>
+        </button>
+        <button class="tab skill-tab" data-tab="alch" title="Alchemy — brew potions from herbs. Higher Alchemy raises INT.">
           <span class="tic">⚗️</span>
-          <span class="tmain"><span class="tname">Alchemy</span><span class="sxp"><i id="xpAlch"></i></span></span>
-          <em class="tval" id="lvAlch">LV 1</em>
+          <span class="tmain"><span class="tname">Alchemy</span><span class="sxp"><i id="xpAlch" data-xp="alch"></i></span></span>
+          <em class="tval" data-lv="alch">LV 1</em>
         </button>
-        <button class="tab skill-tab" data-tab="delve" title="Combat — descend the dungeon floor by floor for gold, sigils and gear. A wipe ends the run.">
+        <button class="tab skill-tab" data-tab="craft" title="Woodworking — saw logs into planks. Planks are the best gold per hour.">
+          <span class="tic">🪚</span>
+          <span class="tmain"><span class="tname">Woodworking</span><span class="sxp"><i id="xpCraft" data-xp="craft"></i></span></span>
+          <em class="tval" data-lv="craft">LV 1</em>
+        </button>
+        <button class="tab skill-tab" data-tab="mine" title="Mining — chip ore out of the seam. Ore sells high and feeds the deep dungeon.">
+          <span class="tic">⛏️</span>
+          <span class="tmain"><span class="tname">Mining</span><span class="sxp"><i id="xpMine" data-xp="mine"></i></span></span>
+          <em class="tval" data-lv="mine">LV 1</em>
+        </button>
+        <button class="tab skill-tab" data-tab="delve" title="Combat — descend the dungeon floor by floor. A wipe ends the run.">
           <span class="tic">⚔️</span>
-          <span class="tmain"><span class="tname">Combat</span><span class="sxp"><i id="xpDelve"></i></span></span>
-          <em class="tval" id="lvDelve">LV 1</em>
+          <span class="tmain"><span class="tname">Combat</span><span class="sxp"><i id="xpDelve" data-xp="delve"></i></span></span>
+          <em class="tval" data-lv="delve">LV 1</em>
         </button>
 
         <div class="side-sec">Den</div>
@@ -90,7 +105,10 @@
       <section class="counts" id="midCounts"></section>
 
       <div class="panel" id="panelForage"></div>
+      <div class="panel hidden" id="panelWood"></div>
       <div class="panel hidden" id="panelAlch"></div>
+      <div class="panel hidden" id="panelCraft"></div>
+      <div class="panel hidden" id="panelMine"></div>
       <div class="panel hidden" id="panelSell"></div>
       <div class="panel hidden" id="panelTasks"></div>
       <div class="panel hidden" id="panelDelve"></div>
@@ -111,16 +129,7 @@
         </div>
       </div>
 
-      <div class="rtabs">
-        <button class="rtab active" data-r="char">Character</button>
-        <button class="rtab" data-r="gear">Gear</button>
-        <button class="rtab" data-r="bag">Bag</button>
-        <button class="rtab" data-r="inv">Inventory</button>
-      </div>
-      <div class="rpanel" id="rChar"></div>
-      <div class="rpanel hidden" id="rGear"></div>
-      <div class="rpanel hidden" id="rBag"></div>
-      <div class="rpanel hidden" id="rInv"></div>
+      <p class="rail-note">Character, gear, bag and inventory live in the menu (☰).</p>
     </aside>
 
   </div>
@@ -190,6 +199,22 @@
 </div>
 
 <!-- character sheet -->
+<div class="overlay" id="sheetPanel">
+  <div class="modal sheet">
+    <div class="sheettabs">
+      <button class="stab active" data-r="char">Character</button>
+      <button class="stab" data-r="gear">Gear</button>
+      <button class="stab" data-r="bag">Bag</button>
+      <button class="stab" data-r="inv">Inventory</button>
+    </div>
+    <div class="rpanel" id="rChar"></div>
+    <div class="rpanel hidden" id="rGear"></div>
+    <div class="rpanel hidden" id="rBag"></div>
+    <div class="rpanel hidden" id="rInv"></div>
+    <button class="btn ghost wide" id="sheetClose">CLOSE</button>
+  </div>
+</div>
+
 <div class="overlay" id="charPanel">
   <div class="modal">
     <div id="charBody"></div>
@@ -250,14 +275,23 @@
   <div class="drawer-in">
     <div class="dhead"><span>Menu</span><button id="drawerClose" aria-label="Close">×</button></div>
     <div class="dsec">Skills</div>
-    <button class="dtab" data-tab="forage" id="dTabForage">🌿 Foraging <em data-lv="forage">LV 1</em></button>
+    <button class="dtab" data-tab="forage">🌿 Foraging <em data-lv="forage">LV 1</em></button>
+    <button class="dtab" data-tab="wood">🪓 Woodcutting <em data-lv="wood">LV 1</em></button>
     <button class="dtab" data-tab="alch">⚗️ Alchemy <em data-lv="alch">LV 1</em></button>
+    <button class="dtab" data-tab="craft">🪚 Woodworking <em data-lv="craft">LV 1</em></button>
+    <button class="dtab" data-tab="mine">⛏️ Mining <em data-lv="mine">LV 1</em></button>
     <button class="dtab" data-tab="delve">⚔️ Combat <em data-lv="delve">LV 1</em></button>
     <div class="dsec">Den</div>
     <button class="dtab" data-tab="sell">🪙 Trade</button>
     <button class="dtab" data-tab="crew">👥 Crew</button>
     <button class="dtab" data-tab="shop">🏪 Shop</button>
     <button class="dtab" data-tab="tasks">📜 Contracts <em id="dBadge"></em></button>
+    <div class="dsec">Character</div>
+    <button class="dtab" data-sheet="char">🧙 Stats &amp; class</button>
+    <button class="dtab" data-sheet="gear">🗡 Gear</button>
+    <button class="dtab" data-sheet="bag">🎒 Bag</button>
+    <button class="dtab" data-sheet="inv">📦 Inventory</button>
+
     <div class="dsec">Other</div>
     <button class="dtab" id="dHire">➕ Hire crew</button>
     <button class="dtab" id="dSettings">⚙ Settings</button>
@@ -277,6 +311,6 @@
     });
   }
 </script>
-<script src="game.js?v=0.19.1"></script>
+<script src="game.js?v=0.20.0"></script>
 </body>
 </html>

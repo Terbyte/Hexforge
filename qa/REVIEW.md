@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
-**PASS** · 164/164 checks · https://hexforge.luministudio.my
-run 2026-12-04 06:36 UTC
+**PASS** · 165/165 checks · https://hexforge.luministudio.my
+run 2026-12-04 07:23 UTC
 
 ## What was proven by playing it
 
@@ -12,7 +12,7 @@ run 2026-12-04 06:36 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Lys
+- ✅ **random name button fills the field** — Vesper
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner · TOTAL LV 3
 - ✅ **roster is empty until crew are hired** — 0 crew
@@ -21,7 +21,7 @@ run 2026-12-04 06:36 UTC
 - ✅ **quick pick sets the quantity** — 5
 - ✅ **minus steps the quantity down** — 4
 - ✅ **hired crew appear in the roster** — 4
-- ✅ **crew tiles name their class** — KestrelBeginnerresting
+- ✅ **crew tiles name their class** — WrenBeginnerresting
 - ✅ **crew count updates** — 4 / 15 crew
 - ✅ **crew tiles are read-only** — no sheet opens
 - ✅ **crew tiles carry a background bar** — 4 bars
@@ -52,16 +52,16 @@ run 2026-12-04 06:36 UTC
 - ✅ **upgraded cap is used by the claim** — Pick Herbs · away 11h 0m · ran at 70% · cap 10h
 - ✅ **upgraded efficiency pays out** — +8400 (expect 8400)
 - ✅ **roster lists the crew** — 1 tiles
-- ✅ **crew tile says what they work** — RookKnightForaging+1020/hr
+- ✅ **crew tile says what they work** — RookKnightPick Herbs+1020/hr
 - ✅ **crew tile has a live progress bar** — 1%
 - ✅ **action button says RUN** — RUN
 - ✅ **rows carry no queue controls** — no ADD, no stepper
 - ✅ **crew produce while you were away** — +780 herbs (expect ~780)
 - ✅ **crew listed as read-only tiles** — 1 tiles
-- ✅ **unlocked skill has a crew counter** — 2 buttons
-- ✅ **locked skills show the hero gate** — lock note present
-- ✅ **plus assigns a worker** — 1 of 1 working
-- ✅ **minus frees the worker** — 0 of 1 working
+- ✅ **each action carries a crew counter** — 2 counters
+- ✅ **plus assigns a worker to that action** — count 1
+- ✅ **the worker shows that action** — RookKnightPick Herbs+780/hr
+- ✅ **minus frees the worker** — count 0
 - ✅ **rows have no stepper** — no stepper
 - ✅ **rows have no ADD button** — no ADD
 - ✅ **there is no queue strip** — no queue
@@ -74,9 +74,9 @@ run 2026-12-04 06:36 UTC
 - ✅ **developer panel opens** — open
 - ✅ **speed x10 really accelerates the loop** — +2 herbs in 1.3s (x1 would be 0)
 - ✅ **the action card is gone** — no card
-- ✅ **middle shows categorised counts** — Materials42Herbs0Potions0KeysCurrency0Gold0Sigils
-- ✅ **counts list the inventory** — Materials42Herbs0Potions0KeysCurrency0Gold0Sigils
-- ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 101🔑6💰Unbanked?+100 go
+- ✅ **middle shows categorised counts** — Currency0Gold0SigilsMaterials42Herbs0Potions0KeysTimber & or
+- ✅ **counts list the inventory** — Currency0Gold0SigilsMaterials42Herbs0Potions0KeysTimber & ore0Logs0Planks0Ore
+- ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 103🔑6💰Unbanked?+100 go
 - ✅ **carried loot is shown before banking** — +100 gold 
 - ✅ **BANK moves the pile into the wallet** — gold=100
 - ✅ **BANK ends the run** — run cleared
@@ -100,33 +100,34 @@ run 2026-12-04 06:36 UTC
 - ✅ **hero is not listed among the crew** — 2
 - ✅ **crew start unassigned** — 0 of 2
 - ✅ **a worker assigned by + produces while you play** — 1 -> 9
+- ✅ **two workers can share one action** — count 2
 - ✅ **two workers show a shared line** — 2 of 2 working 
 - ✅ **working crew are marked in the list** — 2
-- ✅ **crew cannot work a skill the hero has not levelled** — alchemy locked (hero LV 1)
-- ✅ **crew class can be changed** — RookBeginnerWitchKnightRangerMageWrenBeginnerWitch
+- ✅ **crew cannot work a skill the hero has not levelled** — alchemy + disabled (hero LV 1)
+- ✅ **crew class can be changed** — HerbsBeginnerWitch
 - ✅ **per-hour rate is shown per worker** — +1020/hr | +714/hr
-- ✅ **unassigning stops that worker** — 19 -> 19
-- ✅ **character tab renders the four attributes** — STR 83 · AGI 48 · INT 31 · VIT 55
-- ✅ **character tab renders Attack / Defence / HP / Crit** — atk 231 · def 85 · hp 200 · crit 21%
+- ✅ **unassigning stops that worker** — 29 -> 29
+- ✅ **character tab renders the four attributes** — STR 85 · AGI 49 · INT 32 · VIT 56
+- ✅ **character tab renders Attack / Defence / HP / Crit** — atk 237 · def 87 · hp 203 · crit 22%
 - ✅ **every attribute carries a one-line explanation** — notes present
 - ✅ **old save without clsKey migrates on load** — class + attrs recovered
 - ✅ **class identity shows in the numbers** — Knight shapes your stats: +35% STR, -5% AGI, -15% INT, +30% VIT
-- ✅ **a levelled Knight out-hits a level-1 Witch** — knight atk 231 / vit 55 vs witch atk 14 / vit 6
+- ✅ **a levelled Knight out-hits a level-1 Witch** — knight atk 237 / vit 56 vs witch atk 16 / vit 6
 - ✅ **the phone shows the attributes without overflow** — 0px
 - ✅ **high VIT keeps more than half the pile on a wipe** — kept 67 of 100 (baseline keeps 50)
 - ✅ **gear tab shows three empty slots** — 3 cards
 - ✅ **empty slot explains how gear drops** — Wispwood wins drop gear — every boss floor drops
-- ✅ **a seeded epic weapon raises Attack by exactly its value** — bare 231 -> armed 271 (+40, item says +40)
-- ✅ **the character tab names the gear bonus** — Attack271 +40
-- ✅ **gear tab lists the equipped item and its stat** — Attack 271 +40Defence 85 —HP 200 —Win chance 57% +4% from gearSlots⚔Ba
+- ✅ **a seeded epic weapon raises Attack by exactly its value** — bare 237 -> armed 277 (+40, item says +40)
+- ✅ **the character tab names the gear bonus** — Attack277 +40
+- ✅ **gear tab lists the equipped item and its stat** — Attack 277 +40Defence 87 —HP 203 —Win chance 57% +4% from gearSlots⚔Ba
 - ✅ **gear tab states the win-chance gain** — Win chance 57% +4% from gear
-- ✅ **gear tab totals match the character sheet** — Attack 271
+- ✅ **gear tab totals match the character sheet** — Attack 277
 - ✅ **a dropped item waits in the bag** — 1 item(s)
-- ✅ **EQUIP applies the item to the right stat** — atk 231 -> 249 (item +18)
-- ✅ **equipping survives a reload** — atk 249 after reload
-- ✅ **unequipping survives a reload** — atk 231 now, 231 after reload (base 231)
+- ✅ **EQUIP applies the item to the right stat** — atk 237 -> 255 (item +18)
+- ✅ **equipping survives a reload** — atk 255 after reload
+- ✅ **unequipping survives a reload** — atk 237 now, 237 after reload (base 237)
 - ✅ **the phone shows the gear tab without overflow** — 0px
-- ✅ **a boss floor always drops a gear item** — Ironsworn common T1
+- ✅ **a boss floor always drops a gear item** — Aegis Mail common T1
 - ✅ **the drop shows up in the gear tab** — EQUIP row present
 - ✅ **drop tier follows depth (floor 5 → T1)** — T1
 - ✅ **the bag tab lists every unequipped item** — 3 rows
@@ -140,7 +141,7 @@ run 2026-12-04 06:36 UTC
 - ✅ **SELL pays exactly the gold it showed** — showed 139, gold 0 → 139
 - ✅ **the sold row disappears** — 2 rows left
 - ✅ **a sale survives a reload** — 2 rows · 139 gold
-- ✅ **EQUIP in the bag applies the item** — atk 231 → 249 (+18)
+- ✅ **EQUIP in the bag applies the item** — atk 237 → 255 (+18)
 - ✅ **an empty bag says how gear drops** — Nothing loose. Win in the Wispwood — every boss floor dr
 - ✅ **the phone shows the bag tab without overflow** — 0px
 - ✅ **a full bag shows a 24 / 24 warning** — counter + warning
@@ -152,22 +153,22 @@ run 2026-12-04 06:36 UTC
 - ✅ **each attribute explains itself on hover** — 4 / 4 rows carry a help text
 - ✅ **the attributes and derived headers carry a help chip** — 2 chips
 - ✅ **hovering STR opens a help tip** — Strength — the attack stat. Attack = STR × 1.9
-- ✅ **the tip stays inside the viewport** — x 986..1250
+- ✅ **the tip stays inside the viewport** — x 508..772
 - ✅ **the tip closes when the pointer leaves** — hidden again
 - ✅ **the delve risk line has a help chip** — Bank or push. Banking takes the whole pi
-- ✅ **the risk help names the real wipe cost** — wipe costs you 50%
+- ✅ **the risk help names the real wipe cost** — wipe costs you 49%
 - ✅ **clicking the risk help opens the tip** — tip open on click
 - ✅ **no phantom tip when a modal closes under the pointer** — no tip without a pointer move
-- ✅ **Character / Gear / Bag are on screen at 390px** — char@175 gear@175 bag@175 inv@175
-- ✅ **the four rail tabs share one row** — 175,175,175,175
-- ✅ **tapping each rail tab really switches the card** — char ok/0px · gear ok/0px · bag ok/0px
+- ✅ **the sheet offers all four panels at 390px** — char@97 gear@97 bag@97 inv@97
+- ✅ **the four sheet tabs share one row** — 97,97,97,97
+- ✅ **tapping each sheet tab really switches the panel** — char ok/0px · gear ok/0px · bag ok/0px
 - ✅ **390px: scrollWidth equals innerWidth** — 390 vs 390
 - ✅ **phone hides the tab strip** — side nav display none
-- ✅ **menu lists the sections with levels** —  Menu× Skills 🌿 Foraging LV 4 ⚗️ Alchemy LV 2 ⚔️ Combat
+- ✅ **menu lists the sections with levels** —  Menu× Skills 🌿 Foraging LV 4 🪓 Woodcutting LV 1 ⚗️ Al
 - ✅ **tapping an attribute shows its help on the phone** — Vitality — hit points and survival. HP = @63..327
 - ✅ **a second tap closes the phone tip** — closed on second tap
 - ✅ **README.md documents the systems and the build** — skipped — https://hexforge.luministudio.my serves the app shell for .md (checked on the deploy URL)
-- ✅ **production serves the current build** — var BUILD = "0.19.1"
+- ✅ **production serves the current build** — var BUILD = "0.20.0"
 - ✅ **no console or page errors** — none
 
 ## Look at these

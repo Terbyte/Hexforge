@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = "0.19.1";
+  var BUILD = "0.20.0";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -29,10 +29,14 @@
 
   // ---- skills ----
   var SKILLS = {
-    forage: { name: 'Foraging', colour: 'var(--leaf)' },
-    alch:   { name: 'Alchemy',  colour: 'var(--brew)' },
-    delve:  { name: 'Delving',  colour: 'var(--danger)' }
+    forage: { name: 'Foraging',    colour: 'var(--leaf)' },
+    wood:   { name: 'Woodcutting', colour: '#9a7a4f' },
+    alch:   { name: 'Alchemy',     colour: 'var(--brew)' },
+    craft:  { name: 'Woodworking', colour: '#c79a5b' },
+    mine:   { name: 'Mining',      colour: '#8a8fa8' },
+    delve:  { name: 'Combat',      colour: 'var(--danger)' }
   };
+  var SKILL_ORDER = ['forage', 'wood', 'alch', 'craft', 'mine', 'delve'];
 
   // ---- classes ----
   // ---- generated art (see art/art.py) ----
@@ -51,23 +55,23 @@
   var CLASSES = {
     beginner: { name: 'Beginner', icon: '🧭', tier: 0, best: 'Everything, weakly',
                 blurb: 'No bonuses, no penalties. Pick a path at total level 10.',
-                xp: { alch: 1, forage: 1, delve: 1 }, key: 1, power: 1,
+                xp: { alch: 1, forage: 1, wood: 1, craft: 1, mine: 1, delve: 1 }, key: 1, power: 1,
                 attr: { str: 1.0, agi: 1.0, int: 1.0, vit: 1.0 } },
     witch:    { name: 'Witch',  icon: '🧙', tier: 1, best: 'Alchemy · brewing',
                 blurb: '+25% alchemy xp, so potions come faster and fund everything.',
-                xp: { alch: 1.25, forage: 1.0, delve: 1.0 }, key: 1.0, power: 1.0,
+                xp: { alch: 1.25, forage: 1.0, wood: 1.0, craft: 1.15, mine: 1.0, delve: 1.0 }, key: 1.0, power: 1.0,
                 attr: { str: 0.90, agi: 1.0, int: 1.35, vit: 1.0 } },
     knight:   { name: 'Knight', icon: '🛡', tier: 1, best: 'Combat · Wispwood',
                 blurb: '+25% delve xp and +18% attack — pushes to deeper floors.',
-                xp: { alch: 1.0, forage: 1.0, delve: 1.25 }, key: 1.0, power: 1.18,
+                xp: { alch: 1.0, forage: 1.0, wood: 1.0, craft: 1.0, mine: 1.2, delve: 1.25 }, key: 1.0, power: 1.18,
                 attr: { str: 1.35, agi: 0.95, int: 0.85, vit: 1.30 } },
     ranger:   { name: 'Ranger', icon: '🏹', tier: 1, best: 'Foraging · keys',
                 blurb: '+20% foraging xp and nearly double key drops, so runs never stall.',
-                xp: { alch: 1.0, forage: 1.2, delve: 1.0 }, key: 1.9, power: 1.0,
+                xp: { alch: 1.0, forage: 1.2, wood: 1.25, craft: 1.0, mine: 1.0, delve: 1.0 }, key: 1.9, power: 1.0,
                 attr: { str: 0.95, agi: 1.35, int: 1.0, vit: 1.10 } },
     mage:     { name: 'Mage',   icon: '🔮', tier: 1, best: 'Everything, evenly',
                 blurb: '+12% to all three skills and a small attack bonus.',
-                xp: { alch: 1.12, forage: 1.12, delve: 1.12 }, key: 1.0, power: 1.08,
+                xp: { alch: 1.12, forage: 1.12, wood: 1.12, craft: 1.12, mine: 1.12, delve: 1.12 }, key: 1.0, power: 1.08,
                 attr: { str: 1.10, agi: 1.10, int: 1.10, vit: 1.10 } }
   };
   // tier 2 is designed, not built — the UI shows it as planned
@@ -85,7 +89,8 @@
   var HERO_XP = 1.15;                 // the character you play earns 15% more
   var CREW_TASK = { forage: 'pick', alch: 'tonic', delve: 'patrol' };
   var CREW_UNLOCK_LV = 2;             // the hero must earn the first level of a skill
-  var CREW_LABEL = { forage: 'Foraging', alch: 'Alchemy', delve: 'Combat' };
+  var CREW_LABEL = {};
+  Object.keys(SKILLS).forEach(function (k) { CREW_LABEL[k] = SKILLS[k].name; });
 
   var RANDOM_NAMES = [
     'Maeve', 'Rook', 'Sable', 'Corvin', 'Wren', 'Ashe', 'Dorian', 'Lys',
@@ -159,6 +164,18 @@
     { id: 'moon',    skill: 'forage', name: 'Harvest Moonbloom', icon: '🌸', sec: 30, lvl: 9, give: { herb: 14 } },
     { id: 'thicket', skill: 'forage', name: 'Search Thicket', icon: '🍃', sec: 45, lvl: 16, give: { herb: 26, sigil: 0.2 } },
     { id: 'snare',   skill: 'forage', name: 'Set Snares',     icon: '🪤', sec: 20, lvl: 6, give: { herb: 5 }, keyChance: 0.22 },
+    // woodcutting
+    { id: 'chop',    skill: 'wood',  name: 'Chop Logs',      icon: '🪓', sec: 6,  lvl: 1,  give: { log: 2 } },
+    { id: 'fell',    skill: 'wood',  name: 'Fell Tall Tree', icon: '🌳', sec: 15, lvl: 4,  give: { log: 6 } },
+    { id: 'season',  skill: 'wood',  name: 'Season Timber',  icon: '🪵', sec: 30, lvl: 9,  give: { log: 14 } },
+    // woodworking
+    { id: 'saw',     skill: 'craft', name: 'Saw Planks',     icon: '🪚', sec: 12, lvl: 1,  cost: { log: 3 },  give: { plank: 2 } },
+    { id: 'joint',   skill: 'craft', name: 'Joint Beams',    icon: '🏗', sec: 24, lvl: 5,  cost: { log: 9 },  give: { plank: 6 } },
+    { id: 'carve',   skill: 'craft', name: 'Carve Charm',    icon: '🎏', sec: 40, lvl: 10, cost: { log: 16 }, give: { plank: 12 } },
+    // mining
+    { id: 'chip',    skill: 'mine',  name: 'Chip Ore',       icon: '⛏️', sec: 8,  lvl: 1,  give: { ore: 2 } },
+    { id: 'shaft',   skill: 'mine',  name: 'Dig Shaft',      icon: '🕳', sec: 18, lvl: 5,  give: { ore: 6 } },
+    { id: 'seam',    skill: 'mine',  name: 'Break Seam',     icon: '🪨', sec: 34, lvl: 10, give: { ore: 14 } },
     // alchemy
     { id: 'tonic',   skill: 'alch',   name: 'Brew Tonic',    icon: '🧪', sec: 10, lvl: 1,  cost: { herb: 4 },  give: { potion: 1 } },
     { id: 'elixir',  skill: 'alch',   name: 'Distil Elixir', icon: '⚗️', sec: 25, lvl: 6,  cost: { herb: 10 }, give: { potion: 2 } },
@@ -168,7 +185,7 @@
     { id: 'patrol',  skill: 'delve',  name: 'Patrol Road',   icon: '🚩', sec: 15, lvl: 3, give: { gold: 14 } }
   ];
 
-  var TABS = ['forage', 'alch', 'sell', 'crew', 'tasks', 'shop', 'delve'];
+  var TABS = ['forage', 'wood', 'alch', 'craft', 'mine', 'delve', 'sell', 'crew', 'tasks', 'shop'];
   var CREW_BASE_SLOTS = 15;
   var CREW_SLOT_PRICE = 120;
 
@@ -193,7 +210,8 @@
     var c = CLASSES[clsKey] || CLASSES.beginner;
     var ch = {
       name: name, cls: c.name, clsKey: (CLASSES[clsKey] ? clsKey : 'beginner'), icon: icon || c.icon,
-      skills: { forage: { lvl: 1, xp: 0 }, alch: { lvl: 1, xp: 0 }, delve: { lvl: 1, xp: 0 } },
+      skills: { forage: { lvl: 1, xp: 0 }, wood: { lvl: 1, xp: 0 }, alch: { lvl: 1, xp: 0 },
+                craft: { lvl: 1, xp: 0 }, mine: { lvl: 1, xp: 0 }, delve: { lvl: 1, xp: 0 } },
       act: null,          // { id, started, repeat }
       crew: null,         // action id this character works as crew
       crewBuf: {},        // fractional yield buffer
@@ -256,6 +274,18 @@
     if (S.active == null || !S.chars[S.active]) S.active = 0;
     if (typeof S.rig !== 'number' || !OFFLINE_LADDER[S.rig]) S.rig = 0;
     if (typeof S.crewSlots !== 'number') S.crewSlots = CREW_BASE_SLOTS;
+    // migrate: six skills, and crew stored as a skill key becomes an action key
+    S.chars.forEach(function (c) {
+      SKILL_ORDER.forEach(function (k) {
+        if (!c.skills[k]) c.skills[k] = { lvl: 1, xp: 0 };
+      });
+      if (c.crew && SKILLS[c.crew]) {
+        var acts = ACTIONS.filter(function (a) { return a.skill === c.crew; });
+        c.crew = acts.length ? acts[0].id : null;
+      }
+      if (c.crew && !actionById(c.crew)) c.crew = null;
+    });
+
     if (!S.speed) S.speed = 1;
     if (!S.tasks || !Array.isArray(S.tasks.list)) S.tasks = { list: [], next: Date.now() + TASK_REFRESH_MS };
     while (S.tasks.list.length < TASK_SLOTS) S.tasks.list.push(makeTask(S.chars[S.active]));
@@ -383,14 +413,14 @@
   // STR/AGI/INT/VIT grow with the three skills, then the class shapes them.
   // Beginner is the flat baseline so picking a path at total level 10 feels real.
   function attrBase(ch) {
-    var f = (ch.skills.forage && ch.skills.forage.lvl) || 1;
-    var a = (ch.skills.alch && ch.skills.alch.lvl) || 1;
-    var d = (ch.skills.delve && ch.skills.delve.lvl) || 1;
+    function lv(k) { return (ch.skills[k] && ch.skills[k].lvl) || 1; }
+    var f = lv('forage'), a = lv('alch'), d = lv('delve');
+    var w = lv('wood'), c = lv('craft'), m = lv('mine');
     return {
-      str: 4 + 1.6 * d + 0.4 * f,
-      agi: 4 + 1.2 * f + 0.6 * d,
-      int: 4 + 1.8 * a + 0.3 * f,
-      vit: 4 + 1.1 * d + 0.4 * a
+      str: 4 + 1.6 * d + 0.4 * f + 0.5 * w + 0.6 * m,
+      agi: 4 + 1.2 * f + 0.6 * d + 0.3 * c,
+      int: 4 + 1.8 * a + 0.3 * f + 0.7 * c,
+      vit: 4 + 1.1 * d + 0.4 * a + 0.5 * m
     };
   }
   function attrs(ch) {
@@ -636,14 +666,61 @@
     return (hero.skills[skill].lvl || 1) >= CREW_UNLOCK_LV;
   }
   function crewAction(ch) {
-    return ch && ch.crew ? actionById(CREW_TASK[ch.crew]) : null;
+    return ch && ch.crew ? actionById(ch.crew) : null;
+  }
+
+  function workingCrew() {
+    var n = 0;
+    S.chars.forEach(function (c, i) { if (i !== S.active && c.crew) n++; });
+    return n;
+  }
+
+  function crewOn(actionId) {
+    var n = 0;
+    S.chars.forEach(function (c, i) { if (i !== S.active && c.crew === actionId) n++; });
+    return n;
+  }
+
+  function assignToAction(actionId, d) {
+    var a = actionById(actionId);
+    if (!a) return;
+    var hero = cm();
+    if (!hero) return;
+    if (d > 0) {
+      if ((hero.skills[a.skill].lvl || 1) < CREW_UNLOCK_LV) {
+        flashHint('Level ' + SKILLS[a.skill].name + ' once on your hero first');
+        return;
+      }
+      for (var i = 1; i < S.chars.length; i++) {
+        if (!S.chars[i].crew) {
+          var c = S.chars[i];
+          c.crew = actionId;
+          c.crewAt = Date.now();
+          c.crewPh = 0;
+          c.act = null;
+          save(); render();
+          flashHint(c.name + ' → ' + a.name);
+          return;
+        }
+      }
+      flashHint('No free crew — hire more');
+      return;
+    }
+    for (var j = S.chars.length - 1; j >= 1; j--) {
+      if (S.chars[j].crew === actionId) {
+        S.chars[j].crew = null;
+        S.chars[j].crewPh = 0;
+        save(); render();
+        return;
+      }
+    }
   }
   function crewSlotIndex(ch, a) {
     var n = 0;
     for (var i = 0; i < S.chars.length; i++) {
       var o = S.chars[i];
       if (o === ch) break;
-      if (o.crew === a.skill) n++;
+      if (o.crew === a.id) n++;
     }
     return Math.min(n, CREW_MULT.length - 1);
   }
@@ -941,7 +1018,7 @@
 
   function rosterActivity(c, i) {
     if (c.crew && i !== S.active) {
-      return '👥 ' + CREW_LABEL[c.crew];
+      return '👥 ' + ((actionById(c.crew) || {}).name || 'crew');
     }
     var a = c.act ? actionById(c.act.id) : null;
     if (!a) return i === S.active ? 'idle · no action' : 'parked · not working';
@@ -972,7 +1049,7 @@
             '<b>' + o.c.name + '</b><em>' + o.c.cls + '</em></div>' +
           '<div class="cprog"><i data-bar="' + o.i + '"></i></div>' +
           '<div class="cmeta"><span data-what="' + o.i + '">' +
-            (o.c.crew ? CREW_LABEL[o.c.crew] : 'resting') + '</span>' +
+            (o.c.crew && actionById(o.c.crew) ? actionById(o.c.crew).name : 'resting') + '</span>' +
             '<span data-rate="' + o.i + '"></span></div>';
         box.appendChild(d);
       });
@@ -999,10 +1076,10 @@
       var what = document.querySelector('[data-what="' + i + '"]');
       var rate = document.querySelector('[data-rate="' + i + '"]');
       if (!bar) return;
-      var a = c.crew ? actionById(CREW_TASK[c.crew]) : null;
+      var a = c.crew ? actionById(c.crew) : null;
       if (!a) { bar.style.width = '0%'; if (rate) rate.textContent = ''; return; }
       bar.style.width = Math.round((c.crewPh || 0) * 100) + '%';
-      if (what) what.textContent = CREW_LABEL[c.crew];
+      if (what) what.textContent = a.name;
       if (rate) {
         var g = a.give[Object.keys(a.give)[0]];
         var per = g * 3600 / a.sec * crewMult(c, a);   // always the x1 rate
@@ -1074,8 +1151,10 @@
   }
 
 
-  var PLURAL = { herb: 'herbs', potion: 'potions', sigil: 'sigils', gold: 'gold', key: 'keys' };
-  var SINGULAR = { herb: 'herb', potion: 'potion', sigil: 'sigil', gold: 'gold', key: 'key' };
+  var PLURAL = { herb: 'herbs', potion: 'potions', log: 'logs', plank: 'planks', ore: 'ore',
+                 sigil: 'sigils', gold: 'gold', key: 'keys' };
+  var SINGULAR = { herb: 'herb', potion: 'potion', log: 'log', plank: 'plank', ore: 'ore',
+                   sigil: 'sigil', gold: 'gold', key: 'key' };
   function label(k, n) { return (n === 1 ? (SINGULAR[k] || k) : (PLURAL[k] || k)); }
   function giveText(a) {
     var bits = [];
@@ -1095,12 +1174,14 @@
     });
     var ch = cm();
 
-    // forage + alch rows
-    ['forage', 'alch'].forEach(function (sk) {
+    // action rows for every skill that has them
+    SKILL_ORDER.forEach(function (sk) {
       var panel = $('panel' + sk.charAt(0).toUpperCase() + sk.slice(1));
       if (!panel) return;
       var list = ACTIONS.filter(function (a) { return a.skill === sk; });
-      var sig = sk + ':' + ch.skills[sk].lvl + ':' + have('herb') + ':' + have('potion') + ':' + ch.act;
+      var crewSig = ACTIONS.filter(function (a) { return a.skill === sk; })
+        .map(function (a) { return a.id + '=' + crewOn(a.id); }).join(',');
+      var sig = sk + ':' + ch.skills[sk].lvl + ':' + have('herb') + ':' + have('potion') + ':' + ch.act + ':' + crewSig;
       if (panel.dataset.sig === sig) return;
       panel.dataset.sig = sig;
       panel.innerHTML = '';
@@ -1120,17 +1201,28 @@
           panel.appendChild(row);
           return;
         }
+        var on = crewOn(a.id);
+        var canAdd = S.chars.length - 1 > 0 && (S.chars.length - 1 - workingCrew()) > 0 &&
+                     (ch.skills[sk].lvl || 1) >= CREW_UNLOCK_LV;
         row.innerHTML =
           '<div class="ticon">' + artImg(a.id, a.icon) + '</div>' +
           '<div class="rbody"><div class="rname">' + a.name + '</div>' +
           '<div class="rmeta' + (short && !locked ? ' short' : '') + '">' +
           (short && !locked ? 'needs ' + shortOf(a.cost).join(', ') : meta) + '</div>' +
           '</div>' +
-          '<button class="rbtn go">' + (locked ? 'LOCKED' : short ? 'NO MATS' : 'RUN') + '</button>';
+          '<span class="rowcrew">' +
+            '<button class="rcc" data-act="' + a.id + '" data-d="-1"' + (on ? '' : ' disabled') + ' aria-label="fewer crew">−</button>' +
+            '<b>' + on + '</b>' +
+            '<button class="rcc" data-act="' + a.id + '" data-d="1"' + (canAdd ? '' : ' disabled') + ' aria-label="more crew">+</button>' +
+          '</span>' +
+          '<button class="rbtn go">' + (short ? 'NO MATS' : 'RUN') + '</button>';
 
         var runBtn = row.querySelector('.go');
-        runBtn.disabled = locked || short;
+        runBtn.disabled = short;
         runBtn.onclick = function () { startAction(a.id, true); };
+        Array.prototype.forEach.call(row.querySelectorAll('.rcc'), function (b) {
+          b.onclick = function () { assignToAction(b.dataset.act, Number(b.dataset.d)); };
+        });
         panel.appendChild(row);
       });
     });
@@ -1144,7 +1236,10 @@
         sell.innerHTML = '';
         [
           { id: 'sellHerb', icon: '🌿', name: 'Sell 10 herbs', meta: '10 🌿 → 6 🪙', price: { herb: 10 }, gain: 6 },
-          { id: 'sellPot',  icon: '🧪', name: 'Sell 5 potions', meta: '5 🧪 → 40 🪙', price: { potion: 5 }, gain: 40 }
+          { id: 'sellPot',  icon: '🧪', name: 'Sell 5 potions', meta: '5 🧪 → 40 🪙', price: { potion: 5 }, gain: 40 },
+          { id: 'sellLog',  icon: '🪵', name: 'Sell 10 logs', meta: '10 🪵 → 9 🪙', price: { log: 10 }, gain: 9 },
+          { id: 'sellPlank', icon: '🪚', name: 'Sell 5 planks', meta: '5 🪚 → 34 🪙', price: { plank: 5 }, gain: 34 },
+          { id: 'sellOre',  icon: '⛏️', name: 'Sell 10 ore', meta: '10 ⛏️ → 14 🪙', price: { ore: 10 }, gain: 14 }
         ].forEach(function (t) {
           var ok = canPay(t.price);
           var row = document.createElement('div');
@@ -1282,17 +1377,15 @@
     S.chars.forEach(function (c, i) { if (i !== S.active) idle.push({ c: c, i: i }); });
 
     var hero = cm();
-    var skills = ['forage', 'alch', 'delve'];
-    var sig = idle.map(function (o) { return o.c.name + (o.c.crew || '-') + o.c.clsKey + o.c.crewAt; }).join('|') +
-              '|' + S.rig + '|' + skills.map(function (k) {
-                return hero ? hero.skills[k].lvl : 0;
-              }).join('.');
+    var sig = idle.map(function (o) { return o.c.name + (o.c.crew || '-') + o.c.clsKey; }).join('|') +
+              '|' + idle.length + '|' + S.crewSlots;
     if (panel.dataset.sig === sig) return;
     panel.dataset.sig = sig;
 
     var clsOpts = Object.keys(CLASSES).map(function (k) {
       return '<option value="' + k + '">' + CLASSES[k].name + '</option>';
     }).join('');
+    var working = idle.filter(function (o) { return o.c.crew; }).length;
 
     var html = '';
     if (hero) {
@@ -1300,43 +1393,26 @@
         '<div class="rbody"><div class="rname">' + hero.name + ' <em class="rimem">HERO</em></div>' +
         '<div class="rmeta">plays the actions · +15% xp · levels a skill to unlock it for crew</div></div></div>';
     }
-
-    var working = idle.filter(function (o) { return o.c.crew; }).length;
     html += '<div class="row"><div class="ticon">👥</div><div class="rbody">' +
       '<div class="rname">Crew</div><div class="rmeta">' + working + ' of ' + idle.length +
-      ' working · each extra worker on a skill earns 70% of the one before</div></div></div>';
+      ' working · assign them with the + on any action</div></div></div>';
 
-    skills.forEach(function (sk) {
-      var unlocked = hero && (hero.skills[sk].lvl || 1) >= CREW_UNLOCK_LV;
-      var on = idle.filter(function (o) { return o.c.crew === sk; });
-      html += '<div class="crewgrp' + (unlocked ? '' : ' locked') + '">' +
-        '<div class="cghead">' +
-          '<span class="cgname">' + CREW_LABEL[sk] + '</span>' +
-          '<span class="cgcount">' + (idle.length - working) + ' free</span>' +
-          (unlocked
-            ? '<span class="cgctl"><button class="cgbtn" data-sk="' + sk + '" data-d="-1"' +
-                (on.length ? '' : ' disabled') + '>−</button>' +
-              '<b>' + on.length + '</b>' +
-              '<button class="cgbtn" data-sk="' + sk + '" data-d="1"' +
-                (idle.length - working ? '' : ' disabled') + '>+</button></span>'
-            : '<span class="cglock">hero LV ' + hero.skills[sk].lvl + '/' + CREW_UNLOCK_LV + '</span>') +
-        '</div>';
-      on.forEach(function (o) {
-        html += '<div class="cwrow">' +
-          '<i class="cico">' + artImg(o.c.clsKey, o.c.icon, 'tiny') + '</i>' +
-          '<b>' + o.c.name + '</b>' +
-          '<span class="cwprog"><i data-bar="' + o.i + '"></i></span>' +
-          '<select class="crewcls" data-i="' + o.i + '">' + clsOpts + '</select>' +
-        '</div>';
-      });
-      html += '</div>';
+    if (!idle.length) {
+      html += '<p class="rail-note">No crew yet — press HIRE.</p>';
+    }
+    idle.forEach(function (o) {
+      var a = o.c.crew ? actionById(o.c.crew) : null;
+      html += '<div class="cwrow">' +
+        '<i class="cico">' + artImg(o.c.clsKey, o.c.icon, 'tiny') + '</i>' +
+        '<b>' + o.c.name + '</b>' +
+        '<span class="cwact">' + (a ? a.icon + ' ' + a.name : 'resting') + '</span>' +
+        '<span class="cwprog"><i data-bar="' + o.i + '"></i></span>' +
+        '<select class="crewcls" data-i="' + o.i + '">' + clsOpts + '</select>' +
+      '</div>';
     });
 
     panel.innerHTML = html;
 
-    Array.prototype.forEach.call(panel.querySelectorAll('.cgbtn'), function (b) {
-      b.onclick = function () { assignCrewDelta(b.dataset.sk, Number(b.dataset.d)); };
-    });
     Array.prototype.forEach.call(panel.querySelectorAll('.crewcls'), function (sel) {
       var i = Number(sel.dataset.i);
       sel.value = S.chars[i].clsKey || 'beginner';
@@ -1506,20 +1582,18 @@
   function renderSideLevels() {
     var ch = cm();
     if (!ch) return;
-    [['forage', 'lvForage', 'xpForage'], ['alch', 'lvAlch', 'xpAlch'], ['delve', 'lvDelve', 'xpDelve']].forEach(function (t) {
-      var skill = t[0], st = ch.skills[skill], need = xpNeed(st.lvl);
+    SKILL_ORDER.forEach(function (skill) {
+      var st = ch.skills[skill], need = xpNeed(st.lvl);
       var pct = Math.max(0, Math.min(100, (st.xp / need) * 100));
-      var lv = $('lvForage') && document.querySelectorAll('[data-lv="' + skill + '"]');
       Array.prototype.forEach.call(document.querySelectorAll('[data-lv="' + skill + '"]'), function (el) {
         el.textContent = 'LV ' + st.lvl;
       });
-      var bar = $(t[2]);
-      if (bar) {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-xp="' + skill + '"]'), function (bar) {
         bar.style.width = pct.toFixed(1) + '%';
         bar.setAttribute('data-pct', pct.toFixed(1));
         var btn = bar.closest ? bar.closest('.tab, .dtab') : null;
         if (btn) btn.title = SKILLS[skill].name + ' · LV ' + st.lvl + ' · ' + Math.floor(st.xp) + ' / ' + need + ' xp';
-      }
+      });
     });
   }
 
@@ -1542,17 +1616,16 @@
     var sk = ch.skills[(ch.act && ch.act.skill) || 'forage'];
     if (xp) xp.style.width = Math.min(100, (sk.xp / xpNeed(sk.lvl)) * 100) + '%';
     if (st) {
-      st.innerHTML = '<div class="hsk"><em>🌿</em><b>' + ch.skills.forage.lvl + '</b></div>' +
-        '<div class="hsk"><em>⚗️</em><b>' + ch.skills.alch.lvl + '</b></div>' +
-        '<div class="hsk"><em>⚔️</em><b>' + ch.skills.delve.lvl + '</b></div>' +
-        '<div class="hsk"><em>🪙</em><b>' + fmt(S.gold) + '</b></div>';
+      st.innerHTML = '<div class="hsk"><em>🪙</em><b>' + fmt(S.gold) + '</b></div>' +
+        '<div class="hsk"><em>◆</em><b>' + fmt(S.sigils) + '</b></div>' +
+        '<div class="hsk"><em>⏳</em><b>' + (S.rig ? OFFLINE_LADDER[S.rig].h + 'h' : '8h') + '</b></div>';
     }
   }
 
   function renderCounts() {
     var box = $('midCounts');
     if (!box) return;
-    var sig = [have('herb'), have('potion'), have('key'), S.gold, S.sigils].join('|');
+    var sig = [have('herb'), have('potion'), have('key'), have('log'), have('plank'), have('ore'), S.gold, S.sigils].join('|');
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
     function cell(art, label, val, cls) {
@@ -1560,14 +1633,19 @@
         '<div><b>' + fmt(val) + '</b><span>' + label + '</span></div></div>';
     }
     box.innerHTML =
+      '<div class="cntgroup"><em>Currency</em>' +
+        cell('gold', 'Gold', S.gold, 'gold') +
+        cell('sigil', 'Sigils', S.sigils, 'sig') +
+      '</div>' +
       '<div class="cntgroup"><em>Materials</em>' +
         cell('herb', 'Herbs', have('herb')) +
         cell('potion', 'Potions', have('potion')) +
         cell('key', 'Keys', have('key')) +
       '</div>' +
-      '<div class="cntgroup"><em>Currency</em>' +
-        cell('gold', 'Gold', S.gold, 'gold') +
-        cell('sigil', 'Sigils', S.sigils, 'sig') +
+      '<div class="cntgroup"><em>Timber &amp; ore</em>' +
+        cell('log', 'Logs', have('log')) +
+        cell('plank', 'Planks', have('plank')) +
+        cell('ore', 'Ore', have('ore')) +
       '</div>';
   }
 
@@ -1939,16 +2017,36 @@
     return '<div class="ritem"><span>' + artImg(key, '') + ' ' + label + '</span><b>' + fmt(val) + '</b></div>';
   }
 
+  function showSheet(which) {
+    var panel = $('sheetPanel');
+    if (!panel) return;
+    openSheetTab(which || 'char');
+    panel.classList.add('show');
+    render();
+  }
+
+  function openSheetTab(which) {
+    Array.prototype.forEach.call(document.querySelectorAll('#sheetPanel .stab'), function (b) {
+      b.classList.toggle('active', b.dataset.r === which);
+    });
+    [['char', 'rChar'], ['gear', 'rGear'], ['bag', 'rBag'], ['inv', 'rInv']].forEach(function (pair) {
+      var el = $(pair[1]);
+      if (el) el.classList.toggle('hidden', pair[0] !== which);
+    });
+  }
+
   function wireRightTabs() {
-    Array.prototype.forEach.call(document.querySelectorAll('.rtab'), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll('#sheetPanel .stab'), function (b) {
+      b.onclick = function () { openSheetTab(b.dataset.r); };
+    });
+    var close = $('sheetClose');
+    if (close) close.onclick = function () { $('sheetPanel').classList.remove('show'); };
+    var sheet = $('sheetPanel');
+    if (sheet) sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.classList.remove('show'); });
+    Array.prototype.forEach.call(document.querySelectorAll('#drawer .dtab[data-sheet]'), function (b) {
       b.onclick = function () {
-        Array.prototype.forEach.call(document.querySelectorAll('.rtab'), function (o) {
-          o.classList.toggle('active', o === b);
-        });
-        ['char', 'inv', 'gear', 'bag', 'shop'].forEach(function (r) {
-          var el = $('r' + r.charAt(0).toUpperCase() + r.slice(1));
-          if (el) el.classList.toggle('hidden', b.dataset.r !== r);
-        });
+        $('drawer').classList.remove('show');
+        showSheet(b.dataset.sheet);
       };
     });
   }
@@ -1971,6 +2069,11 @@
     }).join('');
   }
 
+  function renderRailMoney() {
+    var el = $('railMoney');
+    if (el) el.textContent = '🪙 ' + fmt(S.gold) + ' · ◆ ' + fmt(S.sigils);
+  }
+
   function renderWallet() {
     $('wHerb').textContent = fmt(have('herb'));
     $('wPot').textContent = fmt(have('potion'));
@@ -1982,6 +2085,7 @@
     if (!cm()) return renderEmpty();
     renderRoster();
     renderWallet();
+    renderRailMoney();
     renderCard();
     renderCounts();
     renderHeroBox();

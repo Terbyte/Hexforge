@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = "0.20.1";
+  var BUILD = "0.20.2";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -2075,10 +2075,12 @@
   }
 
   function renderWallet() {
-    $('wHerb').textContent = fmt(have('herb'));
-    $('wPot').textContent = fmt(have('potion'));
-    $('wGold').textContent = fmt(S.gold);
-    $('wSig').textContent = fmt(S.sigils);
+    var g = $('wGold'); if (g) g.textContent = fmt(S.gold);
+    // hidden read-outs so the counts stay queryable without cluttering the ribbon
+    var h = $('wHerb'), pt = $('wPot'), sg = $('wSig');
+    if (h) h.textContent = fmt(have('herb'));
+    if (pt) pt.textContent = fmt(have('potion'));
+    if (sg) sg.textContent = fmt(S.sigils);
   }
 
   function render() {

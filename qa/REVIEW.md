@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
 **PASS** · 165/165 checks · https://hexforge.luministudio.my
-run 2026-12-04 07:36 UTC
+run 2026-12-04 07:48 UTC
 
 ## What was proven by playing it
 
@@ -12,7 +12,7 @@ run 2026-12-04 07:36 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Rook
+- ✅ **random name button fills the field** — Isolde
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner · TOTAL LV 3
 - ✅ **roster is empty until crew are hired** — 0 crew
@@ -21,7 +21,7 @@ run 2026-12-04 07:36 UTC
 - ✅ **quick pick sets the quantity** — 5
 - ✅ **minus steps the quantity down** — 4
 - ✅ **hired crew appear in the roster** — 4
-- ✅ **crew tiles name their class** — FennBeginnerresting
+- ✅ **crew tiles name their class** — WrenBeginnerresting
 - ✅ **crew count updates** — 4 / 15 crew
 - ✅ **crew tiles are read-only** — no sheet opens
 - ✅ **crew tiles carry a background bar** — 4 bars
@@ -72,10 +72,10 @@ run 2026-12-04 07:36 UTC
 - ✅ **progress is a straight bar** — bars=1
 - ✅ **tab badges a claimable contract** — 1
 - ✅ **developer panel opens** — open
-- ✅ **speed x10 really accelerates the loop** — +2 herbs in 1.3s (x1 would be 0)
+- ✅ **speed x10 really accelerates the loop** — +4 herbs in 1.3s (x1 would be 0)
 - ✅ **the action card is gone** — no card
-- ✅ **middle shows categorised counts** — Currency0Gold0SigilsMaterials42Herbs0Potions0KeysTimber & or
-- ✅ **counts list the inventory** — Currency0Gold0SigilsMaterials42Herbs0Potions0KeysTimber & ore0Logs0Planks0Ore
+- ✅ **middle shows categorised counts** — Currency0Gold0SigilsMaterials44Herbs0Potions0KeysTimber & or
+- ✅ **counts list the inventory** — Currency0Gold0SigilsMaterials44Herbs0Potions0KeysTimber & ore0Logs0Planks0Ore
 - ✅ **delve tab shows keys, floor and win chance** — Wispwoodfloor 4 · boss 2 · 84% · pw 103🔑6💰Unbanked?+100 go
 - ✅ **carried loot is shown before banking** — +100 gold 
 - ✅ **BANK moves the pile into the wallet** — gold=100
@@ -99,7 +99,7 @@ run 2026-12-04 07:36 UTC
 - ✅ **hero box names the hero** — Maeve
 - ✅ **hero is not listed among the crew** — 2
 - ✅ **crew start unassigned** — 0 of 2
-- ✅ **a worker assigned by + produces while you play** — 1 -> 9
+- ✅ **a worker assigned by + produces while you play** — 2 -> 8
 - ✅ **two workers can share one action** — count 2
 - ✅ **two workers show a shared line** — 2 of 2 working 
 - ✅ **working crew are marked in the list** — 2
@@ -127,7 +127,7 @@ run 2026-12-04 07:36 UTC
 - ✅ **equipping survives a reload** — atk 255 after reload
 - ✅ **unequipping survives a reload** — atk 237 now, 237 after reload (base 237)
 - ✅ **the phone shows the gear tab without overflow** — 0px
-- ✅ **a boss floor always drops a gear item** — Bastion Blade common T1
+- ✅ **a boss floor always drops a gear item** — Bulwark Plate rare T1
 - ✅ **the drop shows up in the gear tab** — EQUIP row present
 - ✅ **drop tier follows depth (floor 5 → T1)** — T1
 - ✅ **the bag tab lists every unequipped item** — 3 rows
@@ -168,7 +168,7 @@ run 2026-12-04 07:36 UTC
 - ✅ **tapping an attribute shows its help on the phone** — Vitality — hit points and survival. HP = @63..327
 - ✅ **a second tap closes the phone tip** — closed on second tap
 - ✅ **README.md documents the systems and the build** — skipped — https://hexforge.luministudio.my serves the app shell for .md (checked on the deploy URL)
-- ✅ **production serves the current build** — var BUILD = "0.20.1"
+- ✅ **production serves the current build** — var BUILD = "0.20.2"
 - ✅ **no console or page errors** — none
 
 ## Look at these

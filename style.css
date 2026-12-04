@@ -70,6 +70,9 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
 }
 .chip i{font-style:normal;font-size:11px;opacity:.85}
 .chip b{font-weight:600}
+.wmirror{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.chip.gold{border-color:#4a3a1c;background:#1a1408}
+.chip.gold b{color:#e8c66a}
 .chip.sig{border-color:#1e3b4d;color:var(--sig);background:#08131a}
 .gear{
   background:transparent;border:1px solid var(--line);color:var(--muted);

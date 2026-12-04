@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-04T07:36:10.870Z",
+  "when": "2026-12-04T07:48:06.743Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Rook"
+      "detail": "Isolde"
     },
     {
       "name": "the hero box shows the new hero",
@@ -86,7 +86,7 @@
     {
       "name": "crew tiles name their class",
       "ok": true,
-      "detail": "FennBeginnerresting"
+      "detail": "WrenBeginnerresting"
     },
     {
       "name": "crew count updates",
@@ -341,7 +341,7 @@
     {
       "name": "speed x10 really accelerates the loop",
       "ok": true,
-      "detail": "+2 herbs in 1.3s (x1 would be 0)"
+      "detail": "+4 herbs in 1.3s (x1 would be 0)"
     },
     {
       "name": "the action card is gone",
@@ -351,12 +351,12 @@
     {
       "name": "middle shows categorised counts",
       "ok": true,
-      "detail": "Currency0Gold0SigilsMaterials42Herbs0Potions0KeysTimber & or"
+      "detail": "Currency0Gold0SigilsMaterials44Herbs0Potions0KeysTimber & or"
     },
     {
       "name": "counts list the inventory",
       "ok": true,
-      "detail": "Currency0Gold0SigilsMaterials42Herbs0Potions0KeysTimber & ore0Logs0Planks0Ore"
+      "detail": "Currency0Gold0SigilsMaterials44Herbs0Potions0KeysTimber & ore0Logs0Planks0Ore"
     },
     {
       "name": "delve tab shows keys, floor and win chance",
@@ -476,7 +476,7 @@
     {
       "name": "a worker assigned by + produces while you play",
       "ok": true,
-      "detail": "1 -> 9"
+      "detail": "2 -> 8"
     },
     {
       "name": "two workers can share one action",
@@ -616,7 +616,7 @@
     {
       "name": "a boss floor always drops a gear item",
       "ok": true,
-      "detail": "Bastion Blade common T1"
+      "detail": "Bulwark Plate rare T1"
     },
     {
       "name": "the drop shows up in the gear tab",
@@ -821,7 +821,7 @@
     {
       "name": "production serves the current build",
       "ok": true,
-      "detail": "var BUILD = \"0.20.1\""
+      "detail": "var BUILD = \"0.20.2\""
     },
     {
       "name": "no console or page errors",

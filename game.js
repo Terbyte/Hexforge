@@ -5,7 +5,7 @@
   'use strict';
 
   var SAVE_KEY = 'hexforge-v1';
-  var BUILD = "0.18.0";
+  var BUILD = "0.18.2";
 
   // ---- balance knobs ----
   var XP_EXP = 1.62;          // xpNeed(lvl) = 45 * lvl^XP_EXP
@@ -1014,12 +1014,13 @@
   function renderCard() {
     var ch = cm();
     var a = ch && ch.act ? actionById(ch.act.id) : null;
-    var nameEl = $('actName'), skillEl = $('topSkill');
+    var nameEl = $('actName'), skillEl = $('topSkill'), pctEl = $('actPct');
     var fill = $('progFill'), xp = $('xpFill');
     var actBtn = $('btnAct'), stopBtn = $('btnStop');
 
     if (!ch) {
       if (nameEl) nameEl.textContent = 'No hero yet';
+      if (pctEl) pctEl.textContent = '';
       if (skillEl) skillEl.textContent = '';
       if (fill) fill.style.width = '0%';
       if (actBtn) actBtn.disabled = true;
@@ -1030,7 +1031,8 @@
     if (a) {
       var sec = secOf(a, ch);
       var pct = Math.max(0, Math.min(1, (Date.now() - ch.act.started) / (sec * 1000)));
-      if (nameEl) nameEl.textContent = a.name + ' · ' + Math.round(pct * 100) + '%';
+      if (nameEl) nameEl.textContent = a.name;
+      if (pctEl) pctEl.textContent = ' · ' + Math.round(pct * 100) + '%';
       if (skillEl) skillEl.textContent = SKILLS[a.skill].name.toUpperCase() + ' LV ' + ch.skills[a.skill].lvl;
       if (fill) {
         fill.parentNode.classList.remove('idle');
@@ -1041,7 +1043,8 @@
       if (stopBtn) stopBtn.style.display = '';
     } else {
       var lastA = ch.last ? actionById(ch.last) : null;
-      if (nameEl) nameEl.textContent = lastA ? 'Ready · ' + lastA.name : 'Doing nothing…';
+      if (nameEl) nameEl.textContent = lastA ? lastA.name : 'Doing nothing…';
+      if (pctEl) pctEl.textContent = lastA ? ' · ready' : '';
       if (skillEl) skillEl.textContent = 'TOTAL LV ' + totalLevel(ch);
       if (fill) { fill.style.width = '0%'; fill.parentNode.classList.add('idle'); }
       var canResume = !!lastA && ch.skills[lastA.skill].lvl >= lastA.lvl && (!lastA.cost || canPay(lastA.cost));

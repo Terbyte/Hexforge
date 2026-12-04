@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-03T22:28:44.998Z",
+  "when": "2026-12-04T05:23:00.104Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Orin"
+      "detail": "Mira"
     },
     {
       "name": "the hero box shows the new hero",
@@ -66,7 +66,7 @@
     {
       "name": "hire generates a random crew name",
       "ok": true,
-      "detail": "Elias"
+      "detail": "Thorne"
     },
     {
       "name": "hired crew appears in the roster",
@@ -294,6 +294,11 @@
       "detail": "xpbar"
     },
     {
+      "name": "header stays pinned while scrolling",
+      "ok": true,
+      "detail": "bar top 0px at scrollY 420"
+    },
+    {
       "name": "no circular ring left in the card",
       "ok": true,
       "detail": "svg.ring=0"
@@ -316,7 +321,7 @@
     {
       "name": "speed x10 really accelerates the loop",
       "ok": true,
-      "detail": "+4 herbs in 1.3s (x1 would be 0)"
+      "detail": "+2 herbs in 1.3s (x1 would be 0)"
     },
     {
       "name": "the action card is gone",
@@ -326,12 +331,12 @@
     {
       "name": "middle shows categorised counts",
       "ok": true,
-      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
+      "detail": "Materials42Herbs0Potions0KeysCurrency0Gold0Sigils"
     },
     {
       "name": "counts list the inventory",
       "ok": true,
-      "detail": "Materials44Herbs0Potions0KeysCurrency0Gold0Sigils"
+      "detail": "Materials42Herbs0Potions0KeysCurrency0Gold0Sigils"
     },
     {
       "name": "delve tab shows keys, floor and win chance",
@@ -451,7 +456,7 @@
     {
       "name": "a worker assigned by + produces while you play",
       "ok": true,
-      "detail": "2 -> 9"
+      "detail": "2 -> 8"
     },
     {
       "name": "two workers show a shared line",
@@ -586,7 +591,7 @@
     {
       "name": "a boss floor always drops a gear item",
       "ok": true,
-      "detail": "Bulwark Plate epic T1"
+      "detail": "Oath Token common T1"
     },
     {
       "name": "the drop shows up in the gear tab",
@@ -784,9 +789,9 @@
       "detail": "skipped — https://hexforge.luministudio.my serves the app shell for .md (checked on the deploy URL)"
     },
     {
-      "name": "production serves build 0.18.0",
+      "name": "production serves the current build",
       "ok": true,
-      "detail": "var BUILD = \"0.18.0\""
+      "detail": "var BUILD = \"0.18.2\""
     },
     {
       "name": "no console or page errors",

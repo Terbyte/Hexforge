@@ -336,6 +336,11 @@ async function wallet(page) {
   check('there is no queue strip', await p7.locator('#queue').count() === 0, 'no queue');
   check('header names the skill and its level', /LV \d/.test(await p7.textContent('#topSkill')), (await p7.textContent('#topSkill')).trim());
   check('header carries an xp bar', await p7.locator('.txpbar i').count() === 1, 'xpbar');
+  await p7.evaluate(() => window.scrollTo(0, 420));
+  await p7.waitForTimeout(300);
+  const pinned = await p7.evaluate(() => Math.round(document.querySelector('.bar').getBoundingClientRect().top));
+  check('header stays pinned while scrolling', Math.abs(pinned) <= 1, 'bar top ' + pinned + 'px at scrollY 420');
+  await p7.evaluate(() => window.scrollTo(0, 0));
   await ctx7.close();
 
   // ---------- v0.4.0: linear bar, stats, badge, dev panel, queue delete ----------
@@ -1160,7 +1165,7 @@ async function wallet(page) {
 
   // f. the shipped build stamp is the one in the code
   const prodBuild = await (await fetch(BASE + '/game.js')).text().catch(() => '');
-  check('production serves build 0.18.0', /var BUILD = "0\.18\.0"/.test(prodBuild),
+  check('production serves the current build', /var BUILD = "0\.18\.2"/.test(prodBuild),
     (prodBuild.match(/var BUILD = "[^"]*"/) || ['no BUILD line'])[0]);
 
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');

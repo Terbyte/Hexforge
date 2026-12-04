@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#241c42"/>
+      <stop offset="58%" stop-color="#12101f"/>
+      <stop offset="100%" stop-color="#07060c"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d8c8ff"/>
+      <stop offset="48%" stop-color="#a98bff"/>
+      <stop offset="100%" stop-color="#5c40c9"/>
+    </linearGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#191332"/>
+      <stop offset="100%" stop-color="#0b0913"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0.5" y1="1" x2="0.5" y2="0">
+      <stop offset="0%" stop-color="#ff7a2f"/>
+      <stop offset="40%" stop-color="#ffab5e"/>
+      <stop offset="72%" stop-color="#ffd9ad"/>
+      <stop offset="100%" stop-color="#fff4e6"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cbb4ff"/>
+      <stop offset="100%" stop-color="#7a56e8"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- hex frame -->
+  <path d="M256 66 L416 158 L416 354 L256 446 L96 354 L96 158 Z"
+        fill="url(#plate)" stroke="url(#ring)" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M256 92 L394 172 L394 340 L256 420 L118 340 L118 172 Z"
+        fill="none" stroke="#a98bff" stroke-opacity="0.20" stroke-width="2"/>
+
+  <!-- ember halo -->
+  <ellipse cx="256" cy="300" rx="96" ry="112" fill="#ff8a3d" opacity="0.28" filter="url(#soft)"/>
+
+  <!-- flame -->
+  <path d="M256 136
+           C 300 196, 338 234, 338 292
+           C 338 348, 302 388, 256 388
+           C 210 388, 174 348, 174 292
+           C 174 260, 190 240, 206 226
+           C 204 262, 224 276, 236 268
+           C 228 234, 240 180, 256 136 Z"
+        fill="url(#flame)"/>
+
+  <!-- covenant gem: violet diamond sunk into the flame -->
+  <path d="M256 242 L290 296 L256 350 L222 296 Z" fill="#3b2694" stroke="#d9c9ff" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M256 242 L290 296 L256 350 Z" fill="#8f6bff" opacity="0.55"/>
+
+  <!-- sparks -->
+  <g fill="#ffe9c9">
+    <circle cx="176" cy="192" r="5.5" opacity="0.85"/>
+    <circle cx="340" cy="212" r="4" opacity="0.6"/>
+    <circle cx="324" cy="170" r="2.8" opacity="0.45"/>
+  </g>
+</svg>

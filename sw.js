@@ -1,6 +1,7 @@
 /* HEXFORGE service worker — cache the shell so the game opens offline */
-var CACHE = 'hexforge-v0.20.2';
-var ASSETS = ['./', 'index.html', 'style.css?v=0.1.0', 'game.js?v=0.1.0', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+var CACHE = 'hexforge-v0.21.0';
+var ASSETS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png',
+              'icon-maskable.png', 'apple-touch-icon.png', 'favicon.svg', 'art/'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {

@@ -1,7 +1,7 @@
 # HEXFORGE — QA review packet
 
 **PASS** · 165/165 checks · https://hexforge.luministudio.my
-run 2026-12-04 07:48 UTC
+run 2026-12-04 11:30 UTC
 
 ## What was proven by playing it
 
@@ -12,7 +12,7 @@ run 2026-12-04 07:48 UTC
 - ✅ **account starts with no character** — create panel shown
 - ✅ **creation asks only for a hero name** — no class cards, name field shown
 - ✅ **one hero per account is enforced** — no extra slots
-- ✅ **random name button fills the field** — Isolde
+- ✅ **random name button fills the field** — Nyx
 - ✅ **the hero box shows the new hero** — Maeve
 - ✅ **hero starts as a Beginner** — Beginner · TOTAL LV 3
 - ✅ **roster is empty until crew are hired** — 0 crew
@@ -21,7 +21,7 @@ run 2026-12-04 07:48 UTC
 - ✅ **quick pick sets the quantity** — 5
 - ✅ **minus steps the quantity down** — 4
 - ✅ **hired crew appear in the roster** — 4
-- ✅ **crew tiles name their class** — WrenBeginnerresting
+- ✅ **crew tiles name their class** — MiraBeginnerresting
 - ✅ **crew count updates** — 4 / 15 crew
 - ✅ **crew tiles are read-only** — no sheet opens
 - ✅ **crew tiles carry a background bar** — 4 bars
@@ -53,7 +53,7 @@ run 2026-12-04 07:48 UTC
 - ✅ **upgraded efficiency pays out** — +8400 (expect 8400)
 - ✅ **roster lists the crew** — 1 tiles
 - ✅ **crew tile says what they work** — RookKnightPick Herbs+1020/hr
-- ✅ **crew tile has a live progress bar** — 4%
+- ✅ **crew tile has a live progress bar** — 1%
 - ✅ **action button says RUN** — RUN
 - ✅ **rows carry no queue controls** — no ADD, no stepper
 - ✅ **crew produce while you were away** — +780 herbs (expect ~780)
@@ -99,7 +99,7 @@ run 2026-12-04 07:48 UTC
 - ✅ **hero box names the hero** — Maeve
 - ✅ **hero is not listed among the crew** — 2
 - ✅ **crew start unassigned** — 0 of 2
-- ✅ **a worker assigned by + produces while you play** — 2 -> 8
+- ✅ **a worker assigned by + produces while you play** — 2 -> 9
 - ✅ **two workers can share one action** — count 2
 - ✅ **two workers show a shared line** — 2 of 2 working 
 - ✅ **working crew are marked in the list** — 2
@@ -127,7 +127,7 @@ run 2026-12-04 07:48 UTC
 - ✅ **equipping survives a reload** — atk 255 after reload
 - ✅ **unequipping survives a reload** — atk 237 now, 237 after reload (base 237)
 - ✅ **the phone shows the gear tab without overflow** — 0px
-- ✅ **a boss floor always drops a gear item** — Bulwark Plate rare T1
+- ✅ **a boss floor always drops a gear item** — Ironsworn common T1
 - ✅ **the drop shows up in the gear tab** — EQUIP row present
 - ✅ **drop tier follows depth (floor 5 → T1)** — T1
 - ✅ **the bag tab lists every unequipped item** — 3 rows
@@ -168,7 +168,7 @@ run 2026-12-04 07:48 UTC
 - ✅ **tapping an attribute shows its help on the phone** — Vitality — hit points and survival. HP = @63..327
 - ✅ **a second tap closes the phone tip** — closed on second tap
 - ✅ **README.md documents the systems and the build** — skipped — https://hexforge.luministudio.my serves the app shell for .md (checked on the deploy URL)
-- ✅ **production serves the current build** — var BUILD = "0.20.2"
+- ✅ **production serves the current build** — var BUILD = "0.21.0"
 - ✅ **no console or page errors** — none
 
 ## Look at these

@@ -1,6 +1,6 @@
 {
   "base": "https://hexforge.luministudio.my",
-  "when": "2026-12-04T07:48:06.743Z",
+  "when": "2026-12-04T11:30:26.110Z",
   "pass": true,
   "checks": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "random name button fills the field",
       "ok": true,
-      "detail": "Isolde"
+      "detail": "Nyx"
     },
     {
       "name": "the hero box shows the new hero",
@@ -86,7 +86,7 @@
     {
       "name": "crew tiles name their class",
       "ok": true,
-      "detail": "WrenBeginnerresting"
+      "detail": "MiraBeginnerresting"
     },
     {
       "name": "crew count updates",
@@ -246,7 +246,7 @@
     {
       "name": "crew tile has a live progress bar",
       "ok": true,
-      "detail": "4%"
+      "detail": "1%"
     },
     {
       "name": "action button says RUN",
@@ -476,7 +476,7 @@
     {
       "name": "a worker assigned by + produces while you play",
       "ok": true,
-      "detail": "2 -> 8"
+      "detail": "2 -> 9"
     },
     {
       "name": "two workers can share one action",
@@ -616,7 +616,7 @@
     {
       "name": "a boss floor always drops a gear item",
       "ok": true,
-      "detail": "Bulwark Plate rare T1"
+      "detail": "Ironsworn common T1"
     },
     {
       "name": "the drop shows up in the gear tab",
@@ -821,7 +821,7 @@
     {
       "name": "production serves the current build",
       "ok": true,
-      "detail": "var BUILD = \"0.20.2\""
+      "detail": "var BUILD = \"0.21.0\""
     },
     {
       "name": "no console or page errors",

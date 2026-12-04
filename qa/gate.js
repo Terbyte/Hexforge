@@ -1229,7 +1229,7 @@ async function goTab(pg, name) {
 
   // f. the shipped build stamp is the one in the code
   const prodBuild = await (await fetch(BASE + '/game.js')).text().catch(() => '');
-  check('production serves the current build', /var BUILD = "0\.20\.2"/.test(prodBuild),
+  check('production serves the current build', /var BUILD = "0\.21\.0"/.test(prodBuild),
     (prodBuild.match(/var BUILD = "[^"]*"/) || ['no BUILD line'])[0]);
 
   check('no console or page errors', errors.length === 0, errors.length ? errors.slice(0, 3).join(' | ') : 'none');
